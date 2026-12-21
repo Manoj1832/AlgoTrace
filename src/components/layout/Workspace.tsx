@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Clock,
   ExternalLink,
+  FileText,
   Flag,
   Maximize2,
   Menu,
@@ -42,6 +43,7 @@ import { InputTraceBar } from "@/components/visualizers/InputTraceBar";
 import { PlaybackControls } from "@/components/simulation/PlaybackControls";
 import { DryRunTable } from "@/components/simulation/DryRunTable";
 import { CustomInputModal } from "@/components/simulation/CustomInputModal";
+import { QuestionModal } from "@/components/simulation/QuestionModal";
 
 type CenterTab = "dry-run" | "intuition" | "complexity" | "edge-cases" | "interview" | "notes";
 type MobileTab = "visualize" | "code" | "notes";
@@ -105,6 +107,7 @@ export function Workspace() {
   const [customInput, setCustomInput] = useState<Record<string, unknown> | null>(null);
   const [exampleIdx, setExampleIdx] = useState(0);
   const [inputModalOpen, setInputModalOpen] = useState(false);
+  const [questionModalOpen, setQuestionModalOpen] = useState(false);
   const [fullscreenPane, setFullscreenPane] = useState<"none" | "viz" | "code">("none");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<MobileTab>("visualize");
@@ -231,7 +234,7 @@ export function Workspace() {
     }
   }, [activeApproach, activeInput]);
 
-  const playback = usePlayback(steps, !inputModalOpen && !drawerOpen);
+  const playback = usePlayback(steps, !inputModalOpen && !questionModalOpen && !drawerOpen);
   const { restart: restartPlayback, pause: pausePlayback } = playback;
 
   useEffect(() => {
@@ -288,6 +291,15 @@ export function Workspace() {
                   : "error"
             }
           />
+          <span className="shrink-0">
+            <Button
+              label="View question"
+              variant="secondary"
+              size="sm"
+              icon={<FileText className="h-3.5 w-3.5" />}
+              onClick={() => setQuestionModalOpen(true)}
+            />
+          </span>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -954,6 +966,22 @@ export function Workspace() {
             currentInput={activeInput}
             validate={problem.validateInput}
             onApply={(parsed) => setCustomInput(parsed)}
+          />
+        )}
+
+        {/* LeetCode-style Question Description Modal */}
+        {problem && (
+          <QuestionModal
+            key={`q-${problem.id}`}
+            isOpen={questionModalOpen}
+            onOpenChange={setQuestionModalOpen}
+            problem={problem}
+            activeExampleIdx={exampleIdx}
+            hasCustomInput={customInput !== null}
+            onSelectExample={(idx) => {
+              setCustomInput(null);
+              setExampleIdx(idx);
+            }}
           />
         )}
       </div>
