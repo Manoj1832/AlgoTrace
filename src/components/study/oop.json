@@ -1,0 +1,722 @@
+[
+  {
+    "title": "OOP basics",
+    "question": "What is Object-Oriented Programming (OOP)? Why do we use it?",
+    "answer": "Objects combine state and behavior. Keeping rules close to the data makes them easier to reuse and change.",
+    "example": "Bank account",
+    "steps": [
+      "Create an Account with a balance of ₹500.",
+      "Call deposit(200) on this account.",
+      "Only that account now holds ₹700."
+    ],
+    "code": "class Account {\n  int balance = 500;\n  void deposit(int x) {\n    balance += x;\n  }\n}\nAccount a = new Account();\na.deposit(200);\nSystem.out.println(a.balance);",
+    "output": "700",
+    "labels": [
+      "₹500 balance",
+      "deposit(200)",
+      "₹700 balance"
+    ]
+  },
+  {
+    "title": "Four pillars",
+    "question": "What are the four main principles (pillars) of OOP?",
+    "answer": "Abstraction exposes a useful operation. Encapsulation protects state. Inheritance specializes a type. Polymorphism lets implementations vary.",
+    "example": "Food delivery",
+    "steps": [
+      "A Courier contract exposes deliver().",
+      "A Rider implements it and keeps its route private. A BikeRider extends Rider.",
+      "Calling deliver() on the courier selects the bike implementation."
+    ],
+    "code": "interface Courier {\n  String deliver();\n}\nclass Rider implements Courier {\n  private String route = \"A\";\n  public String deliver() {\n    return route;\n  }\n}\nclass BikeRider extends Rider {\n  public String deliver() {\n    return \"Bike\";\n  }\n}\nCourier c = new BikeRider();\nSystem.out.println(c.deliver());",
+    "output": "Bike",
+    "labels": [
+      "Courier",
+      "Rider",
+      "BikeRider"
+    ]
+  },
+  {
+    "title": "Class and object",
+    "question": "What is the difference between a class and an object?",
+    "answer": "A class defines fields and methods. Each object is an instance with its own instance fields.",
+    "example": "Rental cars",
+    "steps": [
+      "Define Car once with an integer speed.",
+      "Create two independent cars.",
+      "Accelerating one leaves the other at zero."
+    ],
+    "code": "class Car {\n  int speed;\n}\nCar a = new Car(), b = new Car();\na.speed += 10;\nSystem.out.println(a.speed + \" / \" + b.speed);",
+    "output": "10 / 0",
+    "labels": [
+      "Car class",
+      "Car A · 10",
+      "Car B · 0"
+    ]
+  },
+  {
+    "title": "Encapsulation",
+    "question": "What is encapsulation? How do you achieve it in Java?",
+    "answer": "A class controls access to its state. Private fields and methods that validate changes keep its rules intact.",
+    "example": "Wallet",
+    "steps": [
+      "Start with ₹100 in a private field.",
+      "A caller asks to spend ₹150.",
+      "The wallet rejects the request and keeps ₹100."
+    ],
+    "code": "class Wallet {\n  private int cash = 100;\n  boolean pay(int n) {\n    if(n<=0 || n>cash) return false;\n    cash-=n;\n    return true;\n  }\n}\nSystem.out.println(new Wallet().pay(150));",
+    "output": "false",
+    "labels": [
+      "₹100",
+      "pay(150)",
+      "Declined"
+    ]
+  },
+  {
+    "title": "Abstraction",
+    "question": "What is abstraction? How is it different from encapsulation?",
+    "answer": "Abstraction defines what callers can do. Encapsulation controls how the implementation protects its data.",
+    "example": "Checkout",
+    "steps": [
+      "The checkout depends on a Payment interface.",
+      "A UPI implementation supplies pay().",
+      "The caller sees the result without handling bank communication."
+    ],
+    "code": "interface Payment {\n  String pay();\n}\nclass Upi implements Payment {\n  public String pay() {\n    return \"Paid\";\n  }\n}\nPayment p = new Upi();\nSystem.out.println(p.pay());",
+    "output": "Paid",
+    "labels": [
+      "Payment",
+      "UPI",
+      "Paid"
+    ]
+  },
+  {
+    "title": "Inheritance",
+    "question": "What is inheritance? What are its types?",
+    "answer": "A subclass inherits accessible members of a parent. Java allows one direct superclass and multiple interfaces.",
+    "example": "Fleet",
+    "steps": [
+      "Vehicle defines start().",
+      "Car extends Vehicle. Taxi extends Car, forming a multilevel chain.",
+      "Bus can also extend Vehicle, creating a hierarchy."
+    ],
+    "code": "class Vehicle {\n  String start() {\n    return \"Ready\";\n  }\n}\nclass Car extends Vehicle {\n}\nclass Taxi extends Car {\n}\nSystem.out.println(new Taxi().start());",
+    "output": "Ready",
+    "labels": [
+      "Vehicle",
+      "Car",
+      "Taxi"
+    ]
+  },
+  {
+    "title": "Polymorphism",
+    "question": "What is polymorphism? What are its types?",
+    "answer": "One operation can have different implementations. Overload selection happens at compile time. Overridden instance methods dispatch at runtime.",
+    "example": "Notifications",
+    "steps": [
+      "A variable has the declared type Alert.",
+      "Its runtime object is an SMS alert.",
+      "Calling send() selects the SMS implementation."
+    ],
+    "code": "class Alert {\n  String send() {\n    return \"Alert\";\n  }\n}\nclass Sms extends Alert {\n  String send() {\n    return \"SMS\";\n  }\n}\nAlert a = new Sms();\nSystem.out.println(a.send());",
+    "output": "SMS",
+    "labels": [
+      "Alert",
+      "SMS object",
+      "send()"
+    ]
+  },
+  {
+    "title": "Overload vs override",
+    "question": "What is the difference between method overloading and method overriding?",
+    "answer": "Overloads have different parameter lists. An override specializes an inherited instance method with a compatible signature.",
+    "example": "Receipt printer",
+    "steps": [
+      "Printer offers print(int) and print(String).",
+      "The compiler selects print(int) for 7.",
+      "The runtime object selects the child’s version of that signature."
+    ],
+    "code": "class Printer {\n  String print(int n) {\n    return \"Number\";\n  }\n  String print(String s) {\n    return s;\n  }\n}\nclass Receipt extends Printer {\n  @Override String print(int n) {\n    return \"Bill \"+n;\n  }\n}\nPrinter p=new Receipt();\nSystem.out.println(p.print(7));",
+    "output": "Bill 7",
+    "labels": [
+      "Printer",
+      "print(int)",
+      "Bill 7"
+    ]
+  },
+  {
+    "title": "Constructors",
+    "question": "What is a constructor? What are its types?",
+    "answer": "A constructor initializes a new instance. It has the class name and no return type. The compiler provides a default constructor only if you declare none.",
+    "example": "Student ID",
+    "steps": [
+      "new allocates an instance.",
+      "A no-argument constructor delegates to a parameterized one.",
+      "The chosen constructor initializes the ID."
+    ],
+    "code": "class Student {\n  int id;\n  Student() {\n    this(42);\n  }\n  Student(int n) {\n    id=n;\n  }\n}\nSystem.out.println(new Student().id);",
+    "output": "42",
+    "labels": [
+      "new Student",
+      "this(42)",
+      "id = 42"
+    ]
+  },
+  {
+    "title": "The this keyword",
+    "question": "What is the 'this' keyword?",
+    "answer": "this refers to the current object. It distinguishes a field from a parameter. this(...) delegates to another constructor.",
+    "example": "Name badge",
+    "steps": [
+      "A constructor receives the name Maya.",
+      "this.name identifies the field on the new badge.",
+      "The assignment stores the parameter in that badge."
+    ],
+    "code": "class Badge {\n  String name;\n  Badge(String name) {\n    this.name=name;\n  }\n}\nSystem.out.println(new Badge(\"Maya\").name);",
+    "output": "Maya",
+    "labels": [
+      "name",
+      "this.name",
+      "Maya"
+    ]
+  },
+  {
+    "title": "The super keyword",
+    "question": "What is the 'super' keyword?",
+    "answer": "super accesses superclass implementations. super(...) invokes a parent constructor.",
+    "example": "Delivery fee",
+    "steps": [
+      "A standard delivery fee is ₹30.",
+      "Express overrides fee() and calls super.fee().",
+      "It adds ₹20 to the inherited calculation."
+    ],
+    "code": "class Delivery {\n  int fee() {\n    return 30;\n  }\n}\nclass Express extends Delivery {\n  int fee() {\n    return super.fee()+20;\n  }\n}\nSystem.out.println(new Express().fee());",
+    "output": "50",
+    "labels": [
+      "fee()",
+      "super.fee()",
+      "₹50"
+    ]
+  },
+  {
+    "title": "Static members",
+    "question": "What is the 'static' keyword in Java?",
+    "answer": "A static member belongs to a class. Instances share the class field, and a static method has no current object.",
+    "example": "Ticket counter",
+    "steps": [
+      "The class initializes its counter once.",
+      "Each new ticket increments the same counter.",
+      "Reading Ticket.count returns 2."
+    ],
+    "code": "class Ticket {\n  static int count;\n  Ticket() {\n    count++;\n  }\n}\nnew Ticket();\nnew Ticket();\nSystem.out.println(Ticket.count);",
+    "output": "2",
+    "labels": [
+      "count = 0",
+      "2 tickets",
+      "count = 2"
+    ]
+  },
+  {
+    "title": "The final keyword",
+    "question": "What is the 'final' keyword?",
+    "answer": "A final variable can be assigned once. A final method cannot be overridden. A final class cannot be extended.",
+    "example": "Shopping list",
+    "steps": [
+      "A final reference points to a mutable list.",
+      "Adding an item changes the list’s contents.",
+      "The variable still points to the same list."
+    ],
+    "code": "final var items = new java.util.ArrayList<String>();\nitems.add(\"Milk\");\nSystem.out.println(items);",
+    "output": "[Milk]",
+    "labels": [
+      "final list",
+      "add milk",
+      "[Milk]"
+    ]
+  },
+  {
+    "title": "Access modifiers",
+    "question": "What are access modifiers in Java?",
+    "answer": "private restricts access to the enclosing top-level class and its nested classes. Package access covers the package. protected adds subclass access with restrictions. public allows access wherever the type is accessible.",
+    "example": "Bank statement",
+    "steps": [
+      "Account keeps its PIN private.",
+      "A public method exposes only the masked value.",
+      "The caller can print the mask without seeing the PIN."
+    ],
+    "code": "class Account {\n  private int pin=1234;\n  public String mask() {\n    return \"****\";\n  }\n}\nSystem.out.println(new Account().mask());",
+    "output": "****",
+    "labels": [
+      "private PIN",
+      "mask()",
+      "****"
+    ]
+  },
+  {
+    "title": "Procedural vs OOP",
+    "question": "What is the difference between procedural programming and OOP?",
+    "answer": "Procedural code organizes work around functions and data. Object-oriented code groups related behavior and state in objects.",
+    "example": "Invoice",
+    "steps": [
+      "A function could calculate tax from a supplied price.",
+      "An Invoice can instead hold the price and calculate its own tax.",
+      "Both approaches can implement the same rule."
+    ],
+    "code": "class Invoice {\n  int price=200;\n  int tax() {\n    return price/10;\n  }\n}\nSystem.out.println(new Invoice().tax());",
+    "output": "20",
+    "labels": [
+      "Price",
+      "tax()",
+      "₹20"
+    ]
+  },
+  {
+    "title": "Java and primitives",
+    "question": "Is Java 100% object-oriented?",
+    "answer": "Java supports OOP but also has primitive values such as int and boolean. Wrapper classes let them participate in APIs that require objects.",
+    "example": "Leaderboard",
+    "steps": [
+      "A score begins as an int.",
+      "Adding it to a List<Integer> boxes the value.",
+      "Reading it into an int unboxes the Integer."
+    ],
+    "code": "int score=90;\njava.util.List<Integer> scores=java.util.List.of(score);\nint first=scores.get(0);\nSystem.out.println(first);",
+    "output": "90",
+    "labels": [
+      "int",
+      "Integer",
+      "int"
+    ]
+  },
+  {
+    "title": "Abstract class vs interface",
+    "question": "What is the difference between an abstract class and an interface?",
+    "answer": "Use an abstract class for shared instance state or initialization. An interface defines a capability that unrelated classes can implement.",
+    "example": "Office devices",
+    "steps": [
+      "An abstract Device holds a serial number.",
+      "Printable defines a printing capability.",
+      "A printer extends Device and implements Printable."
+    ],
+    "code": "abstract class Device {\n  int serial=8;\n}\ninterface Printable {\n  int print();\n}\nclass Printer extends Device implements Printable {\n  public int print() {\n    return serial;\n  }\n}\nSystem.out.println(new Printer().print());",
+    "output": "8",
+    "labels": [
+      "Device",
+      "Printable",
+      "Printer"
+    ]
+  },
+  {
+    "title": "Interface methods",
+    "question": "What are default and static methods in an interface? What is a functional interface?",
+    "answer": "A default method provides inherited behavior. A static method belongs to the interface. A functional interface has one abstract method and accepts a lambda.",
+    "example": "Discount rule",
+    "steps": [
+      "A lambda implements the one abstract method.",
+      "The default method calls it with a standard amount.",
+      "The static helper is called through the interface name."
+    ],
+    "code": "interface Rule {\n  int apply(int x);\n  default int sample() {\n    return apply(100);\n  }\n  static int rate() {\n    return 5;\n  }\n}\nRule r=x -> x-Rule.rate();\nSystem.out.println(r.sample());",
+    "output": "95",
+    "labels": [
+      "Rule",
+      "Lambda",
+      "95"
+    ]
+  },
+  {
+    "title": "Object relationships",
+    "question": "What is the difference between association, aggregation and composition?",
+    "answer": "Association links objects. Aggregation groups independently existing parts. Composition gives the whole responsibility for its parts’ lifetime.",
+    "example": "University",
+    "steps": [
+      "A teacher advising a student is an association.",
+      "A department groups teachers who can transfer elsewhere.",
+      "A course record owns its internal grading entries."
+    ],
+    "code": "class Teacher {\n}\nclass Department {\n  Teacher member;\n  Department(Teacher t) {\n    member=t;\n  }\n}\nTeacher t=new Teacher();\nSystem.out.println(new Department(t).member==t);",
+    "output": "true",
+    "labels": [
+      "Association",
+      "Aggregation",
+      "Composition"
+    ]
+  },
+  {
+    "title": "Coupling and cohesion",
+    "question": "What are coupling and cohesion?",
+    "answer": "Coupling measures dependency between components. Cohesion measures how closely a component’s responsibilities belong together. Aim for loose coupling and high cohesion.",
+    "example": "Online store",
+    "steps": [
+      "An order service needs a receipt sent.",
+      "It delegates delivery through a Sender contract.",
+      "Email can change independently of order pricing."
+    ],
+    "code": "interface Sender {\n  void send(String s);\n}\nclass Orders {\n  void finish(Sender s) {\n    s.send(\"Receipt\");\n  }\n}\nnew Orders().finish(System.out::println);",
+    "output": "Receipt",
+    "labels": [
+      "Orders",
+      "Sender",
+      "Receipt"
+    ]
+  },
+  {
+    "title": "Diamond problem",
+    "question": "What is the diamond problem? How does Java solve it?",
+    "answer": "Java permits one superclass. If unrelated interfaces supply conflicting defaults, the implementing class must resolve the conflict.",
+    "example": "Two shipping policies",
+    "steps": [
+      "Two interfaces each supply a fee method.",
+      "The compiler requires an explicit override.",
+      "The override selects the express policy."
+    ],
+    "code": "interface Local {\n  default int fee() {\n    return 10;\n  }\n}\ninterface Express {\n  default int fee() {\n    return 30;\n  }\n}\nclass Order implements Local,Express {\n  public int fee() {\n    return Express.super.fee();\n  }\n}\nSystem.out.println(new Order().fee());",
+    "output": "30",
+    "labels": [
+      "Local + Express",
+      "Override",
+      "₹30"
+    ]
+  },
+  {
+    "title": "Binding and casting",
+    "question": "What is static binding and dynamic binding? What are upcasting and downcasting?",
+    "answer": "Static calls use the declared type. Overridden instance calls use the runtime type. Upcasting widens a reference. A downcast checks the actual object.",
+    "example": "Animal shelter",
+    "steps": [
+      "A Dog is stored as an Animal reference.",
+      "sound() dispatches to Dog at runtime.",
+      "An instanceof check safely exposes the Dog-specific method."
+    ],
+    "code": "class Animal {\n  String sound() {\n    return \"?\";\n  }\n}\nclass Dog extends Animal {\n  String sound() {\n    return \"Woof\";\n  }\n  int age() {\n    return 3;\n  }\n}\nAnimal a=new Dog();\nif(a instanceof Dog d) System.out.println(a.sound()+\" \"+d.age());",
+    "output": "Woof 3",
+    "labels": [
+      "Animal",
+      "Dog",
+      "age()"
+    ]
+  },
+  {
+    "title": "Override restrictions",
+    "question": "Can we override static methods, private methods or constructors?",
+    "answer": "Static methods are hidden. Private methods are not inherited. Constructors initialize their own class and cannot be overridden.",
+    "example": "Plan names",
+    "steps": [
+      "Two classes declare a static name method.",
+      "The reference type is Basic, even when the object is Premium.",
+      "The compiler binds the static call to Basic."
+    ],
+    "code": "class Basic {\n  static String name() {\n    return \"Basic\";\n  }\n}\nclass Premium extends Basic {\n  static String name() {\n    return \"Premium\";\n  }\n}\nBasic plan=new Premium();\nSystem.out.println(plan.name());",
+    "output": "Basic",
+    "labels": [
+      "Basic",
+      "Premium",
+      "Basic.name"
+    ]
+  },
+  {
+    "title": "Object methods",
+    "question": "What are equals(), hashCode() and toString() in the Object class?",
+    "answer": "equals defines logical equality, hashCode helps hash tables locate candidates, and toString describes an object. Equal objects must have equal hash codes.",
+    "example": "Customer records",
+    "steps": [
+      "Create two records with the same ID.",
+      "Their generated equals and hashCode use the ID.",
+      "Printing a record uses its generated toString."
+    ],
+    "code": "record Customer(int id) {\n}\nCustomer a=new Customer(5), b=new Customer(5);\nSystem.out.println(a.equals(b)+\" \"+(a.hashCode()==b.hashCode())+\" \"+a);",
+    "output": "true true Customer[id=5]",
+    "labels": [
+      "ID 5",
+      "equals",
+      "true"
+    ]
+  },
+  {
+    "title": "Identity vs equality",
+    "question": "What is the difference between == and equals()?",
+    "answer": "For references, == checks whether both refer to the same object. equals checks the equality rule defined by the class. Primitive == compares values.",
+    "example": "Two boarding passes",
+    "steps": [
+      "Create two distinct strings containing the same booking code.",
+      "Identity comparison finds separate objects.",
+      "String.equals finds identical characters."
+    ],
+    "code": "String a=new String(\"AB12\");\nString b=new String(\"AB12\");\nSystem.out.println((a==b)+\" / \"+a.equals(b));",
+    "output": "false / true",
+    "labels": [
+      "AB12",
+      "== false",
+      "equals true"
+    ]
+  },
+  {
+    "title": "Immutability",
+    "question": "What is an immutable class? Why is String immutable?",
+    "answer": "An immutable object cannot change after construction. Prevent uncontrolled mutation and copy mutable inputs. Immutable strings can be shared safely and remain stable map keys.",
+    "example": "Order address",
+    "steps": [
+      "Construct a record from a mutable list.",
+      "List.copyOf stores an independent list of immutable strings.",
+      "Later edits to the caller’s list cannot change the record."
+    ],
+    "code": "record Address(java.util.List<String> lines) {\n  Address {\n    lines=java.util.List.copyOf(lines);\n  }\n}\nvar lines=new java.util.ArrayList<String>();\nlines.add(\"Erode\");\nAddress a=new Address(lines);\nlines.clear();\nSystem.out.println(a.lines());",
+    "output": "[Erode]",
+    "labels": [
+      "Address",
+      "Copy list",
+      "Erode"
+    ]
+  },
+  {
+    "title": "Shallow vs deep copy",
+    "question": "What is the difference between shallow copy and deep copy?",
+    "answer": "A shallow copy shares nested references. A deep copy also duplicates the mutable parts that need independence.",
+    "example": "Shopping carts",
+    "steps": [
+      "A cart holds a mutable quantity array.",
+      "Cloning the outer array shares that quantity. Copying the row isolates it.",
+      "After changing the original, only the shallow copy sees the update."
+    ],
+    "code": "int[][] cart={{1}};\nint[][] shallow=cart.clone(), deep={cart[0].clone()};\ncart[0][0]=3;\nSystem.out.println(shallow[0][0]+\" / \"+deep[0][0]);",
+    "output": "3 / 1",
+    "labels": [
+      "Original",
+      "Shallow · 3",
+      "Deep · 1"
+    ]
+  },
+  {
+    "title": "Exceptions",
+    "question": "What is exception handling? What is the difference between checked and unchecked exceptions?",
+    "answer": "An exception interrupts normal execution. Checked exceptions must be caught or declared. RuntimeException and Error subclasses are unchecked.",
+    "example": "Invalid order number",
+    "steps": [
+      "The parser expects a numeric ID.",
+      "An invalid letter triggers NumberFormatException.",
+      "The nearest matching catch block offers a retry."
+    ],
+    "code": "try {\n  Integer.parseInt(\"A7\");\n}\ncatch(NumberFormatException e) {\n  System.out.println(\"Enter digits\");\n}",
+    "output": "Enter digits",
+    "labels": [
+      "Parse A7",
+      "Exception",
+      "Retry"
+    ]
+  },
+  {
+    "title": "Nested classes",
+    "question": "What are inner (nested) classes in Java?",
+    "answer": "A static nested class needs no enclosing instance. A non-static member class has an enclosing object. Local and anonymous classes can be defined inside methods.",
+    "example": "A bank card",
+    "steps": [
+      "An account stores its owner’s name.",
+      "A member Card is created for a particular account.",
+      "The card reads its enclosing account’s owner."
+    ],
+    "code": "class Account {\n  String owner=\"Maya\";\n  class Card {\n    String name() {\n      return owner;\n    }\n  }\n}\nAccount a=new Account();\nSystem.out.println(a.new Card().name());",
+    "output": "Maya",
+    "labels": [
+      "Account",
+      "Card",
+      "Maya"
+    ]
+  },
+  {
+    "title": "Garbage collection",
+    "question": "What is garbage collection in Java?",
+    "answer": "The JVM can reclaim memory from objects no longer reachable from live roots. Losing one reference is insufficient if another still reaches the object.",
+    "example": "Photo viewer",
+    "steps": [
+      "Two variables refer to one image buffer.",
+      "Clearing one variable leaves the other able to read it.",
+      "After the last reachable reference disappears, reclamation is possible. Timing is unspecified."
+    ],
+    "code": "byte[] photo=new byte[1024];\nbyte[] preview=photo;\nphoto=null;\nSystem.out.println(preview.length);\npreview=null;",
+    "output": "1024",
+    "labels": [
+      "2 references",
+      "1 reference",
+      "Eligible"
+    ]
+  },
+  {
+    "title": "Packages",
+    "question": "What are packages in Java? Why use them?",
+    "answer": "A package groups related types, keeps names distinct and defines a boundary for package access. Imports let source code use shorter names.",
+    "example": "Two date types",
+    "steps": [
+      "Two libraries both define Date.",
+      "Fully qualified names identify different classes.",
+      "The compiler resolves each reference without ambiguity."
+    ],
+    "code": "System.out.println(java.util.Date.class.getName());\nSystem.out.println(java.sql.Date.class.getName());",
+    "output": "java.util.Date\njava.sql.Date",
+    "labels": [
+      "Date",
+      "util.Date",
+      "sql.Date"
+    ]
+  },
+  {
+    "title": "SOLID principles",
+    "question": "What are the SOLID principles?",
+    "answer": "Single responsibility, open/closed, Liskov substitution, interface segregation and dependency inversion guide how classes change and collaborate.",
+    "example": "Pricing engine",
+    "steps": [
+      "Give pricing one responsibility and expose a small Discount contract.",
+      "Add a rule without editing checkout. Each rule must keep the contract.",
+      "Checkout depends on the abstraction and can accept any valid rule."
+    ],
+    "code": "interface Discount {\n  int price(int amount);\n}\nclass Checkout {\n  int total(Discount d) {\n    return d.price(100);\n  }\n}\nSystem.out.println(new Checkout().total(x -> x-10));",
+    "output": "90",
+    "labels": [
+      "Discount",
+      "New rule",
+      "₹90"
+    ]
+  },
+  {
+    "title": "Singleton",
+    "question": "What is the Singleton design pattern? How do you write it?",
+    "answer": "A singleton controls access to a single instance in a given class loader. An enum with one constant is a simple Java implementation.",
+    "example": "App settings",
+    "steps": [
+      "Class initialization creates the single enum constant.",
+      "Two callers request the same constant.",
+      "Both references point to the same object."
+    ],
+    "code": "enum Settings {\n  INSTANCE\n}\nSettings a=Settings.INSTANCE, b=Settings.INSTANCE;\nSystem.out.println(a==b);",
+    "output": "true",
+    "labels": [
+      "Settings",
+      "INSTANCE",
+      "Same object"
+    ]
+  },
+  {
+    "title": "Factory",
+    "question": "What is the Factory design pattern?",
+    "answer": "A factory moves creation decisions into a method or object. Clients work with the returned type without choosing a concrete constructor.",
+    "example": "Transport booking",
+    "steps": [
+      "A caller requests a ride for two people.",
+      "The factory chooses a vehicle based on capacity.",
+      "The caller receives a Ride and reads its type."
+    ],
+    "code": "record Ride(String type) {\n}\nclass Factory {\n  Ride book(int people) {\n    return new Ride(people<=2?\"Auto\":\"Car\");\n  }\n}\nSystem.out.println(new Factory().book(2).type());",
+    "output": "Auto",
+    "labels": [
+      "2 people",
+      "Factory",
+      "Auto"
+    ]
+  },
+  {
+    "title": "Observer",
+    "question": "What is the Observer design pattern?",
+    "answer": "An observable object notifies registered observers when an event occurs. Subscribers can join or leave independently.",
+    "example": "Parcel tracking",
+    "steps": [
+      "The customer and shop subscribe to delivery updates.",
+      "The parcel changes to Delivered.",
+      "Each registered callback receives the same event."
+    ],
+    "code": "var listeners=new java.util.ArrayList<java.util.function.Consumer<String>>();\nlisteners.add(s -> System.out.println(\"Customer \"+s));\nlisteners.add(s -> System.out.println(\"Shop \"+s));\nlisteners.forEach(f -> f.accept(\"Delivered\"));",
+    "output": "Customer Delivered\nShop Delivered",
+    "labels": [
+      "Delivery",
+      "Customer",
+      "Shop"
+    ]
+  },
+  {
+    "title": "Composition over inheritance",
+    "question": "What is 'composition over inheritance'?",
+    "answer": "Composition delegates a capability to another object. It works well when behavior varies independently of the main type.",
+    "example": "Electric car",
+    "steps": [
+      "A car holds a Motor reference.",
+      "A motor implementation supplies the driving behavior.",
+      "Changing the motor requires no new Car subclass."
+    ],
+    "code": "interface Motor {\n  String drive();\n}\nrecord Car(Motor motor) {\n  String start() {\n    return motor.drive();\n  }\n}\nSystem.out.println(new Car(() -> \"Electric\").start());",
+    "output": "Electric",
+    "labels": [
+      "Car",
+      "Motor",
+      "Electric"
+    ]
+  },
+  {
+    "title": "Dependency injection",
+    "question": "What is Dependency Injection (DI)?",
+    "answer": "A class receives its collaborators from outside. Constructor injection makes required dependencies explicit and easy to replace in tests.",
+    "example": "Booking confirmation",
+    "steps": [
+      "Booking needs a message sender.",
+      "The caller supplies the sender at construction time.",
+      "The service sends a confirmation without constructing a provider."
+    ],
+    "code": "interface Sender {\n  void send(String s);\n}\nrecord Booking(Sender sender) {\n  void confirm() {\n    sender.send(\"Booked\");\n  }\n}\nnew Booking(System.out::println).confirm();",
+    "output": "Booked",
+    "labels": [
+      "Sender",
+      "Booking",
+      "Booked"
+    ]
+  },
+  {
+    "title": "Tricky interview questions",
+    "question": "Tricky OOP questions with quick answers",
+    "answer": "Java always passes arguments by value. For objects the copied value is a reference. A method can mutate a shared object but cannot reassign the caller’s variable.",
+    "example": "Editing a shared note",
+    "steps": [
+      "A method receives a copy of a reference.",
+      "Appending changes the shared note.",
+      "Assigning a new note affects only the local parameter."
+    ],
+    "code": "class Edit {\n  void change(StringBuilder s) {\n    s.append(\"!\");\n    s=new StringBuilder(\"New\");\n  }\n}\nvar note=new StringBuilder(\"Hi\");\nnew Edit().change(note);\nSystem.out.println(note);",
+    "output": "Hi!",
+    "labels": [
+      "Hi",
+      "append(!)",
+      "Hi!"
+    ]
+  },
+  {
+    "title": "Class, instance and reference",
+    "question": "Difference between an object, a class, an instance and a reference?",
+    "answer": "A class defines a type. An object is an instance of that class. A reference variable holds a way to access an object or null.",
+    "example": "Two keys to one room",
+    "steps": [
+      "A Room class defines the fields.",
+      "new Room() creates one instance. Two variables refer to it.",
+      "Changing a field through one variable is visible through the other."
+    ],
+    "code": "class Room {\n  boolean open;\n}\nRoom a=new Room(), b=a;\na.open=true;\nSystem.out.println(b.open);",
+    "output": "true",
+    "labels": [
+      "Room",
+      "Two keys",
+      "Both open"
+    ]
+  },
+  {
+    "title": "Parking lot design",
+    "question": "How would you design a Parking Lot (or any system) using OOP?",
+    "answer": "Identify entities, give each a responsibility, connect them with relationships and walk through entry and exit. Keep pricing replaceable.",
+    "example": "Parking garage",
+    "steps": [
+      "The gate asks the lot for an available spot.",
+      "The spot records the vehicle and rejects a second booking.",
+      "At exit the gate charges for elapsed time and frees the spot."
+    ],
+    "code": "class Spot {\n  String plate;\n  boolean park(String p) {\n    if(plate!=null)return false;\n    plate=p;\n    return true;\n  }\n  void leave() {\n    plate=null;\n  }\n}\nSpot spot=new Spot();\nSystem.out.println(spot.park(\"TN01\"));\nSystem.out.println(spot.park(\"TN02\"));\nspot.leave();",
+    "output": "true\nfalse",
+    "labels": [
+      "Entry",
+      "Reserve spot",
+      "Exit"
+    ]
+  }
+]

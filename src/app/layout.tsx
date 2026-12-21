@@ -15,9 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AlgoTrace — Top Interview 150 & NeetCode 250",
+  title: "AlgoTrace — DSA and CS Fundamentals",
   description:
-    "Interactive step-by-step algorithm visualizer for 298 unique LeetCode problems (Top Interview 150 + NeetCode 250) with synchronized Java and Python 3 execution.",
+    "Study algorithms with synchronized Java and Python examples, and explore Java OOP with interactive diagrams.",
 };
 
 export default function RootLayout({

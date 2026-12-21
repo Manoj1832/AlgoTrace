@@ -11,6 +11,7 @@ export function classifyStepKind(
   isFirst: boolean,
   isLast: boolean
 ): Kind {
+  if (step.lesson) return step.lesson.kind;
   if (step.traceKind) return step.traceKind;
   if (isLast || step.isOutputStep || step.output !== undefined) return "finish";
   if (isFirst) return "init";
@@ -118,6 +119,13 @@ export function findStepOver(steps: SimulationStep[], from: number): number {
   if (from >= max) return max;
   const baseDepth = steps[from]?.callStack?.length ?? 0;
   if (baseDepth === 0) return Math.min(max, from + 1);
+  // A lesson call already shows the entered frame. Stop when its caller resumes.
+  if (steps[from].lesson?.kind === "call") {
+    for (let i = from + 1; i <= max; i++) {
+      if ((steps[i].callStack?.length ?? 0) < baseDepth) return i;
+    }
+    return max;
+  }
   for (let i = from + 1; i < steps.length; i++) {
     if ((steps[i]?.callStack?.length ?? 0) <= baseDepth) return i;
   }
@@ -129,7 +137,7 @@ export function findStepOut(steps: SimulationStep[], from: number): number {
   const max = Math.max(0, steps.length - 1);
   if (from >= max) return max;
   const baseDepth = steps[from]?.callStack?.length ?? 0;
-  if (baseDepth <= 1) return max;
+  if (baseDepth <= 1 && !steps[from].lesson) return max;
   for (let i = from + 1; i < steps.length; i++) {
     if ((steps[i]?.callStack?.length ?? 0) < baseDepth) return i;
   }

@@ -31,6 +31,9 @@ import { Button } from "@astryxdesign/core/Button";
 import { Theme } from "@astryxdesign/core/theme";
 import { themes, defaultThemeSlug } from "@/astryx-themes";
 import type { ProblemDefinition } from "@/engine/types";
+import { Fundamentals } from "../study/Fundamentals";
+import { LessonView } from "../visualizers/LessonView";
+import { useTraceSteps } from "@/engine/lessons/useTraceSteps";
 import { usePlayback } from "@/engine/playback/usePlayback";
 import { CATALOG } from "@/problems/catalog";
 import { loadProblem } from "@/problems/registry";
@@ -81,6 +84,8 @@ function HorizontalGrip() {
 }
 
 export function Workspace() {
+  const [section, setSection] = useState("DSA");
+  const dsa = section === "DSA";
   const {
     language,
     setLanguage,
@@ -166,10 +171,10 @@ export function Workspace() {
   }, [activeId]);
 
   useEffect(() => {
-    if (mode !== "interview") return;
+    if (!dsa || mode !== "interview") return;
     const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
     return () => window.clearInterval(id);
-  }, [mode]);
+  }, [mode,dsa]);
 
   const handleSelectProblem = (id: number) => {
     setActiveId(id);
@@ -222,19 +227,8 @@ export function Workspace() {
     return problem.examples[exampleIdx]?.input ?? problem.examples[0]?.input ?? {};
   }, [problem, customInput, exampleIdx]);
 
-  const { steps, simulationError } = useMemo(() => {
-    if (!activeApproach) return { steps: [], simulationError: null as string | null };
-    try {
-      return { steps: activeApproach.simulate(activeInput), simulationError: null as string | null };
-    } catch (err) {
-      return {
-        steps: [],
-        simulationError: err instanceof Error ? err.message : String(err),
-      };
-    }
-  }, [activeApproach, activeInput]);
-
-  const playback = usePlayback(steps, !inputModalOpen && !questionModalOpen && !drawerOpen);
+  const {steps,traceError:simulationError,pending} = useTraceSteps(activeApproach,activeInput);
+  const playback = usePlayback(steps, dsa && !inputModalOpen && !questionModalOpen && !drawerOpen);
   const { restart: restartPlayback, pause: pausePlayback } = playback;
 
   useEffect(() => {
@@ -262,7 +256,8 @@ export function Workspace() {
       : playback.currentStep.pythonLines
     : [];
 
-  const dryRunRows = steps.filter((s) => s.dryRun);
+  const lesson = playback.currentStep?.lesson;
+  const dryRunRows = lesson ? steps.slice(0, playback.stepIndex+1).reverse() : steps.filter((s) => s.dryRun);
   const noteText = notes[activeId] ?? "";
 
   const leftVizContent = loading ? (
@@ -377,7 +372,9 @@ export function Workspace() {
           )}
 
           {/* Compact always-visible Given Input strip (with live pointer highlight) */}
-          <InputTraceBar input={activeInput} step={playback.currentStep} />
+          {pending ? <p role="status">Preparing steps…</p> : lesson ?
+            <LessonView key={activeId} id={activeId} input={activeInput} steps={steps} index={playback.stepIndex} jump={playback.jumpTo}/> :
+            <InputTraceBar input={activeInput} step={playback.currentStep} />}
 
           {/* Visible failure diagnostic (never emits a partial answer on error) */}
           {simulationError && (
@@ -393,7 +390,7 @@ export function Workspace() {
           )}
 
           {/* SVG Visualizer Stage */}
-          {!simulationError && playback.currentStep && (
+          {!pending && !lesson && !simulationError && playback.currentStep && (
             <VisualizerHost
               type={problem.visualizer}
               step={playback.currentStep}
@@ -401,7 +398,7 @@ export function Workspace() {
           )}
 
           {/* Condition + Explanation Banner (ARIA live region for step changes) */}
-          {playback.currentStep && (
+          {!lesson && playback.currentStep && (
             <div className="flex justify-center">
               <div
                 role="status"
@@ -661,15 +658,15 @@ export function Workspace() {
       <Theme theme={themes[defaultThemeSlug]} mode={theme}>
       <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)]">
         {/* Global Top Header — exact updated wireframe */}
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 lg:px-4">
+        <header className="flex min-h-12 flex-wrap shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 lg:px-4">
           <div className="flex items-center gap-3">
-            <Button
+            {dsa && <Button
               label="Problems"
               variant="secondary"
               size="sm"
               icon={<Menu className="h-3.5 w-3.5" />}
               onClick={() => setDrawerOpen(true)}
-            />
+            />}
             <div className="h-5 w-px bg-[var(--border-subtle)]" />
             <div className="flex items-center gap-1.5">
               <span className="font-mono text-sm font-semibold text-[var(--accent)]">
@@ -681,30 +678,21 @@ export function Workspace() {
             </div>
           </div>
 
-          <nav className="hidden h-full items-center gap-6 md:flex" aria-label="Workspace modes">
-            {(["learn", "practice", "interview"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => {
-                  setMode(m);
-                  setSolutionRevealed(m === "learn");
-                  setHintRevealed(false);
-                  setElapsedSec(0);
-                }}
-                className={cn(
-                  "flex h-full items-center border-b-2 px-1 text-xs font-semibold capitalize transition-colors",
-                  mode === m
-                    ? "border-[var(--accent)] text-[var(--text-primary)]"
-                    : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
-                )}
-              >
-                {m}
-              </button>
-            ))}
+          <nav className="order-last flex h-11 w-full items-center justify-center gap-4 md:order-none md:w-auto md:gap-7" aria-label="Study sections">
+            {["DSA","CS Fundamentals","System Design"].map(name =>
+              <button key={name} type="button" aria-pressed={section===name} onClick={()=>{
+                pausePlayback();setDrawerOpen(false);setQuestionModalOpen(false);setInputModalOpen(false);setSection(name)
+              }} className={cn("h-full border-b-2 text-xs font-semibold sm:text-sm",section===name?"border-(--accent) text-(--accent)":"border-transparent text-(--text-secondary)")}>{name}</button>
+            )}
           </nav>
-
-          <div className="flex items-center gap-1">
+          <section className="flex items-center gap-1">
+            {dsa && <>
+            <select aria-label="DSA mode" value={mode} onChange={(e)=>{
+              const next=e.target.value as typeof mode;
+              setMode(next);setSolutionRevealed(next==="learn");setHintRevealed(false);setElapsedSec(0)
+            }} className="w-16 rounded-md bg-(--bg-surface) py-1 text-xs sm:w-24">
+              <option value="learn">Learn</option><option value="practice">Practice</option><option value="interview">Interview</option>
+            </select>
             {mode === "interview" && (
               <span className="mr-1 inline-flex items-center gap-1 rounded-md border border-[var(--hl-orange)] bg-[var(--hl-orange-bg)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--hl-orange)]">
                 <Clock className="h-3 w-3" />
@@ -761,6 +749,7 @@ export function Workspace() {
               }
               onClick={() => toggleRevision(activeId)}
             />
+            </>}
             <Button
               label="Toggle theme"
               variant="ghost"
@@ -776,8 +765,9 @@ export function Workspace() {
               }
               onClick={toggleTheme}
             />
-          </div>
+          </section>
         </header>
+        {!dsa ? <Fundamentals design={section==="System Design"}/> : <>
 
         {/* Temporary Overlay Problems Drawer (auto-closes on select / Escape) */}
         {drawerOpen && (
@@ -915,8 +905,8 @@ export function Workspace() {
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:hidden">
           {mobileTab === "visualize" && (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <div className="min-h-0 flex-[3] overflow-hidden">{leftVizContent}</div>
-              <div className="min-h-0 flex-[2] overflow-hidden border-t border-[var(--border-subtle)]">
+              <div className={lesson?"min-h-0 flex-4 overflow-hidden":"min-h-0 flex-[3] overflow-hidden"}>{leftVizContent}</div>
+              <div className={cn("min-h-0 overflow-hidden border-t border-(--border-subtle)",bottomCollapsed?"h-10 shrink-0":lesson?"flex-1":"flex-2")}>
                 {bottomTabsPanel}
               </div>
             </div>
@@ -984,6 +974,7 @@ export function Workspace() {
             }}
           />
         )}
+        </>}
       </div>
     </Theme>
     </MotionConfig>
