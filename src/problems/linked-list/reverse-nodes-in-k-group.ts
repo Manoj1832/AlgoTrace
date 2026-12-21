@@ -1,5 +1,5 @@
 import type { ProblemDefinition } from "@/engine/types";
-import { StepBuilder } from "@/engine/simulation/helpers";
+import {listTrace,listValidation} from "@/engine/lists";
 
 const JAVA = `class Solution {
     public ListNode reverseKGroup(ListNode head, int k) {
@@ -64,7 +64,7 @@ export const reverseKGroupProblem: ProblemDefinition = {
     { key: "values", label: "values", type: "number-array", placeholder: "1, 2, 3, 4, 5" },
     { key: "k", label: "k", type: "number", placeholder: "2" },
   ],
-  validateInput: (input) => (Array.isArray(input.values) && Number(input.k) >= 1 ? null : "Provide list values and k >= 1."),
+  validateInput: listValidation(25),
   examples: [
     { name: "k = 2", inputLabel: "[1,2,3,4,5], k=2", input: { values: [1, 2, 3, 4, 5], k: 2 }, expectedOutput: [2, 1, 4, 3, 5] },
     { name: "k = 3", inputLabel: "[1,2,3,4,5], k=3", input: { values: [1, 2, 3, 4, 5], k: 3 }, expectedOutput: [3, 2, 1, 4, 5] },
@@ -80,41 +80,7 @@ export const reverseKGroupProblem: ProblemDefinition = {
       steps: ["Advance kth by k steps; break if null.", "Reverse [groupPrev.next .. kth].", "Reconnect and move groupPrev."],
       javaCode: JAVA,
       pythonCode: PYTHON,
-      dryRunColumns: ["group", "slice", "list"],
-      simulate: (input) => {
-        const arr = (Array.isArray(input.values) ? input.values : [1, 2, 3, 4, 5]).map(Number);
-        const k = Number(input.k ?? 2);
-        const sb = new StepBuilder();
-
-        for (let start = 0; start + k <= arr.length; start += k) {
-          const rev = arr.slice(start, start + k).reverse();
-          arr.splice(start, k, ...rev);
-          sb.add({
-            operation: `Reverse group [${start}..${start + k - 1}]`,
-            javaLines: [9, 10, 11, 14],
-            pythonLines: [11, 12, 13, 15],
-            variables: { groupStart: start, k },
-            pointers: { head: start, tail: start + k - 1 },
-            dataStructures: { nodes: [...arr], listTitle: `Reversed Group` },
-            highlights: rev.map((_, i) => ({ target: "node" as const, key: start + i, color: "orange" as const })),
-            explanation: `Reversed group to [${rev.join(", ")}] → list is [${arr.join(" → ")}].`,
-            isIterationBoundary: true,
-            dryRun: { group: `${start}..${start + k - 1}`, slice: JSON.stringify(rev), list: JSON.stringify(arr) },
-          });
-        }
-
-        sb.add({
-          operation: "Return list",
-          javaLines: [16],
-          pythonLines: [8],
-          variables: { result: [...arr] },
-          dataStructures: { nodes: [...arr], listTitle: "Final List" },
-          explanation: `All full groups of ${k} reversed: [${arr.join(" → ")}].`,
-          output: [...arr],
-          isOutputStep: true,
-        });
-        return sb.build();
-      },
+      ...listTrace(25),
     },
   ],
 };

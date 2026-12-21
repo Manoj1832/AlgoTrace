@@ -1,5 +1,7 @@
 "use client";
 
+import { DiagramViewport, fitText } from "./DiagramViewport";
+
 import type { Highlight } from "@/engine/types";
 import { getHighlightColorVar } from "@/engine/simulation/helpers";
 
@@ -13,16 +15,12 @@ interface HeapVisualizerProps {
  * Responsive Binary Heap visualizer:
  * - Top: SVG binary heap tree with parent-child edges and swap/compare highlights
  * - Bottom: synchronized backing array (index 0..n-1)
- * - Scales cleanly with preserveAspectRatio="xMidYMid meet" to prevent overflow/underflow
+ * - Follows the selected node within the tree pane
  */
-export function HeapVisualizer({
-  items,
-  highlights = [],
-  title = "Binary Heap",
-}: HeapVisualizerProps) {
+export function HeapVisualizer({ items, highlights = [], title = "Binary Heap" }: HeapVisualizerProps) {
   if (!items || items.length === 0) {
     return (
-      <div className="flex h-28 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-muted)]">
+      <div className="flex h-12 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-muted)]">
         {title} (empty)
       </div>
     );
@@ -36,23 +34,24 @@ export function HeapVisualizer({
   }
 
   const maxDepth = Math.floor(Math.log2(items.length));
-  const width = Math.max(360, Math.pow(2, maxDepth) * 62);
-  const levelH = 54;
-  const height = (maxDepth + 1) * levelH + 22;
-  const r = 18;
+  const width = Math.max(144, Math.pow(2, maxDepth) * 45 + 12);
+  const levelH = 45;
+  const height = maxDepth * levelH + 48;
+  const r = 14;
+  const focus = [...hlMap.keys()].at(-1) ?? 0;
 
   const pos = items.map((_, i) => {
     const depth = Math.floor(Math.log2(i + 1));
     const idxInLevel = i - (Math.pow(2, depth) - 1);
     const slots = Math.pow(2, depth);
     return {
-      x: ((idxInLevel + 0.5) / slots) * (width - 36) + 18,
-      y: depth * levelH + 24,
+      x: ((idxInLevel + 0.5) / slots) * (width - 12) + 6,
+      y: depth * levelH + 29,
     };
   });
 
   return (
-    <div className="flex w-full flex-col gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+    <div className="flex w-full flex-col gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5">
       <div className="flex items-center justify-between px-1 text-[11px] text-[var(--text-secondary)]">
         <span className="font-mono font-medium">{title}</span>
         <span className="font-mono tabular-nums text-[var(--text-muted)]">
@@ -61,11 +60,13 @@ export function HeapVisualizer({
       </div>
 
       {/* Binary Heap Tree */}
-      <div className="flex w-full items-center justify-center overflow-hidden">
+      <DiagramViewport focus={focus} compact>
         <svg
+          width={width}
+          height={height}
           viewBox={`0 0 ${width} ${height}`}
           preserveAspectRatio="xMidYMid meet"
-          className="block h-auto max-h-[190px] w-full max-w-full"
+          className="mx-auto block max-w-none"
           role="img"
           aria-label={`${title} tree visualization`}
         >
@@ -95,7 +96,8 @@ export function HeapVisualizer({
             const hl = hlMap.get(i);
             const colors = hl ? getHighlightColorVar(hl.color) : null;
             return (
-              <g key={`n-${i}`}>
+              <g key={`n-${i}`} data-diagram-focus={i === focus || undefined}>
+                <title>{String(val)}</title>
                 <circle
                   cx={pos[i].x}
                   cy={pos[i].y}
@@ -109,6 +111,7 @@ export function HeapVisualizer({
                   y={pos[i].y + 4}
                   textAnchor="middle"
                   fontSize={12}
+                  {...fitText(String(val), 12, 2 * r - 4)}
                   fontWeight={600}
                   fill={colors ? colors.stroke : "var(--text-primary)"}
                   className="font-mono tabular-nums"
@@ -132,7 +135,7 @@ export function HeapVisualizer({
             );
           })}
         </svg>
-      </div>
+      </DiagramViewport>
 
       {/* Synchronized Backing Array */}
       <div className="flex flex-wrap items-center justify-center gap-1.5 border-t border-[var(--border-subtle)] pt-2">
@@ -141,11 +144,9 @@ export function HeapVisualizer({
           const colors = hl ? getHighlightColorVar(hl.color) : null;
           return (
             <div key={`arr-${i}`} className="flex flex-col items-center gap-0.5">
-              <span className="font-mono text-[9.5px] tabular-nums text-[var(--text-muted)]">
-                {i}
-              </span>
+              <span className="font-mono text-[9.5px] tabular-nums text-[var(--text-muted)]">{i}</span>
               <div
-                className="flex h-8 min-w-[34px] items-center justify-center rounded border px-1.5 font-mono text-xs font-semibold tabular-nums"
+                className="flex h-6 min-w-7 items-center justify-center rounded border px-1.5 font-mono text-xs font-semibold tabular-nums"
                 style={{
                   borderColor: colors ? colors.stroke : "var(--border-strong)",
                   backgroundColor: colors ? colors.bg : "var(--bg-elevated)",

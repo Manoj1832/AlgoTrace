@@ -1,3 +1,4 @@
+import {listTrace,listValidation} from "@/engine/lists";
 import type { ProblemDefinition } from "@/engine/types";
 import { StepBuilder, arrOfNum, makeNCProblem, numVal, strVal } from "./helpers";
 
@@ -10,12 +11,6 @@ function parseJson<T>(val: unknown, fallback: T): T {
     }
   }
   return (val as T) ?? fallback;
-}
-
-function gcd(a: number, b: number): number {
-  let x = Math.abs(a), y = Math.abs(b);
-  while (y !== 0) { const t = x % y; x = y; y = t; }
-  return x;
 }
 
 export const NC_GREEDY_INTERVALS_MATH_BIT: ProblemDefinition[] = [
@@ -1307,24 +1302,10 @@ export const NC_GREEDY_INTERVALS_MATH_BIT: ProblemDefinition[] = [
             cur.next = g
             cur = g.next
         return head`,
-    inputFields: [{ key: "head", label: "list", type: "linked-list", placeholder: "[18,6,10,3]" }],
+    inputFields: [{ key: "head", label: "list", type: "number-array", placeholder: "[18,6,10,3]" }],
     examples: [{ name: "Example 1", inputLabel: "[18,6,10,3]", input: { head: [18, 6, 10, 3] }, expectedOutput: [18, 6, 6, 2, 10, 1, 3] }],
-    dryRunColumns: ["pair", "gcd"],
-    simulate: (input) => {
-      const vals = arrOfNum(input.head, [18, 6, 10, 3]);
-      const out: number[] = [];
-      const sb = new StepBuilder();
-      for (let i = 0; i < vals.length; i++) {
-        out.push(vals[i]);
-        if (i + 1 < vals.length) {
-          const g = gcd(vals[i], vals[i + 1]);
-          out.push(g);
-          sb.add({ operation: `Insert gcd(${vals[i]},${vals[i + 1]})=${g}`, javaLines: [5, 6, 7], pythonLines: [5, 6, 7], variables: { a: vals[i], b: vals[i + 1], g }, pointers: { mid: out.length - 1 }, dataStructures: { nodes: [...out, ...vals.slice(i + 1)], listTitle: "Linked List" }, highlights: [{ target: "node", key: out.length - 1, color: "green", label: "gcd" }], explanation: `Inserted ${g} between ${vals[i]} and ${vals[i + 1]}.`, isIterationBoundary: true, dryRun: { pair: `${vals[i]},${vals[i + 1]}`, gcd: g } });
-        }
-      }
-      sb.add({ operation: "Return head", javaLines: [9], pythonLines: [8], variables: { result: out }, dataStructures: { nodes: out, listTitle: "Final List" }, explanation: `Result list: [${out.join(" → ")}].`, output: out, isOutputStep: true });
-      return sb.build();
-    },
+    validateInput:listValidation(2807),
+    ...listTrace(2807),
   }),
 
   // ── Bit Manipulation (+5) ──

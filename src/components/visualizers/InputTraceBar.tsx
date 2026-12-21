@@ -21,16 +21,16 @@ function isPrimitiveArray(val: unknown): val is (number | string | boolean | nul
   );
 }
 
-function isCompactMatrix(val: unknown): val is (number | string)[][] {
+function isCompactMatrix(val: unknown, limit: number): val is (number | string)[][] {
   return (
     Array.isArray(val) &&
     val.length > 0 &&
-    val.length <= 6 &&
+    val.length <= limit &&
     val.every(
       (row) =>
         Array.isArray(row) &&
         row.length > 0 &&
-        row.length <= 6 &&
+        row.length <= limit &&
         row.every((c) => typeof c === "number" || typeof c === "string")
     )
   );
@@ -133,12 +133,16 @@ export function InputTraceBar({ input, step }: InputTraceBarProps) {
             );
           }
 
-          if (isCompactMatrix(val)) {
+          const hasGrid = Array.isArray(step?.dataStructures.grid);
+          if (isCompactMatrix(val, hasGrid ? 12 : 6)) {
             const activeR = typeof pointers.r === "number" ? pointers.r : typeof pointers.i === "number" ? pointers.i : -1;
             const activeC = typeof pointers.c === "number" ? pointers.c : typeof pointers.j === "number" ? pointers.j : -1;
             return (
-              <div key={key} className="inline-flex items-start gap-1.5 font-mono">
-                <span className="pt-0.5 text-[var(--text-secondary)]">{key} =</span>
+              <details key={key} open={!hasGrid} className="max-h-36 min-w-0 max-w-full overflow-auto font-mono">
+                <summary className="cursor-pointer py-0.5 text-[var(--text-secondary)]" title="Toggle the original matrix">
+                  {key} · {val.length} {val.every(row=>row.length===val[0].length) ? "× "+val[0].length : "rows"}
+                  {val[activeR]?.[activeC] !== undefined && ` · [${activeR},${activeC}] = ${val[activeR][activeC]}`}
+                </summary>
                 <div className="inline-flex flex-col gap-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
                   {val.map((row, r) => (
                     <div key={r} className="flex items-center gap-0.5">
@@ -161,7 +165,7 @@ export function InputTraceBar({ input, step }: InputTraceBarProps) {
                     </div>
                   ))}
                 </div>
-              </div>
+              </details>
             );
           }
 

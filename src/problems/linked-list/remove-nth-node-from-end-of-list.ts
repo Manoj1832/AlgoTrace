@@ -1,5 +1,5 @@
 import type { ProblemDefinition } from "@/engine/types";
-import { StepBuilder } from "@/engine/simulation/helpers";
+import {listTrace,listValidation} from "@/engine/lists";
 
 const JAVA = `class Solution {
     public ListNode removeNthFromEnd(ListNode head, int n) {
@@ -47,7 +47,7 @@ export const removeNthFromEndProblem: ProblemDefinition = {
     { key: "values", label: "values", type: "number-array", placeholder: "1, 2, 3, 4, 5" },
     { key: "n", label: "n (from end)", type: "number", placeholder: "2" },
   ],
-  validateInput: (input) => (Array.isArray(input.values) && Number(input.n) >= 1 && Number(input.n) <= input.values.length ? null : "Require 1 <= n <= list length."),
+  validateInput: listValidation(19),
   examples: [
     { name: "Remove 2nd", inputLabel: "[1,2,3,4,5], n=2", input: { values: [1, 2, 3, 4, 5], n: 2 }, expectedOutput: [1, 2, 3, 5] },
     { name: "Remove Only", inputLabel: "[1], n=1", input: { values: [1], n: 1 }, expectedOutput: [] },
@@ -63,50 +63,7 @@ export const removeNthFromEndProblem: ProblemDefinition = {
       steps: ["Advance fast n times.", "Slide slow and fast until fast.next == null.", "Bypass slow.next."],
       javaCode: JAVA,
       pythonCode: PYTHON,
-      dryRunColumns: ["slow", "fast", "action"],
-      simulate: (input) => {
-        const arr = (Array.isArray(input.values) ? input.values : [1, 2, 3, 4, 5]).map(Number);
-        const n = Number(input.n ?? 2);
-        const targetIdx = arr.length - n;
-        const sb = new StepBuilder();
-
-        sb.add({
-          operation: `Advance fast by ${n}`,
-          javaLines: [4],
-          pythonLines: [4],
-          variables: { slow: -1, fast: n - 1, gap: n },
-          pointers: { fast: Math.min(n - 1, arr.length - 1) },
-          dataStructures: { nodes: [...arr], listTitle: `Gap = ${n}` },
-          explanation: `Created fixed gap of ${n} between slow and fast.`,
-          dryRun: { slow: "dummy", fast: n - 1, action: "gap" },
-        });
-
-        sb.add({
-          operation: `Bypass index ${targetIdx} (${arr[targetIdx]})`,
-          javaLines: [5, 6],
-          pythonLines: [5, 6],
-          variables: { removeIdx: targetIdx, removed: arr[targetIdx] },
-          pointers: { ...(targetIdx > 0 ? { slow: targetIdx - 1 } : {}), target: targetIdx },
-          dataStructures: { nodes: [...arr], listTitle: "Locate Target" },
-          highlights: [{ target: "node", key: targetIdx, color: "red", label: "del" }],
-          explanation: `fast hit end — bypass slow.next (${arr[targetIdx]}).`,
-          isIterationBoundary: true,
-          dryRun: { slow: targetIdx - 1, fast: arr.length - 1, action: `skip ${arr[targetIdx]}` },
-        });
-
-        arr.splice(targetIdx, 1);
-        sb.add({
-          operation: "Return updated list",
-          javaLines: [7],
-          pythonLines: [7],
-          variables: { result: [...arr] },
-          dataStructures: { nodes: [...arr], listTitle: "Final List" },
-          explanation: `Removed node — result is [${arr.join(" → ")}].`,
-          output: [...arr],
-          isOutputStep: true,
-        });
-        return sb.build();
-      },
+      ...listTrace(19),
     },
   ],
 };

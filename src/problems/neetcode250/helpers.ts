@@ -34,6 +34,7 @@ export interface NCProblemSpec {
   validateInput?: (input: Record<string, unknown>) => string | null;
   examples: ProblemExample[];
   dryRunColumns: string[];
+  stream?: import("@/engine/types").ApproachDefinition["stream"];
   simulate: (input: Record<string, unknown>) => SimulationStep[];
 }
 
@@ -92,6 +93,7 @@ export function makeNCProblem(spec: NCProblemSpec): ProblemDefinition {
         javaCode: spec.javaCode,
         pythonCode: spec.pythonCode,
         dryRunColumns: spec.dryRunColumns,
+        stream: spec.stream,
         simulate: (input) =>
           spec.simulate(input).map((s) => ({
             ...s,

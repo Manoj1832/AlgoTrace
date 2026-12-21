@@ -7,6 +7,7 @@ import { HashMapVisualizer } from "./HashMapVisualizer";
 import { StackVisualizer } from "./StackVisualizer";
 import { QueueVisualizer } from "./QueueVisualizer";
 import { LinkedListVisualizer } from "./LinkedListVisualizer";
+import { ListDiagram } from "./ListView";
 import { TreeVisualizer } from "./TreeVisualizer";
 import { MatrixVisualizer, type DPChoice, type MatrixArrow } from "./MatrixVisualizer";
 import { GraphVisualizer, type GraphEdge, type GraphNode } from "./GraphVisualizer";
@@ -34,6 +35,7 @@ interface VisualizerHostProps {
  */
 export function VisualizerHost({ type, step }: VisualizerHostProps) {
   const ds = step.dataStructures;
+  if (ds.listView) return <ListDiagram step={step} />;
 
   // Dedicated instrumented string trace view (indexed rows, half-open ranges,
   // boundary markers, aligned comparisons, word lists, and gap highlights).
@@ -86,7 +88,7 @@ export function VisualizerHost({ type, step }: VisualizerHostProps) {
         type === "kadane" ||
         type === "hashmap") &&
         Array.isArray(ds.array) && (
-          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5">
             <ArrayVisualizer
               values={ds.array as (number | string)[]}
               highlights={step.highlights}
@@ -102,7 +104,7 @@ export function VisualizerHost({ type, step }: VisualizerHostProps) {
         )}
 
       {type === "stack" && Array.isArray(ds.chars) && (
-        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5">
           <ArrayVisualizer
             values={ds.chars as string[]}
             highlights={step.highlights}
@@ -113,7 +115,7 @@ export function VisualizerHost({ type, step }: VisualizerHostProps) {
       )}
 
       {type === "linked-list" && Array.isArray(ds.nodes) && (
-        <div className="space-y-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+        <div className="space-y-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5">
           <div>
             <div className="mb-1 flex items-center justify-between px-1 text-[11px] text-[var(--text-secondary)]">
               <span className="font-mono font-medium">
@@ -158,7 +160,7 @@ export function VisualizerHost({ type, step }: VisualizerHostProps) {
       )}
 
       {type === "tree" && Array.isArray(ds.tree) && (
-        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5">
           <TreeVisualizer
             nodes={ds.tree as (number | string | null)[]}
             highlights={step.highlights}
@@ -200,6 +202,7 @@ export function VisualizerHost({ type, step }: VisualizerHostProps) {
             grid={ds.grid as (string | number)[][]}
             highlights={step.highlights}
             title={typeof ds.gridTitle === "string" ? ds.gridTitle : "Grid"}
+            hasChoices={Array.isArray(ds.dpChoices) && ds.dpChoices.length > 0}
             arrows={Array.isArray(ds.arrows) ? (ds.arrows as MatrixArrow[]) : []}
             rowLabels={Array.isArray(ds.rowLabels) ? (ds.rowLabels as string[]) : undefined}
             colLabels={Array.isArray(ds.colLabels) ? (ds.colLabels as string[]) : undefined}
@@ -359,7 +362,7 @@ export function VisualizerHost({ type, step }: VisualizerHostProps) {
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.85 }}
                       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                      className="inline-flex h-7 min-w-[28px] items-center justify-center rounded border border-[var(--hl-green)] bg-[var(--hl-green-bg)] px-2 font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]"
+                      className="inline-flex h-6 min-w-6 items-center justify-center rounded border border-[var(--hl-green)] bg-[var(--hl-green-bg)] px-2 font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]"
                     >
                       {typeof item === "object" ? JSON.stringify(item) : String(item)}
                     </motion.span>

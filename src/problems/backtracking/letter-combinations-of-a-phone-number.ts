@@ -1,38 +1,7 @@
-import type { ProblemDefinition, RecursionNode, StackFrame } from "@/engine/types";
-import { StepBuilder } from "@/engine/simulation/helpers";
-
-const JAVA = `class Solution {
-    private static final String[] MAP = {"","","abc","def","ghi","jkl","mno","pqrs","tuv","wxyz"};
-    public List<String> letterCombinations(String digits) {
-        List<String> res = new ArrayList<>();
-        if (digits.isEmpty()) return res;
-        dfs(digits, 0, new StringBuilder(), res);
-        return res;
-    }
-    private void dfs(String d, int i, StringBuilder path, List<String> res) {
-        if (i == d.length()) { res.add(path.toString()); return; }
-        for (char c : MAP[d.charAt(i) - '0'].toCharArray()) {
-            path.append(c);
-            dfs(d, i + 1, path, res);
-            path.deleteCharAt(path.length() - 1);
-        }
-    }
-}`;
-
-const PYTHON = `class Solution:
-    def letterCombinations(self, digits: str) -> list[str]:
-        if not digits: return []
-        MAP = {"2":"abc","3":"def","4":"ghi","5":"jkl","6":"mno","7":"pqrs","8":"tuv","9":"wxyz"}
-        res: list[str] = []
-        def dfs(i: int, path: list[str]) -> None:
-            if i == len(digits):
-                res.append("".join(path)); return
-            for c in MAP[digits[i]]:
-                path.append(c); dfs(i + 1, path); path.pop()
-        dfs(0, [])
-        return res`;
-
-const KEYPAD: Record<string, string> = { "2": "abc", "3": "def", "4": "ghi", "5": "jkl", "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz" };
+import type { ProblemDefinition } from "@/engine/types";
+import { validateLesson } from "@/engine/lessons/inputs";
+import { lessonApproach } from "@/engine/lessons/core";
+import { phone } from "@/engine/lessons/search";
 
 export const letterCombinationsProblem: ProblemDefinition = {
   id: 17,
@@ -59,13 +28,13 @@ export const letterCombinationsProblem: ProblemDefinition = {
     hints: ["Branch one recursion level per digit."],
   },
   inputFields: [{ key: "digits", label: "digits (2-9)", type: "string", placeholder: "23" }],
-  validateInput: (input) => (typeof input.digits === "string" && /^[2-9]{0,3}$/.test(input.digits) ? null : "Use up to 3 digits from 2-9."),
+  validateInput: (input) => validateLesson(17, input),
   examples: [
     { name: "23", inputLabel: '"23"', input: { digits: "23" }, expectedOutput: ["ad", "ae", "af", "bd", "be", "bf", "cd", "ce", "cf"] },
     { name: "Empty", inputLabel: '""', input: { digits: "" }, expectedOutput: [] },
   ],
   approaches: [
-    {
+    lessonApproach(17, phone, {
       id: "backtracking",
       name: "DFS Backtracking",
       isOptimal: true,
@@ -73,67 +42,6 @@ export const letterCombinationsProblem: ProblemDefinition = {
       spaceComplexity: "O(n)",
       intuition: ["Choose a letter per digit, recurse, undo on return."],
       steps: ["Handle empty digits.", "Recurse across mapped letters at index i.", "Emit path at depth len(digits)."],
-      javaCode: JAVA,
-      pythonCode: PYTHON,
-      dryRunColumns: ["i", "path", "action"],
-      simulate: (input) => {
-        const digits = typeof input.digits === "string" ? input.digits : "23";
-        const sb = new StepBuilder();
-        const res: string[] = [];
-        const nodes: RecursionNode[] = [];
-        const stack: StackFrame[] = [];
-        let nid = 0;
-
-        if (!digits) {
-          sb.add({ operation: "Empty → []", javaLines: [5], pythonLines: [3], variables: { result: [] }, dataStructures: { results: [], ans: [] }, explanation: "Empty input returns [].", output: [], isOutputStep: true });
-          return sb.build();
-        }
-
-        const dfs = (i: number, path: string, parentId: string | null) => {
-          const id = `n-${nid++}`;
-          nodes.push({ id, parentId, label: path || '""', status: i === digits.length ? "valid" : "active", depth: i, sublabel: i === digits.length ? "VALID" : undefined });
-          stack.push({ id, label: `dfs(${i}, "${path}")`, args: { i, path }, status: "active" });
-
-          if (i === digits.length) {
-            res.push(path);
-            sb.add({
-              operation: `Accept "${path}"`,
-              javaLines: [10],
-              pythonLines: [8],
-              variables: { i, path, count: res.length },
-              dataStructures: { results: [...res], ans: [...res] },
-              callStack: [...stack],
-              recursionTree: [...nodes],
-              explanation: `Completed combination "${path}" — add to results.`,
-              isIterationBoundary: true,
-              dryRun: { i, path, action: "accept" },
-            });
-            stack.pop();
-            return;
-          }
-
-          for (const ch of KEYPAD[digits[i]] ?? "") {
-            dfs(i + 1, path + ch, id);
-          }
-          nodes.find((n) => n.id === id)!.status = "returned";
-          stack.pop();
-        };
-
-        dfs(0, "", null);
-        sb.add({
-          operation: "Return combinations",
-          javaLines: [7],
-          pythonLines: [12],
-          variables: { result: res },
-          dataStructures: { results: [...res], ans: [...res] },
-          recursionTree: [...nodes],
-          callStack: [],
-          explanation: `Generated ${res.length} letter combination(s).`,
-          output: res,
-          isOutputStep: true,
-        });
-        return sb.build();
-      },
-    },
+    }),
   ],
 };

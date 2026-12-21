@@ -1,5 +1,5 @@
 import type { ProblemDefinition } from "@/engine/types";
-import { StepBuilder } from "@/engine/simulation/helpers";
+import {listTrace,listValidation} from "@/engine/lists";
 
 const JAVA = `class Solution {
     public void flatten(TreeNode root) {
@@ -54,7 +54,7 @@ export const flattenTreeProblem: ProblemDefinition = {
     hints: ["Splice left subtree between cur and cur.right using left's rightmost node."],
   },
   inputFields: [{ key: "tree", label: "tree (level-order JSON)", type: "tree", placeholder: "[1,2,5,3,4,null,6]" }],
-  validateInput: (input) => (Array.isArray(input.tree) ? null : "Provide a tree array."),
+  validateInput: listValidation(114),
   examples: [
     { name: "6 Nodes", inputLabel: "[1,2,5,3,4,null,6]", input: { tree: [1, 2, 5, 3, 4, null, 6] }, expectedOutput: [1, 2, 3, 4, 5, 6] },
   ],
@@ -69,36 +69,7 @@ export const flattenTreeProblem: ProblemDefinition = {
       steps: ["Find rightmost node in cur.left.", "Attach cur.right there.", "Move cur.left to cur.right and null out left."],
       javaCode: JAVA,
       pythonCode: PYTHON,
-      dryRunColumns: ["node", "chain"],
-      simulate: (input) => {
-        const tree = (Array.isArray(input.tree) ? input.tree : [1, 2, 5, 3, 4, null, 6]) as (number | null)[];
-        const chain: number[] = [];
-        const sb = new StepBuilder();
-
-        const preorder = (idx: number) => {
-          if (idx >= tree.length || tree[idx] === null) return;
-          const v = tree[idx] as number;
-          chain.push(v);
-          sb.add({
-            operation: `Link ${v} to right chain`,
-            javaLines: [8, 9, 10],
-            pythonLines: [8, 9, 10],
-            variables: { node: v, chainLen: chain.length },
-            pointers: { tail: chain.length - 1 },
-            dataStructures: { nodes: [...chain], listTitle: "Flattened Right Chain", ans: [...chain] },
-            highlights: [{ target: "node", key: chain.length - 1, color: "green", label: String(v) }],
-            explanation: `Appended ${v} in preorder → [${chain.join(" → ")}].`,
-            isIterationBoundary: true,
-            dryRun: { node: v, chain: JSON.stringify(chain) },
-          });
-          preorder(2 * idx + 1);
-          preorder(2 * idx + 2);
-        };
-
-        preorder(0);
-        sb.add({ operation: "Flattened!", javaLines: [12], pythonLines: [11], variables: { result: chain }, dataStructures: { nodes: [...chain], listTitle: "Final Right-Only List", ans: [...chain] }, explanation: `Flattened preorder chain: [${chain.join(" → ")}].`, output: chain, isOutputStep: true });
-        return sb.build();
-      },
+      ...listTrace(114),
     },
   ],
 };

@@ -1,5 +1,7 @@
 "use client";
 
+import { DiagramViewport, fitText } from "./DiagramViewport";
+
 import type { Highlight } from "@/engine/types";
 import { getHighlightColorVar } from "@/engine/simulation/helpers";
 
@@ -19,14 +21,10 @@ interface PositionedNode {
   rightIdx: number;
 }
 
-export function TreeVisualizer({
-  nodes,
-  highlights = [],
-  nodeBadges = {},
-}: TreeVisualizerProps) {
+export function TreeVisualizer({ nodes, highlights = [], nodeBadges = {} }: TreeVisualizerProps) {
   if (!nodes || nodes.length === 0 || nodes[0] === null) {
     return (
-      <div className="flex h-36 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-muted)]">
+      <div className="flex h-12 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-muted)]">
         Empty tree (root = null)
       </div>
     );
@@ -46,10 +44,17 @@ export function TreeVisualizer({
       maxDepth = Math.max(maxDepth, Math.floor(Math.log2(i + 1)));
     }
   }
-  const width = Math.max(380, Math.pow(2, maxDepth) * 68);
-  const levelH = 62;
-  const height = (maxDepth + 1) * levelH + 40;
-  const radius = 19;
+  const slotsAtBottom = 2 ** maxDepth;
+  const badgeWidth = Object.values(nodeBadges).reduce(
+    (w, v) => Math.max(w, Math.min(56, v.length * 6 + 8)),
+    0,
+  );
+  const margin = Math.max(4, badgeWidth - 9);
+  const width = Math.max(128, slotsAtBottom * 48) + margin * 2;
+  const levelH = 46;
+  const height = maxDepth * levelH + 46;
+  const radius = 15;
+  const focus = [...hlMap.values()].find((h) => h.color === "blue")?.key ?? [...hlMap.keys()].at(-1) ?? 0;
 
   const positioned = new Map<number, PositionedNode>();
   for (let i = 0; i < nodes.length; i++) {
@@ -58,8 +63,8 @@ export function TreeVisualizer({
     const depth = Math.floor(Math.log2(i + 1));
     const posInLevel = i - (Math.pow(2, depth) - 1);
     const slots = Math.pow(2, depth);
-    const x = ((posInLevel + 0.5) / slots) * (width - 40) + 20;
-    const y = depth * levelH + 30;
+    const x = ((posInLevel + 0.5) / slots) * (width - 2 * margin) + margin;
+    const y = depth * levelH + 25;
     positioned.set(i, {
       index: i,
       value: val,
@@ -73,11 +78,13 @@ export function TreeVisualizer({
   const list = Array.from(positioned.values());
 
   return (
-    <div className="w-full overflow-x-auto">
+    <DiagramViewport focus={focus}>
       <svg
+        width={width}
+        height={height}
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="xMidYMid meet"
-        className="mx-auto block h-auto max-h-[250px] w-full max-w-full"
+        className="mx-auto block max-w-none"
         role="img"
         aria-label="Binary tree visualization"
       >
@@ -118,7 +125,11 @@ export function TreeVisualizer({
           const badge = nodeBadges[node.index];
 
           return (
-            <g key={`n-${node.index}`}>
+            <g key={`n-${node.index}`} data-diagram-focus={node.index === focus || undefined}>
+              <title>
+                {String(node.value)}
+                {badge ? " · " + badge : ""}
+              </title>
               <circle
                 cx={node.x}
                 cy={node.y}
@@ -131,7 +142,8 @@ export function TreeVisualizer({
                 x={node.x}
                 y={node.y + 4}
                 textAnchor="middle"
-                fontSize={12.5}
+                fontSize={12}
+                {...fitText(String(node.value), 12, 2 * radius - 5)}
                 fontWeight={600}
                 fill="var(--text-primary)"
                 className="font-mono"
@@ -141,17 +153,18 @@ export function TreeVisualizer({
               {badge && (
                 <g>
                   <rect
-                    x={node.x + 12}
-                    y={node.y - 24}
-                    width={Math.max(22, badge.length * 6.5 + 8)}
-                    height={16}
+                    x={node.x + 9}
+                    y={node.y - 23}
+                    width={badgeWidth}
+                    height={14}
                     rx={3}
                     fill="var(--hl-green-bg)"
                     stroke="var(--hl-green)"
                     strokeWidth={1}
                   />
                   <text
-                    x={node.x + 12 + Math.max(22, badge.length * 6.5 + 8) / 2}
+                    x={node.x + 9 + badgeWidth / 2}
+                    {...fitText(badge, 10, badgeWidth - 3)}
                     y={node.y - 13}
                     textAnchor="middle"
                     fontSize={9.5}
@@ -167,6 +180,6 @@ export function TreeVisualizer({
           );
         })}
       </svg>
-    </div>
+    </DiagramViewport>
   );
 }

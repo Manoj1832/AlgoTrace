@@ -1,5 +1,7 @@
 "use client";
 
+import { DiagramViewport } from "./DiagramViewport";
+
 import { useMemo } from "react";
 import { motion } from "framer-motion";
 import type { RecursionNode, StackFrame } from "@/engine/types";
@@ -50,14 +52,13 @@ function layoutRecursionTree(nodes: RecursionNode[]): {
     }
   }
 
-  const nodeW = (label: string) =>
-    Math.max(46, Math.min(118, label.length * 7.2 + 18));
-  const nodeH = 26;
-  const gapX = 14;
-  const levelY = 60;
-  const padX = 24;
-  const padTop = 20;
-  const padBot = 28;
+  const nodeW = (label: string) => Math.max(40, Math.min(112, label.length * 6.6 + 12));
+  const nodeH = 22;
+  const gapX = 10;
+  const levelY = 46;
+  const padX = 14;
+  const padTop = 8;
+  const padBot = 16;
 
   const placed: PositionedNode[] = [];
   const edges: { from: PositionedNode; to: PositionedNode }[] = [];
@@ -67,9 +68,7 @@ function layoutRecursionTree(nodes: RecursionNode[]): {
     visited.add(n.id);
     const kids = (childrenMap.get(n.id) ?? []).filter((c) => !visited.has(c.id));
     if (kids.length === 0) return nodeW(n.label);
-    const kidsTotal =
-      kids.reduce((sum, k) => sum + measure(k, visited), 0) +
-      gapX * (kids.length - 1);
+    const kidsTotal = kids.reduce((sum, k) => sum + measure(k, visited), 0) + gapX * (kids.length - 1);
     return Math.max(nodeW(n.label), kidsTotal);
   };
 
@@ -80,7 +79,7 @@ function layoutRecursionTree(nodes: RecursionNode[]): {
     leftX: number,
     subtreeW: number,
     depth: number,
-    visited: Set<string>
+    visited: Set<string>,
   ): PositionedNode => {
     visited.add(n.id);
     if (depth > maxDepth) maxDepth = depth;
@@ -93,8 +92,7 @@ function layoutRecursionTree(nodes: RecursionNode[]): {
     const kids = (childrenMap.get(n.id) ?? []).filter((c) => !visited.has(c.id));
     if (kids.length > 0) {
       const kidWidths = kids.map((k) => measure(k, new Set(visited)));
-      const totalKidsW =
-        kidWidths.reduce((a, b) => a + b, 0) + gapX * (kids.length - 1);
+      const totalKidsW = kidWidths.reduce((a, b) => a + b, 0) + gapX * (kids.length - 1);
       let cursorX = x - totalKidsW / 2;
       kids.forEach((k, idx) => {
         const kw = kidWidths[idx];
@@ -108,8 +106,7 @@ function layoutRecursionTree(nodes: RecursionNode[]): {
   };
 
   const rootWidths = roots.map((r) => measure(r, new Set()));
-  const totalW =
-    rootWidths.reduce((a, b) => a + b, 0) + gapX * Math.max(0, roots.length - 1);
+  const totalW = rootWidths.reduce((a, b) => a + b, 0) + gapX * Math.max(0, roots.length - 1);
   let cursor = padX;
   const globalVisited = new Set<string>();
   roots.forEach((r, idx) => {
@@ -136,7 +133,7 @@ function layoutRecursionTree(nodes: RecursionNode[]): {
   return {
     placed,
     edges,
-    width: Math.max(300, Math.max(totalW + padX * 2, maxRight + padX)),
+    width: Math.max(totalW + padX * 2, maxRight + padX),
     height: padTop + (maxDepth + 1) * levelY - (levelY - nodeH) + padBot,
   };
 }
@@ -146,15 +143,12 @@ export function RecursionTreeVisualizer({
   recursionTree = [],
   results = [],
 }: RecursionTreeVisualizerProps) {
-  const visibleNodes = useMemo(
-    () => recursionTree.slice(-24),
-    [recursionTree]
-  );
+  const visibleNodes = useMemo(() => recursionTree.slice(-24), [recursionTree]);
 
-  const layout = useMemo(
-    () => layoutRecursionTree(visibleNodes),
-    [visibleNodes]
-  );
+  const layout = useMemo(() => layoutRecursionTree(visibleNodes), [visibleNodes]);
+
+  if (!visibleNodes.length && !callStack.length && !results.length) return null;
+  const focus = visibleNodes.filter((n) => n.status === "active").at(-1)?.id ?? visibleNodes.at(-1)?.id;
 
   const nodeStyle = (status: RecursionNode["status"], sublabel?: string) => {
     const sub = (sublabel ?? "").toUpperCase();
@@ -175,23 +169,20 @@ export function RecursionTreeVisualizer({
 
   return (
     <div className="space-y-2">
-      {/* Top-down SVG Recursion / Decision Tree */}
-      <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3 py-1.5 text-[11px] text-[var(--text-secondary)]">
-          <span className="font-mono font-medium">Recursion Tree</span>
-          <span className="font-mono tabular-nums text-[var(--text-muted)]">
-            {recursionTree.length} nodes
-          </span>
-        </div>
-        {visibleNodes.length === 0 ? (
-          <div className="py-5 text-center font-mono text-xs text-[var(--text-muted)]">
-            No recursive calls yet
+      {visibleNodes.length > 0 && (
+        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3 py-1.5 text-[11px] text-[var(--text-secondary)]">
+            <span className="font-mono font-medium">Recursion Tree</span>
+            <span className="font-mono tabular-nums text-[var(--text-muted)]">
+              {recursionTree.length} nodes
+            </span>
           </div>
-        ) : (
-          <div className="overflow-x-auto p-2">
+          <DiagramViewport focus={focus} compact>
             <svg
+              width={layout.width}
+              height={layout.height}
               viewBox={`0 0 ${layout.width} ${layout.height}`}
-              className="mx-auto block h-auto max-h-[260px] w-full min-w-[280px] select-none"
+              className="mx-auto block max-w-none select-none"
               preserveAspectRatio="xMidYMid meet"
               role="img"
               aria-label="Recursion decision tree"
@@ -234,6 +225,7 @@ export function RecursionTreeVisualizer({
                 return (
                   <motion.g
                     key={node.id}
+                    data-diagram-focus={focus === node.id || undefined}
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.2 }}
@@ -276,75 +268,68 @@ export function RecursionTreeVisualizer({
                 );
               })}
             </svg>
-          </div>
-        )}
-      </div>
+          </DiagramViewport>
+        </div>
+      )}
 
       {/* Bottom strip: Call Stack + Collected Valid Results side by side */}
-      <div className="grid gap-2 md:grid-cols-2">
-        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3 py-1.5 text-[11px] text-[var(--text-secondary)]">
-            <span className="font-mono font-medium">Call Stack</span>
-            <span className="font-mono tabular-nums text-[var(--text-muted)]">
-              depth: {callStack.length}
-            </span>
-          </div>
-          <div className="flex max-h-36 flex-col-reverse gap-1 overflow-y-auto p-2">
-            {callStack.length === 0 ? (
-              <div className="py-2 text-center font-mono text-xs text-[var(--text-muted)]">
-                empty call stack
-              </div>
-            ) : (
-              callStack.map((frame, i) => {
-                const isActive = frame.status === "active" || i === callStack.length - 1;
-                return (
-                  <div
-                    key={frame.id}
-                    className="rounded border px-2.5 py-1 font-mono text-[11px]"
-                    style={{
-                      borderColor: isActive ? "var(--hl-purple)" : "var(--border-subtle)",
-                      backgroundColor: isActive ? "var(--hl-purple-bg)" : "var(--bg-elevated)",
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-semibold text-[var(--text-primary)]">
-                        {frame.label}
-                      </span>
-                      <span className="shrink-0 text-[10px] text-[var(--text-muted)]">
-                        {frame.returnValue !== undefined ? `→ ${frame.returnValue}` : frame.status}
-                      </span>
+      <div className={callStack.length && results.length ? "grid gap-2 md:grid-cols-2" : ""}>
+        {callStack.length > 0 && (
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3 py-1.5 text-[11px] text-[var(--text-secondary)]">
+              <span className="font-mono font-medium">Call Stack</span>
+              <span className="font-mono tabular-nums text-[var(--text-muted)]">
+                depth: {callStack.length}
+              </span>
+            </div>
+            <div className="flex max-h-28 flex-col gap-0.5 overflow-y-auto p-1.5">
+              {callStack
+                .slice()
+                .reverse()
+                .map((frame, i) => {
+                  const isActive = frame.status === "active" || i === 0;
+                  return (
+                    <div
+                      key={frame.id}
+                      className="shrink-0 rounded border px-2 py-0.5 font-mono text-[11px]"
+                      style={{
+                        borderColor: isActive ? "var(--hl-purple)" : "var(--border-subtle)",
+                        backgroundColor: isActive ? "var(--hl-purple-bg)" : "var(--bg-elevated)",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-semibold text-[var(--text-primary)]">
+                          {frame.label}
+                        </span>
+                        <span className="shrink-0 text-[10px] text-[var(--text-muted)]">
+                          {frame.returnValue !== undefined ? `→ ${frame.returnValue}` : frame.status}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                );
-              })
-            )}
+                  );
+                })}
+            </div>
           </div>
-        </div>
+        )}
 
-        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3 py-1.5 text-[11px] text-[var(--text-secondary)]">
-            <span className="font-mono font-medium">Valid Results</span>
-            <span className="font-mono tabular-nums text-[var(--hl-green)]">
-              {results.length} found
-            </span>
-          </div>
-          <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto p-2">
-            {results.length === 0 ? (
-              <div className="w-full py-2 text-center font-mono text-xs text-[var(--text-muted)]">
-                collecting...
-              </div>
-            ) : (
-              results.map((r, i) => (
+        {results.length > 0 && (
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3 py-1.5 text-[11px] text-[var(--text-secondary)]">
+              <span className="font-mono font-medium">Valid Results</span>
+              <span className="font-mono tabular-nums text-[var(--hl-green)]">{results.length} found</span>
+            </div>
+            <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto p-2">
+              {results.map((r, i) => (
                 <span
                   key={i}
                   className="rounded border border-[var(--hl-green)] bg-[var(--hl-green-bg)] px-2 py-0.5 font-mono text-xs text-[var(--hl-green)]"
                 >
                   {r}
                 </span>
-              ))
-            )}
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -19,7 +19,7 @@ function serializeField(type: InputFieldSpec["type"], val: unknown): string {
   if (type === "char-matrix" && Array.isArray(val)) {
     return (val as string[][]).map((r) => r.join("")).join("\n");
   }
-  if (type === "number-array" || type === "tree" || type === "string-array") {
+  if (type === "json-matrix" || type === "number-array" || type === "tree" || type === "string-array") {
     return JSON.stringify(val);
   }
   return String(val);
@@ -78,6 +78,15 @@ export function CustomInputModal({
           return;
         }
         parsed[f.key] = mat;
+      } else if (f.type === "json-matrix") {
+        try {
+          const value: unknown = JSON.parse(raw);
+          if (!Array.isArray(value) || !value.every(Array.isArray)) throw new Error();
+          parsed[f.key] = value;
+        } catch {
+          setError("Enter a JSON array of rows, for example [[1,2],[3,4]].");
+          return;
+        }
       } else if (f.type === "string-array") {
         try {
           const arr = JSON.parse(raw);
@@ -92,11 +101,11 @@ export function CustomInputModal({
         }
       } else if (f.type === "number") {
         const num = Number(raw.trim());
-        if (raw.trim() === "" || Number.isNaN(num)) {
-          setError(`${f.label}: enter a valid number`);
+        if (raw.trim() === "" || !Number.isSafeInteger(num)) {
+          setError(`${f.label}: enter a whole number`);
           return;
         }
-        parsed[f.key] = Math.trunc(num);
+        parsed[f.key] = num;
       } else if (f.type === "boolean") {
         parsed[f.key] = raw.trim().toLowerCase() === "true";
       } else {
@@ -137,7 +146,7 @@ export function CustomInputModal({
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
                 {f.label}
               </label>
-              {f.type === "char-matrix" ? (
+              {f.type === "char-matrix" || f.type === "json-matrix" ? (
                 <textarea
                   rows={4}
                   value={draft[f.key] ?? ""}
