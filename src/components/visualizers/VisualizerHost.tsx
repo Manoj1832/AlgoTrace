@@ -18,7 +18,9 @@ import { HouseRowVisualizer, type HouseRowData } from "./HouseRowVisualizer";
 import { IntervalTimelineVisualizer, type IntervalTimelineData } from "./IntervalTimelineVisualizer";
 import { RecursionTreeVisualizer } from "./RecursionTreeVisualizer";
 import { DPVisualizer } from "./DPVisualizer";
+import { StringTraceVisualizer } from "./StringTraceVisualizer";
 import { ColorLegend } from "./Legend";
+import type { StringTraceView } from "@/engine/simulation/stringPrograms";
 
 interface VisualizerHostProps {
   type: VisualizerType;
@@ -32,6 +34,17 @@ interface VisualizerHostProps {
  */
 export function VisualizerHost({ type, step }: VisualizerHostProps) {
   const ds = step.dataStructures;
+
+  // Dedicated instrumented string trace view (indexed rows, half-open ranges,
+  // boundary markers, aligned comparisons, word lists, and gap highlights).
+  if (typeof ds.stringTrace === "object" && ds.stringTrace !== null) {
+    return (
+      <div className="space-y-2">
+        <StringTraceVisualizer view={ds.stringTrace as StringTraceView} step={step} />
+        <ColorLegend />
+      </div>
+    );
+  }
 
   const hasMap =
     typeof ds.map === "object" && ds.map !== null && !Array.isArray(ds.map);

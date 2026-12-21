@@ -11,6 +11,7 @@ export function classifyStepKind(
   isFirst: boolean,
   isLast: boolean
 ): Kind {
+  if (step.traceKind) return step.traceKind;
   if (isLast || step.isOutputStep || step.output !== undefined) return "finish";
   if (isFirst) return "init";
 

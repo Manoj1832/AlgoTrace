@@ -4,11 +4,11 @@ Last updated: 2026-12-21
 Status: **150 / 150 Handcrafted Exact Traces Complete — 0 Structured Pack Traces Remaining**
 
 ## Audit Snapshot
-- **Engine**: `src/engine/core/TraceEngine.ts` (v2: private scan cursor, immutable frozen `Snapshot`, strict `read`/`test` immutability, frame & target slot validation, `#failure` latch, prefix-only `outputSource`, revision-guarded cancellable `Player.play`/`Player.once`) + `src/engine/core/stepViewFilter.ts` (`Essential` / `Full` / `Output` views, `Step Into` / `Step Over` / `Step Out`, `Next decision` / `Next output`) + `src/engine/core/ExecutionEngine.ts`.
-- **Known Gap**: Optional visual browser QA pass across `1366×768` / `1280×720` / `390×844` and local `javac`/`python3` differential checks across all 150 solutions.
+- **Engine**: `src/engine/core/TraceEngine.ts` (v2: private scan cursor, immutable frozen `Snapshot`, strict `read`/`test` immutability, frame & target slot validation, `#failure` latch, prefix-only `outputSource`, revision-guarded cancellable `Player.play`/`Player.once`) + `src/engine/core/stepViewFilter.ts` (`traceKind`-aware `Essential` / `Full` / `Output` views, `Step Into` / `Step Over` / `Step Out`, `Next decision` / `Next output`) + `src/engine/simulation/stringPrograms.mjs` (10 instrumented string algorithms, `MAX_STRING_OPS = 16,000`, `StringTraceVisualizer.tsx`).
+- **Known Gap**: Optional visual browser QA pass across `1366×768` / `1280×720` / `390×844` and local `javac`/`python3` differential checks across the remaining 140 non-string solutions.
 - **Completed Categories (23 / 23)**: 100% handcrafted across all 23 official LeetCode Top Interview 150 categories.
-- **Regression Suite**: `src/tests/regression-spec.test.ts` (**7 / 7**) + `src/tests/trace-engine-spec.test.ts` (**18 / 18** covering all 4 P0 defects, controllable fake-clock cancellation, `outputSource`, `#77` frame stepping, `#239` `k=3` + 20-zero `k=1` mutation oracle, and view parity on `#228`, `#167`, `#77`, `#64`, `#88`, `#146`).
-- **Verification**: `pnpm turbo run oxlint lint typecheck test build` (9/9 tasks green), `tsc --noEmit` (0 errors), ESLint (0 errors, 2 TanStack compiler warnings), Oxlint (0 errors), Vitest 4.1.12 (**180 / 180** passed across 4 files), `pnpm audit --audit-level=high` (**0 vulnerabilities**), `next build` + `@algotrace/solid` Vite build clean.
+- **Regression Suite**: `regression-spec.test.ts` (**7 / 7**) + `trace-engine-spec.test.ts` (**18 / 18**) + `string-traces.test.ts` (**21 / 21**, incl. >800-step trace & >16,000-op hard error) + `scripts/verify-string-traces.mjs` (**32 / 32** exact JS / Python 3 / Java marker & result parity + oracle).
+- **Verification**: `pnpm turbo run oxlint lint typecheck test build` (9/9 tasks green), `tsc --noEmit` (0 errors), ESLint (0 errors, 2 TanStack compiler warnings), Oxlint (0 errors), Vitest 4.1.12 (**201 / 201** passed across 5 files), `pnpm audit --audit-level=high` (**0 vulnerabilities**), `next build` + `@algotrace/solid` Vite build clean.
 
 ## Category Breakdown (23 Official Categories = 150)
 

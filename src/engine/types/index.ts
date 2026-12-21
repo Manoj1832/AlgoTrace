@@ -109,6 +109,9 @@ export interface SimulationStep {
   recursionTree?: RecursionNode[];
   isIterationBoundary?: boolean;
   isOutputStep?: boolean;
+  traceKind?: "init" | "read" | "test" | "write" | "call" | "return" | "undo" | "output" | "finish";
+  traceMarker?: string;
+  traceFrame?: number;
   changedKeys?: string[];
   dryRun?: Record<string, string | number>;
 }

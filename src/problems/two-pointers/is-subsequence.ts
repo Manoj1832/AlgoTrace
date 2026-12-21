@@ -1,27 +1,11 @@
 import type { ProblemDefinition } from "@/engine/types";
-import { StepBuilder } from "@/engine/simulation/helpers";
+import {
+  STRING_SOLUTIONS,
+  generateStringTrace,
+  validateStringInput,
+} from "@/engine/simulation/stringPrograms";
 
-const JAVA = `class Solution {
-    public boolean isSubsequence(String s, String t) {
-        int i = 0, j = 0;
-        while (i < s.length() && j < t.length()) {
-            if (s.charAt(i) == t.charAt(j)) {
-                i++;
-            }
-            j++;
-        }
-        return i == s.length();
-    }
-}`;
-
-const PYTHON = `class Solution:
-    def isSubsequence(self, s: str, t: str) -> bool:
-        i = j = 0
-        while i < len(s) and j < len(t):
-            if s[i] == t[j]:
-                i += 1
-            j += 1
-        return i == len(s)`;
+const SOL = STRING_SOLUTIONS[392];
 
 export const isSubsequenceProblem: ProblemDefinition = {
   id: 392,
@@ -42,12 +26,12 @@ export const isSubsequenceProblem: ProblemDefinition = {
     problem: "Return true if string s is a subsequence of string t (characters appear in order, not necessarily contiguously).",
     intuition: [
       "Walk pointer i through s and pointer j through t.",
-      "Whenever s[i] == t[j], match it and advance i.",
+      "Whenever s[i] == t[j], record matched index j in t and advance i.",
       "Always advance j. At the end, check whether i reached len(s).",
     ],
     whyItWorks: "Greedily matching each character of s at its earliest possible position in t leaves the largest remaining suffix for the rest of s.",
     commonMistake: ["Forgetting that empty s is always a subsequence of any t."],
-    edgeCases: ["s = '' → true", "len(s) > len(t) → false"],
+    edgeCases: ["'abc' in 'ahbgdc' matches [0, 2, 5] with gaps", "s = '' → true"],
     followUps: [{ question: "What if billions of queries s arrive for one fixed t?", answer: "Preprocess index lists per character in t and binary-search the next index." }],
     hints: ["Greedily match the first occurrence of each needed character."],
   },
@@ -55,7 +39,7 @@ export const isSubsequenceProblem: ProblemDefinition = {
     { key: "s", label: "s (subsequence)", type: "string", placeholder: "abc" },
     { key: "t", label: "t (target string)", type: "string", placeholder: "ahbgdc" },
   ],
-  validateInput: (input) => (typeof input.s === "string" && typeof input.t === "string" ? null : "Enter valid strings s and t."),
+  validateInput: (input) => validateStringInput(392, input),
   examples: [
     { name: "Match", inputLabel: 's="abc", t="ahbgdc"', input: { s: "abc", t: "ahbgdc" }, expectedOutput: true },
     { name: "No Match", inputLabel: 's="axc", t="ahbgdc"', input: { s: "axc", t: "ahbgdc" }, expectedOutput: false },
@@ -70,62 +54,14 @@ export const isSubsequenceProblem: ProblemDefinition = {
       spaceComplexity: "O(1)",
       intuition: ["Match s[i] greedily against t[j]."],
       steps: ["Initialize i = 0, j = 0.", "Loop while both are in bounds.", "Advance i on match; always advance j.", "Return i == len(s)."],
-      javaCode: JAVA,
-      pythonCode: PYTHON,
-      dryRunColumns: ["i", "j", "s[i]", "t[j]", "match"],
-      simulate: (input) => {
-        const s = typeof input.s === "string" ? input.s : "abc";
-        const t = typeof input.t === "string" ? input.t : "ahbgdc";
-        const sb = new StepBuilder();
-        let i = 0;
-        let j = 0;
-
-        sb.add({
-          operation: "Initialize",
-          javaLines: [3],
-          pythonLines: [3],
-          variables: { i, j, matched: 0, targetLen: s.length },
-          pointers: { i, j },
-          dataStructures: { array: Array.from(t), arrayLabel: "t" },
-          explanation: `Scan t to match "${s}" in order.`,
-          dryRun: { i, j, "s[i]": s[i] ?? "-", "t[j]": t[j] ?? "-", match: "-" },
-        });
-
-        while (i < s.length && j < t.length) {
-          const hit = s[i] === t[j];
-          sb.add({
-            operation: hit ? `Match '${s[i]}'` : `Skip '${t[j]}'`,
-            javaLines: hit ? [5, 6, 8] : [5, 8],
-            pythonLines: hit ? [5, 6, 7] : [5, 7],
-            variables: { i, j, sChar: s[i], tChar: t[j], matched: hit ? i + 1 : i },
-            pointers: { i, j },
-            dataStructures: { array: Array.from(t), arrayLabel: "t" },
-            highlights: [{ target: "array", key: j, color: hit ? "green" : "yellow", label: hit ? "match" : "skip" }],
-            condition: `'${s[i]}' == '${t[j]}'`,
-            conditionResult: hit,
-            explanation: hit ? `'${s[i]}' matches t[${j}] — advance both i and j.` : `'${t[j]}' != '${s[i]}' — advance only j.`,
-            isIterationBoundary: true,
-            dryRun: { i, j, "s[i]": s[i], "t[j]": t[j], match: hit ? "YES" : "no" },
-          });
-          if (hit) i++;
-          j++;
-        }
-
-        const ok = i === s.length;
-        sb.add({
-          operation: `Return ${ok}`,
-          javaLines: [10],
-          pythonLines: [8],
-          variables: { i, targetLen: s.length, result: ok },
-          pointers: { i, j },
-          dataStructures: { array: Array.from(t), arrayLabel: "t" },
-          explanation: ok ? `Matched all ${s.length} character(s) of "${s}" — return true.` : `Stopped at i = ${i} < ${s.length} — return false.`,
-          output: ok,
-          isOutputStep: true,
-          dryRun: { i, j, "s[i]": "-", "t[j]": "-", match: String(ok) },
-        });
-        return sb.build();
-      },
+      javaCode: SOL.java,
+      pythonCode: SOL.python,
+      dryRunColumns: ["i", "j", "s[i]", "t[j]", "matched"],
+      simulate: (input) =>
+        generateStringTrace(392, {
+          s: typeof input.s === "string" ? input.s : "abc",
+          t: typeof input.t === "string" ? input.t : "ahbgdc",
+        }),
     },
   ],
 };

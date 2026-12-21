@@ -1,28 +1,11 @@
 import type { ProblemDefinition } from "@/engine/types";
-import { StepBuilder } from "@/engine/simulation/helpers";
+import {
+  STRING_SOLUTIONS,
+  generateStringTrace,
+  validateStringInput,
+} from "@/engine/simulation/stringPrograms";
 
-const JAVA = `class Solution {
-    public String longestCommonPrefix(String[] strs) {
-        String first = strs[0];
-        for (int i = 0; i < first.length(); i++) {
-            char c = first.charAt(i);
-            for (int j = 1; j < strs.length; j++) {
-                if (i == strs[j].length() || strs[j].charAt(i) != c) {
-                    return first.substring(0, i);
-                }
-            }
-        }
-        return first;
-    }
-}`;
-
-const PYTHON = `class Solution:
-    def longestCommonPrefix(self, strs: list[str]) -> str:
-        for i, c in enumerate(strs[0]):
-            for w in strs[1:]:
-                if i == len(w) or w[i] != c:
-                    return strs[0][:i]
-        return strs[0]`;
+const SOL = STRING_SOLUTIONS[14];
 
 export const longestCommonPrefixProblem: ProblemDefinition = {
   id: 14,
@@ -41,17 +24,18 @@ export const longestCommonPrefixProblem: ProblemDefinition = {
   ],
   explanation: {
     problem: "Find the longest common prefix string shared by all strings in an array.",
-    intuition: ["Scan column index i across every string simultaneously.", "Stop at the very first mismatch or exhausted string.", "Return first[0..i]."],
-    whyItWorks: "Checking column by column exits as soon as any word diverges.",
+    intuition: ["Scan column index i across every string row by row.", "Check i == strs[j].length() before reading strs[j][i].", "Return first[0..i) on the first end boundary or mismatch."],
+    whyItWorks: "Checking column by column exits immediately when any word ends or diverges.",
     commonMistake: ["Forgetting to check i == strs[j].length() before accessing charAt(i)."],
-    edgeCases: ["No common prefix → ''", "Single string returns itself"],
+    edgeCases: ["['flower','flow','fl'] ends row 2 at col 2 before any read", "No common prefix → ''"],
     followUps: [{ question: "Time complexity?", answer: "O(total characters compared)." }],
-    hints: ["Compare column i across all words until the first mismatch."],
+    hints: ["Compare column i across all words until the first mismatch or end."],
   },
-  inputFields: [{ key: "strs", label: "strs (JSON)", type: "string", placeholder: '["flower","flow","flight"]' }],
-  validateInput: (input) => (Array.isArray(input.strs) && input.strs.length > 0 ? null : "Provide a non-empty string array."),
+  inputFields: [{ key: "strs", label: "strs (JSON array)", type: "string-array", placeholder: '["flower","flow","fl"]' }],
+  validateInput: (input) => validateStringInput(14, input),
   examples: [
-    { name: '"fl"', inputLabel: '["flower","flow","flight"]', input: { strs: ["flower", "flow", "flight"] }, expectedOutput: "fl" },
+    { name: "Boundary End", inputLabel: '["flower","flow","fl"]', input: { strs: ["flower", "flow", "fl"] }, expectedOutput: "fl" },
+    { name: "Mismatch", inputLabel: '["flower","flow","flight"]', input: { strs: ["flower", "flow", "flight"] }, expectedOutput: "fl" },
     { name: "None", inputLabel: '["dog","racecar","car"]', input: { strs: ["dog", "racecar", "car"] }, expectedOutput: "" },
   ],
   approaches: [
@@ -61,51 +45,15 @@ export const longestCommonPrefixProblem: ProblemDefinition = {
       isOptimal: true,
       timeComplexity: "O(S)",
       spaceComplexity: "O(1)",
-      intuition: ["Match each column i across all words."],
-      steps: ["Loop i across strs[0].", "Verify every word has char c at index i.", "Return prefix on first mismatch."],
-      javaCode: JAVA,
-      pythonCode: PYTHON,
-      dryRunColumns: ["col", "char", "prefix"],
-      simulate: (input) => {
-        const strs = (Array.isArray(input.strs) ? input.strs : ["flower", "flow", "flight"]).map(String);
-        const first = strs[0];
-        const sb = new StepBuilder();
-
-        for (let i = 0; i < first.length; i++) {
-          const c = first[i];
-          const mismatch = strs.some((w) => i === w.length || w[i] !== c);
-          if (mismatch) {
-            const pref = first.slice(0, i);
-            sb.add({
-              operation: `Mismatch at col ${i} → "${pref}"`,
-              javaLines: [8],
-              pythonLines: [6],
-              variables: { col: i, char: c, result: pref },
-              pointers: { i },
-              dataStructures: { array: strs, arrayLabel: "words", ans: pref },
-              explanation: `Column ${i} ('${c}') does not match all words — return "${pref}".`,
-              output: pref,
-              isOutputStep: true,
-              dryRun: { col: i, char: c, prefix: pref },
-            });
-            return sb.build();
-          }
-          sb.add({
-            operation: `Col ${i} matches '${c}'`,
-            javaLines: [6],
-            pythonLines: [5],
-            variables: { col: i, char: c, prefix: first.slice(0, i + 1) },
-            pointers: { i },
-            dataStructures: { array: strs, arrayLabel: "words", ans: first.slice(0, i + 1) },
-            explanation: `All words share '${c}' at index ${i}.`,
-            isIterationBoundary: true,
-            dryRun: { col: i, char: c, prefix: first.slice(0, i + 1) },
-          });
-        }
-
-        sb.add({ operation: `Return "${first}"`, javaLines: [12], pythonLines: [7], variables: { result: first }, dataStructures: { array: strs, arrayLabel: "words", ans: first }, explanation: `Entire first word matches: "${first}".`, output: first, isOutputStep: true });
-        return sb.build();
-      },
+      intuition: ["Match each column i across all rows."],
+      steps: ["Loop i across strs[0].", "Check row length before reading strs[j][i].", "Return prefix on first end boundary or mismatch."],
+      javaCode: SOL.java,
+      pythonCode: SOL.python,
+      dryRunColumns: ["i", "j", "char", "prefix"],
+      simulate: (input) =>
+        generateStringTrace(14, {
+          strs: Array.isArray(input.strs) ? input.strs.map(String) : ["flower", "flow", "fl"],
+        }),
     },
   ],
 };

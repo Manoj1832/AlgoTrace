@@ -219,12 +219,15 @@ export function Workspace() {
     return problem.examples[exampleIdx]?.input ?? problem.examples[0]?.input ?? {};
   }, [problem, customInput, exampleIdx]);
 
-  const steps = useMemo(() => {
-    if (!activeApproach) return [];
+  const { steps, simulationError } = useMemo(() => {
+    if (!activeApproach) return { steps: [], simulationError: null as string | null };
     try {
-      return activeApproach.simulate(activeInput);
-    } catch {
-      return [];
+      return { steps: activeApproach.simulate(activeInput), simulationError: null as string | null };
+    } catch (err) {
+      return {
+        steps: [],
+        simulationError: err instanceof Error ? err.message : String(err),
+      };
     }
   }, [activeApproach, activeInput]);
 
@@ -364,8 +367,21 @@ export function Workspace() {
           {/* Compact always-visible Given Input strip (with live pointer highlight) */}
           <InputTraceBar input={activeInput} step={playback.currentStep} />
 
+          {/* Visible failure diagnostic (never emits a partial answer on error) */}
+          {simulationError && (
+            <div
+              role="alert"
+              className="rounded-md border border-[var(--hl-red)] bg-[var(--hl-red-bg)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            >
+              <div className="font-semibold text-[var(--hl-red)]">
+                Simulation stopped without partial result
+              </div>
+              <div className="mt-0.5 font-mono text-[11px]">{simulationError}</div>
+            </div>
+          )}
+
           {/* SVG Visualizer Stage */}
-          {playback.currentStep && (
+          {!simulationError && playback.currentStep && (
             <VisualizerHost
               type={problem.visualizer}
               step={playback.currentStep}

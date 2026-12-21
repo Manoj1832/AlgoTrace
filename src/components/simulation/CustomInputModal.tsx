@@ -78,6 +78,18 @@ export function CustomInputModal({
           return;
         }
         parsed[f.key] = mat;
+      } else if (f.type === "string-array") {
+        try {
+          const arr = JSON.parse(raw);
+          if (!Array.isArray(arr) || !arr.every((x) => typeof x === "string")) {
+            setError(`${f.label}: enter a JSON string array like ["flower","flow","fl"]`);
+            return;
+          }
+          parsed[f.key] = arr;
+        } catch {
+          setError(`${f.label}: enter a valid JSON string array like ["flower","flow","fl"]`);
+          return;
+        }
       } else if (f.type === "number") {
         const num = Number(raw.trim());
         if (raw.trim() === "" || Number.isNaN(num)) {

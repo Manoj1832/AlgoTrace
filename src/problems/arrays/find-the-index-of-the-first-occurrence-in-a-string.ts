@@ -1,25 +1,11 @@
 import type { ProblemDefinition } from "@/engine/types";
-import { StepBuilder } from "@/engine/simulation/helpers";
+import {
+  STRING_SOLUTIONS,
+  generateStringTrace,
+  validateStringInput,
+} from "@/engine/simulation/stringPrograms";
 
-const JAVA = `class Solution {
-    public int strStr(String haystack, String needle) {
-        int n = haystack.length(), m = needle.length();
-        for (int i = 0; i <= n - m; i++) {
-            int j = 0;
-            while (j < m && haystack.charAt(i + j) == needle.charAt(j)) j++;
-            if (j == m) return i;
-        }
-        return -1;
-    }
-}`;
-
-const PYTHON = `class Solution:
-    def strStr(self, haystack: str, needle: str) -> int:
-        n, m = len(haystack), len(needle)
-        for i in range(n - m + 1):
-            if haystack[i:i + m] == needle:
-                return i
-        return -1`;
+const SOL = STRING_SOLUTIONS[28];
 
 export const strStrProblem: ProblemDefinition = {
   id: 28,
@@ -38,19 +24,20 @@ export const strStrProblem: ProblemDefinition = {
   ],
   explanation: {
     problem: "Return the index of the first occurrence of needle in haystack, or -1 if needle is not part of haystack.",
-    intuition: ["Slide a window of length len(needle) across haystack.", "Compare characters inside the window until mismatch or full match.", "Return the first matching start index."],
+    intuition: ["Slide starting offset i across haystack.", "Compare characters one by one with j until mismatch or full match.", "On mismatch, break and resume comparison at offset i + 1."],
     whyItWorks: "Checking every offset 0..n-m guarantees finding the leftmost match.",
     commonMistake: ["Looping to i < n instead of i <= n - m reads past the end of haystack."],
-    edgeCases: ["needle missing → -1", "needle at index 0"],
+    edgeCases: ["'aaab' & 'aab' mismatches at index 2 and resumes at 1", "Empty needle → 0"],
     followUps: [{ question: "Guaranteed O(n + m)?", answer: "Use KMP (Knuth-Morris-Pratt) prefix LPS table." }],
     hints: ["Try every starting index i from 0 to n - m."],
   },
   inputFields: [
-    { key: "haystack", label: "haystack", type: "string", placeholder: "sadbutsad" },
-    { key: "needle", label: "needle", type: "string", placeholder: "sad" },
+    { key: "haystack", label: "haystack", type: "string", placeholder: "aaab" },
+    { key: "needle", label: "needle", type: "string", placeholder: "aab" },
   ],
-  validateInput: (input) => (typeof input.haystack === "string" && typeof input.needle === "string" ? null : "Provide haystack and needle."),
+  validateInput: (input) => validateStringInput(28, input),
   examples: [
+    { name: "Resume At 1", inputLabel: '"aaab", "aab"', input: { haystack: "aaab", needle: "aab" }, expectedOutput: 1 },
     { name: "Found at 0", inputLabel: '"sadbutsad", "sad"', input: { haystack: "sadbutsad", needle: "sad" }, expectedOutput: 0 },
     { name: "Missing", inputLabel: '"leetcode", "leeto"', input: { haystack: "leetcode", needle: "leeto" }, expectedOutput: -1 },
   ],
@@ -62,39 +49,15 @@ export const strStrProblem: ProblemDefinition = {
       timeComplexity: "O(n · m)",
       spaceComplexity: "O(1)",
       intuition: ["Align needle at each offset i in haystack."],
-      steps: ["For i = 0..n-m, match needle char-by-char.", "Return i when j == m.", "Return -1 if none matched."],
-      javaCode: JAVA,
-      pythonCode: PYTHON,
-      dryRunColumns: ["i", "slice", "match"],
-      simulate: (input) => {
-        const h = typeof input.haystack === "string" ? input.haystack : "sadbutsad";
-        const nd = typeof input.needle === "string" ? input.needle : "sad";
-        const sb = new StepBuilder();
-        const chars = Array.from(h);
-
-        for (let i = 0; i <= h.length - nd.length; i++) {
-          const slice = h.slice(i, i + nd.length);
-          const ok = slice === nd;
-          sb.add({
-            operation: ok ? `Match at i=${i}` : `Mismatch at i=${i}`,
-            javaLines: ok ? [7] : [6],
-            pythonLines: ok ? [6] : [5],
-            variables: { i, slice, needle: nd },
-            pointers: { l: i, r: i + nd.length - 1 },
-            dataStructures: { array: chars, arrayLabel: "haystack", windowRange: [i, i + nd.length - 1] },
-            highlights: [{ target: "array", key: i, color: ok ? "green" : "yellow", label: ok ? "hit" : "try" }],
-            explanation: ok ? `"${slice}" == "${nd}" — return ${i}.` : `"${slice}" != "${nd}" — shift right.`,
-            output: ok ? i : undefined,
-            isOutputStep: ok,
-            isIterationBoundary: true,
-            dryRun: { i, slice, match: ok ? "YES" : "no" },
-          });
-          if (ok) return sb.build();
-        }
-
-        sb.add({ operation: "Not found → -1", javaLines: [9], pythonLines: [7], variables: { result: -1 }, dataStructures: { array: chars, arrayLabel: "haystack" }, explanation: `"${nd}" not found in "${h}" — return -1.`, output: -1, isOutputStep: true });
-        return sb.build();
-      },
+      steps: ["For i = 0..n-m, match needle char-by-char.", "Break on mismatch and advance i.", "Return i when j == m, else -1."],
+      javaCode: SOL.java,
+      pythonCode: SOL.python,
+      dryRunColumns: ["i", "j", "hChar", "nChar", "state"],
+      simulate: (input) =>
+        generateStringTrace(28, {
+          haystack: typeof input.haystack === "string" ? input.haystack : "aaab",
+          needle: typeof input.needle === "string" ? input.needle : "aab",
+        }),
     },
   ],
 };
