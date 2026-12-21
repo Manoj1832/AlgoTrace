@@ -3,11 +3,15 @@
 import { AnimatePresence, motion } from "framer-motion";
 import type { Highlight } from "@/engine/types";
 import { getHighlightColorVar } from "@/engine/simulation/helpers";
+import type { SeqChange } from "@/engine/simulation/trace";
+import { ChangeStrip } from "./ChangeStrip";
 
 interface QueueVisualizerProps {
   items: (string | number)[];
   highlights?: Highlight[];
   title?: string;
+  change?: SeqChange;
+  offset?: number;
 }
 
 /**
@@ -17,6 +21,8 @@ export function QueueVisualizer({
   items,
   highlights = [],
   title = "Queue",
+  change,
+  offset = 0,
 }: QueueVisualizerProps) {
   const hlMap = new Map<number, Highlight>();
   for (const h of highlights) {
@@ -33,7 +39,7 @@ export function QueueVisualizer({
           size: {items.length}
         </span>
       </div>
-      <div className="flex flex-1 flex-wrap items-center gap-1.5 overflow-hidden p-2.5">
+      <div className="flex flex-1 flex-wrap items-center gap-1.5 overflow-auto p-2.5">
         {items.length === 0 ? (
           <div className="w-full py-2 text-center font-mono text-xs text-[var(--text-muted)]">
             empty queue
@@ -44,10 +50,11 @@ export function QueueVisualizer({
               const isFront = idx === 0;
               const isRear = idx === items.length - 1;
               const hl = hlMap.get(idx);
-              const colors = hl ? getHighlightColorVar(hl.color) : null;
+              const added = change ? idx >= items.length - change.added.length : false;
+              const colors = hl ? getHighlightColorVar(hl.color) : added ? getHighlightColorVar("green") : null;
               return (
                 <motion.div
-                  key={`${idx}-${String(item)}`}
+                  key={`${offset + idx}-${String(item)}`}
                   layout
                   initial={{ opacity: 0, x: 14, scale: 0.92 }}
                   animate={{ opacity: 1, x: 0, scale: 1 }}
@@ -82,6 +89,7 @@ export function QueueVisualizer({
           </AnimatePresence>
         )}
       </div>
+      <ChangeStrip change={change} add="enqueue" remove="dequeue" />
     </div>
   );
 }

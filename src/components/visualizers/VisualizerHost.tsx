@@ -20,6 +20,7 @@ import { IntervalTimelineVisualizer, type IntervalTimelineData } from "./Interva
 import { RecursionTreeVisualizer } from "./RecursionTreeVisualizer";
 import { DPVisualizer } from "./DPVisualizer";
 import { StringTraceVisualizer } from "./StringTraceVisualizer";
+import type { SeqChange } from "@/engine/simulation/trace";
 import { ColorLegend } from "./Legend";
 import type { StringTraceView } from "@/engine/simulation/stringPrograms";
 
@@ -202,6 +203,7 @@ export function VisualizerHost({ type, step }: VisualizerHostProps) {
             grid={ds.grid as (string | number)[][]}
             highlights={step.highlights}
             title={typeof ds.gridTitle === "string" ? ds.gridTitle : "Grid"}
+            trail={Array.isArray(ds.trail) ? (ds.trail as string[]) : undefined}
             hasChoices={Array.isArray(ds.dpChoices) && ds.dpChoices.length > 0}
             arrows={Array.isArray(ds.arrows) ? (ds.arrows as MatrixArrow[]) : []}
             rowLabels={Array.isArray(ds.rowLabels) ? (ds.rowLabels as string[]) : undefined}
@@ -309,6 +311,7 @@ export function VisualizerHost({ type, step }: VisualizerHostProps) {
       {hasStack && (
         <StackVisualizer
           items={ds.stack as (string | number)[]}
+          change={ds.stackChange as SeqChange | undefined}
           highlights={step.highlights}
           title={typeof ds.stackTitle === "string" ? ds.stackTitle : "Stack"}
         />
@@ -316,6 +319,8 @@ export function VisualizerHost({ type, step }: VisualizerHostProps) {
       {hasQueue && (
         <QueueVisualizer
           items={ds.queue as (string | number)[]}
+          change={ds.queueChange as SeqChange | undefined}
+          offset={Number(ds.queueOffset ?? 0)}
           highlights={step.highlights}
           title={typeof ds.queueTitle === "string" ? ds.queueTitle : "Queue"}
         />

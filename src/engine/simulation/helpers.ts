@@ -5,6 +5,7 @@ import type {
   SimulationStep,
   StackFrame,
 } from "@/engine/types";
+import { annotate } from "./trace";
 
 export const MAX_SIMULATION_STEPS = 800;
 
@@ -81,6 +82,9 @@ export class StepBuilder {
       if (!marked.has(`${x.target}:${x.key}`)) highlights.push(x);
     }
 
+    const structures = params.dataStructures ? cloneValue(params.dataStructures) : {};
+    annotate(previous, structures, highlights);
+
     this.steps.push({
       id: this.steps.length,
       operation: params.operation,
@@ -88,7 +92,7 @@ export class StepBuilder {
       pythonLines: params.pythonLines,
       variables: cloneValue(params.variables),
       pointers: params.pointers ? cloneValue(params.pointers) : {},
-      dataStructures: params.dataStructures ? cloneValue(params.dataStructures) : {},
+      dataStructures: structures,
       highlights,
       explanation: params.explanation,
       condition: params.condition,
