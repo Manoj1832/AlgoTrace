@@ -5,6 +5,8 @@ import {
   ArrowRight,
   ArrowLeft,
   BookOpen,
+  MessageCircle,
+  ExternalLink,
   Check,
   ChevronRight,
   Code2,
@@ -94,49 +96,6 @@ const icons: LucideIcon[] = [
 ];
 const levels = ["Basic", "Intermediate", "Advanced"];
 const level = (i: number) => (i < 16 ? 0 : i < 31 ? 1 : 2);
-const quick = [
-  ["Can an abstract class have a constructor?", "Yes. A concrete subclass calls it during initialization."],
-  [
-    "Can I instantiate an interface or an abstract class?",
-    "No. An anonymous implementation creates an instance of a concrete subtype.",
-  ],
-  [
-    "Can an abstract class have zero abstract methods?",
-    "Yes. Declaring the class abstract still prevents direct instantiation.",
-  ],
-  [
-    "Can a class be abstract and final?",
-    "No. A final class prevents the subclassing an abstract class requires.",
-  ],
-  ["Can interfaces extend multiple interfaces?", "Yes. For example, interface C extends A, B {}."],
-  ["Can a constructor be private?", "Yes. A static factory in the class can call it."],
-  ["Can static main be overridden?", "It can be overloaded or hidden. A static method cannot be overridden."],
-  ["Can a class be private?", "A nested member class can. A top-level class cannot."],
-  [
-    "What if the parent has no accessible no-argument constructor?",
-    "The child must chain to an accessible parameterized parent constructor.",
-  ],
-  [
-    "Can constructors call other constructors?",
-    "Yes. In Java 21, this(...) or super(...) goes first in the constructor body.",
-  ],
-  [
-    "Can I overload operators?",
-    "Java does not let users define operators. String concatenation is built in.",
-  ],
-  [
-    "Does Java copy objects on a method call?",
-    "It copies the reference value. The example below demonstrates the difference.",
-  ],
-  [
-    "What is a marker interface?",
-    "An interface such as Serializable that identifies a capability without declaring methods.",
-  ],
-  [
-    "Can one file contain several classes?",
-    "Yes. With javac, only one top-level public class can appear and its name must match the file.",
-  ],
-];
 const button =
   "inline-flex items-center justify-center gap-2 rounded-lg border border-(--border-subtle) px-3 py-2 text-sm font-medium hover:bg-(--bg-hover) disabled:opacity-40";
 const oopStoreKey = "trace-oops-reviewed-v1";
@@ -150,7 +109,7 @@ function Walkthrough({ id }: { id: number }) {
       <figcaption className="mb-4 flex items-center gap-2 text-sm font-semibold">
         <Icon className="size-5 text-(--accent)" />
         {item.example}
-        <small className="ml-auto text-(--text-muted)">How it works</small>
+        <small className="ml-auto text-(--text-muted)">Step by step</small>
       </figcaption>
       {[2, 26, 30, 34, 38].includes(id) ? (
         <section className="relative grid grid-cols-2 gap-x-3 gap-y-6">
@@ -167,7 +126,7 @@ function Walkthrough({ id }: { id: number }) {
               fill="none"
             />
           </svg>
-          {(id === 38 ? ["Room", "Key A", "Key B"] : labels).map((label, i) => {
+          {labels.map((label, i) => {
             const root = i === 0;
             return (
               <button
@@ -212,11 +171,22 @@ function Walkthrough({ id }: { id: number }) {
           </section>
         </>
       )}
-      <section className="mt-4 flex items-center gap-3">
+      <section className="mt-4 flex flex-wrap items-center gap-2 sm:gap-3">
         <strong className="shrink-0 font-mono text-xs text-(--accent)">{step + 1} / 3</strong>
-        <p aria-live="polite" className="min-h-10 flex-1 text-sm leading-5">
+        <p
+          aria-live="polite"
+          className="order-last min-h-10 w-full text-sm leading-5 sm:order-none sm:flex-1"
+        >
           {item.steps[step]}
         </p>
+        <button
+          className={button + " ml-auto"}
+          aria-label="Previous example step"
+          disabled={!step}
+          onClick={() => setStep(step - 1)}
+        >
+          <ArrowLeft size={15} />
+        </button>
         <button
           className={button}
           onClick={() => setStep((step + 1) % 3)}
@@ -239,7 +209,7 @@ function JavaExample({ id }: { id: number }) {
       .join("\n") +
     "\n  }\n}";
   return (
-    <details className="rounded-xl border border-(--border-subtle) bg-(--bg-surface)">
+    <details className="min-w-0 overflow-hidden rounded-xl border border-(--border-subtle) bg-(--bg-surface)">
       <summary className="cursor-pointer p-4 text-sm font-semibold">
         <Code2 className="mx-2 inline size-4" />
         Java example &amp; output
@@ -265,11 +235,149 @@ function JavaExample({ id }: { id: number }) {
       </section>
       <footer className="p-4 text-sm">
         <strong>Output · Java 21</strong>
-        <pre className="mt-1">{output}</pre>
+        <pre className="mt-1 overflow-x-auto">{output}</pre>
       </footer>
     </details>
   );
 }
+// Inline code is marked in the lesson text. All content is rendered as text.
+function Prose({ value }: { value: string }) {
+  return (
+    <p className="leading-7 text-(--text-secondary) wrap-anywhere">
+      {value.split("`").map((part, i) =>
+        i % 2 === 0 ? (
+          part
+        ) : (
+          <code
+            className="rounded bg-(--bg-elevated) px-1 py-0.5 text-sm font-medium text-(--text-primary)"
+            key={i}
+          >
+            {part}
+          </code>
+        ),
+      )}
+    </p>
+  );
+}
+
+function OopReading({ id }: { id: number }) {
+  const item = lessons[id];
+  const [practice, setPractice] = useState(false);
+  const [show, setShow] = useState(false);
+  const heading = "text-base font-bold tracking-tight";
+  const pointsHeading: Record<number, string> = {
+    1: "Four ideas in one delivery",
+    5: "Ways to inherit behavior",
+    7: "Two decisions in one call",
+    8: "Constructor types",
+    13: "Who can access a member?",
+    16: "How to choose",
+    18: "Who owns the object?",
+    31: "SOLID applied to checkout",
+    39: "From requirements to classes",
+  };
+  return (
+    <section className="space-y-6">
+      <section className="space-y-2">
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className={heading}>{practice ? "Your turn" : "Interview answer"}</h2>
+          <button
+            className="inline-flex items-center gap-1 rounded-lg bg-(--accent-soft) px-3 py-2 text-xs font-semibold text-(--accent)"
+            aria-pressed={practice}
+            onClick={() => {
+              setPractice(!practice);
+              setShow(false);
+            }}
+          >
+            <MessageCircle size={15} />
+            {practice ? "Back to study" : "Practice aloud"}
+          </button>
+        </header>
+        {practice && !show ? (
+          <section className="space-y-4 rounded-xl border border-(--border-subtle) bg-(--bg-surface) p-5">
+            <p className="leading-7">{item.prompt}</p>
+            <button onClick={() => setShow(true)} className={button}>
+              Reveal answer <ChevronRight size={15} />
+            </button>
+          </section>
+        ) : (
+          <Prose value={item.answer} />
+        )}
+      </section>
+      {(!practice || show) && (
+        <>
+          <section className="space-y-2">
+            <h2 className={heading}>{id === 39 ? "What happens at two entry gates?" : "How it works"}</h2>
+            <Prose value={item.explanation} />
+          </section>
+          {item.points && (
+            <section className="space-y-3">
+              <h2 className={heading}>{pointsHeading[id]}</h2>
+              <dl className="overflow-hidden rounded-xl border border-(--border-subtle) bg-(--bg-surface) text-sm">
+                {item.points.map(([concept, detail]) => (
+                  <section
+                    key={concept}
+                    className="grid gap-1 border-b border-(--border-subtle) px-4 py-3 last:border-b-0 sm:grid-cols-3 sm:gap-4"
+                  >
+                    <dt className="font-semibold leading-6">{concept}</dt>
+                    <dd className="leading-6 text-(--text-secondary) sm:col-span-2">{detail}</dd>
+                  </section>
+                ))}
+              </dl>
+            </section>
+          )}
+          <section className="space-y-4">
+            <Walkthrough id={id} />
+            <Prose value={item.reason} />
+            <JavaExample id={id} />
+          </section>
+          <section className="space-y-2">
+            <h2 className={heading}>Interview follow-up</h2>
+            <details className="rounded-xl border border-(--border-subtle) bg-(--bg-surface) px-4 py-3">
+              <summary className="cursor-pointer text-sm leading-6 font-semibold">{item.followUp}</summary>
+              <section className="mt-3">
+                <Prose value={item.followAnswer} />
+              </section>
+            </details>
+          </section>
+          {item.quick && (
+            <section className="space-y-2">
+              <h2 className={heading}>14 quick interview questions</h2>
+              {item.quick.map(([q, a]) => (
+                <details key={q} className="border-b border-(--border-subtle) pb-3 text-sm leading-6">
+                  <summary className="cursor-pointer font-semibold">{q}</summary>
+                  <p className="mt-2 text-(--text-secondary)">{a}</p>
+                </details>
+              ))}
+            </section>
+          )}
+          <footer className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-(--text-muted)">
+            Further reading
+            <a
+              className="text-(--accent) underline underline-offset-4"
+              href={item.reading.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              GeeksforGeeks · {item.reading.label} <ExternalLink className="inline" size={13} />
+            </a>
+            {id === 37 && (
+              <a
+                className="text-(--accent) underline underline-offset-4"
+                href="https://dev.java/learn/language/oop/classes-objects/calling-methods-constructors/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Dev.java · Passing arguments <ExternalLink className="inline" size={13} />
+              </a>
+            )}
+          </footer>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function Fundamentals({
   design = false,
   initialSubject = "OOPS",
@@ -363,7 +471,26 @@ function Study({ os }: { os: boolean }) {
     .filter(
       (x) =>
         (filter === "All" || levels[level(x.i)] === filter) &&
-        ("q" + x.i + " " + x.title + " " + x.question + " " + x.example)
+        (
+          "q" +
+          x.i +
+          " " +
+          x.title +
+          " " +
+          x.question +
+          " " +
+          x.example +
+          (os
+            ? ""
+            : " " +
+              [
+                x.answer,
+                lessons[x.i].explanation,
+                lessons[x.i].followUp,
+                lessons[x.i].points?.flat().join(" "),
+                lessons[x.i].quick?.flat().join(" "),
+              ].join(" "))
+        )
           .toLowerCase()
           .includes(query.trim().toLowerCase()),
     );
@@ -478,25 +605,16 @@ function Study({ os }: { os: boolean }) {
               {done.includes(id) ? "Reviewed" : "Mark reviewed"}
             </button>
           </header>
-          <h1 className="text-2xl leading-tight font-bold tracking-tight sm:text-3xl">{item.question}</h1>
-          <p className="max-w-prose leading-7 text-(--text-secondary)">{item.answer}</p>
-          {!os && id === 37 && (
-            <section>
-              {quick.map(([q, a]) => (
-                <details className="border-b border-(--border-subtle) py-2 text-sm" key={q}>
-                  <summary className="cursor-pointer font-medium">{q}</summary>
-                  <p className="mt-2">{a}</p>
-                </details>
-              ))}
-            </section>
-          )}
+          <h1 className="text-2xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-3xl">
+            {item.question}
+          </h1>
           {os ? (
-            <OSLesson id={id} />
-          ) : (
             <>
-              <Walkthrough id={id} />
-              <JavaExample id={id} />
+              <p className="max-w-prose leading-7 text-(--text-secondary)">{item.answer}</p>
+              <OSLesson id={id} />
             </>
+          ) : (
+            <OopReading id={id} />
           )}
           <footer className="flex items-center justify-between pb-6">
             <button className={button} disabled={!id} onClick={() => go(id - 1)}>

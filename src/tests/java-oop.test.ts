@@ -39,3 +39,24 @@ if (process.env.CHECK_NATIVE === "1") {
     }
   }, 100000);
 }
+
+it("pairs each Java walkthrough with a spoken answer, explanation, interview follow-up and reading", () => {
+  for (const lesson of lessons) {
+    for (const text of [
+      lesson.answer,
+      lesson.explanation,
+      lesson.reason,
+      lesson.followUp,
+      lesson.followAnswer,
+    ]) {
+      expect(text.trim()).not.toBe("");
+      expect(text.split(String.fromCharCode(96)).length % 2).toBe(1);
+    }
+    expect(lesson.prompt.trim()).not.toBe("");
+    expect(lesson.followUp.endsWith("?")).toBe(true);
+    expect(new URL(lesson.reading.url).origin).toBe("https://www.geeksforgeeks.org");
+    expect(lesson.reading.label).toBeTruthy();
+  }
+  expect(lessons[31].points).toHaveLength(5);
+  expect(lessons[37].quick).toHaveLength(14);
+});
