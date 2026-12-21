@@ -112,7 +112,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-          cache: "pnpm"
 
       - name: Audit high/critical dependencies
         run: pnpm audit --audit-level=high
