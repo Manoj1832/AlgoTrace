@@ -7,6 +7,7 @@ import { HashMapVisualizer } from "./HashMapVisualizer";
 import { StackVisualizer } from "./StackVisualizer";
 import { QueueVisualizer } from "./QueueVisualizer";
 import { LinkedListVisualizer } from "./LinkedListVisualizer";
+import { ListDiagram } from "./ListView";
 import { TreeVisualizer } from "./TreeVisualizer";
 import { MatrixVisualizer, type DPChoice, type MatrixArrow } from "./MatrixVisualizer";
 import { GraphVisualizer, type GraphEdge, type GraphNode } from "./GraphVisualizer";
@@ -34,6 +35,7 @@ interface VisualizerHostProps {
  */
 export function VisualizerHost({ type, step }: VisualizerHostProps) {
   const ds = step.dataStructures;
+  if (ds.listView) return <ListDiagram step={step} />;
 
   // Dedicated instrumented string trace view (indexed rows, half-open ranges,
   // boundary markers, aligned comparisons, word lists, and gap highlights).

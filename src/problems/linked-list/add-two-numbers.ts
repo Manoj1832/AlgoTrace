@@ -1,5 +1,5 @@
 import type { ProblemDefinition } from "@/engine/types";
-import { StepBuilder } from "@/engine/simulation/helpers";
+import {listTrace,listValidation} from "@/engine/lists";
 
 const JAVA = `class Solution {
     public ListNode addTwoNumbers(ListNode l1, ListNode l2) {
@@ -79,13 +79,7 @@ export const addTwoNumbersProblem: ProblemDefinition = {
     { key: "l1", label: "l1 (reversed digits)", type: "number-array", placeholder: "[2, 4, 3]" },
     { key: "l2", label: "l2 (reversed digits)", type: "number-array", placeholder: "[5, 6, 4]" },
   ],
-  validateInput: (input) => {
-    const a = input.l1 as number[];
-    const b = input.l2 as number[];
-    if (!Array.isArray(a) || !Array.isArray(b)) return "Enter valid digit arrays.";
-    if (a.length > 8 || b.length > 8) return "Keep list lengths <= 8.";
-    return null;
-  },
+  validateInput: listValidation(2),
   examples: [
     { name: "342 + 465", inputLabel: "l1=[2,4,3], l2=[5,6,4]", input: { l1: [2, 4, 3], l2: [5, 6, 4] }, expectedOutput: [7, 0, 8] },
     { name: "Final Carry", inputLabel: "l1=[9,9], l2=[1]", input: { l1: [9, 9], l2: [1] }, expectedOutput: [0, 0, 1] },
@@ -111,100 +105,7 @@ export const addTwoNumbersProblem: ProblemDefinition = {
       ],
       javaCode: JAVA,
       pythonCode: PYTHON,
-      dryRunColumns: ["l1", "l2", "carryIn", "sum", "digit", "carryOut"],
-      simulate: (input) => {
-        const l1 = (input.l1 as number[]) ?? [];
-        const l2 = (input.l2 as number[]) ?? [];
-        const sb = new StepBuilder();
-        const res: number[] = [];
-        let i = 0;
-        let j = 0;
-        let carry = 0;
-
-        sb.add({
-          operation: "Initialize Dummy & Carry",
-          javaLines: [3, 4],
-          pythonLines: [3, 4],
-          variables: { carry: 0 },
-          pointers: { ...(l1.length > 0 ? { l1: 0 } : {}) },
-          dataStructures: {
-            nodes: l1,
-            listTitle: "List l1",
-            extraLists: [
-              { title: "List l2", nodes: l2, pointers: l2.length > 0 ? { l2: 0 } : {} },
-              { title: "Result List (dummy.next)", nodes: [] },
-            ],
-            ans: [],
-            cyclePos: -1,
-          },
-          explanation: "Initialize dummy head, carry = 0, and empty result list.",
-          dryRun: { l1: "-", l2: "-", carryIn: 0, sum: "-", digit: "-", carryOut: 0 },
-        });
-
-        while (i < l1.length || j < l2.length || carry !== 0) {
-          const v1 = i < l1.length ? l1[i] : 0;
-          const v2 = j < l2.length ? l2[j] : 0;
-          const carryIn = carry;
-          const sum = carryIn + v1 + v2;
-          const digit = sum % 10;
-          carry = Math.floor(sum / 10);
-          res.push(digit);
-
-          sb.add({
-            operation: `Add ${v1} + ${v2} + carry(${carryIn}) = ${sum}`,
-            javaLines: [6, 7, 8, 9, 10],
-            pythonLines: [6, 7, 8, 9, 10, 11],
-            variables: { v1, v2, carryIn, sum, digit, carry },
-            pointers: { ...(i < l1.length ? { l1: i } : {}) },
-            dataStructures: {
-              nodes: l1,
-              listTitle: "List l1",
-              extraLists: [
-                { title: "List l2", nodes: l2, pointers: j < l2.length ? { l2: j } : {} },
-                { title: "Result List (connected)", nodes: [...res], pointers: { cur: res.length - 1 } },
-              ],
-              ans: [...res],
-              cyclePos: -1,
-            },
-            highlights: i < l1.length ? [{ target: "node", key: i, color: "blue", label: String(v1) }] : [],
-            condition: `${carryIn} + ${v1} + ${v2} = ${sum}`,
-            conditionResult: true,
-            explanation: `Append node ${digit} (${sum} % 10) to result list; next carry = ${carry}.`,
-            isIterationBoundary: true,
-            dryRun: {
-              l1: i < l1.length ? v1 : "null",
-              l2: j < l2.length ? v2 : "null",
-              carryIn,
-              sum,
-              digit,
-              carryOut: carry,
-            },
-          });
-          i++;
-          j++;
-        }
-
-        sb.add({
-          operation: "Return dummy.next",
-          javaLines: [13],
-          pythonLines: [14],
-          variables: { result: [...res] },
-          dataStructures: {
-            nodes: l1,
-            listTitle: "List l1",
-            extraLists: [
-              { title: "List l2", nodes: l2 },
-              { title: "Result List (final)", nodes: [...res] },
-            ],
-            ans: [...res],
-            cyclePos: -1,
-          },
-          explanation: `Finished! Sum linked list is [${res.join(" → ")}].`,
-          output: [...res],
-          isOutputStep: true,
-        });
-        return sb.build();
-      },
+      ...listTrace(2),
     },
   ],
 };

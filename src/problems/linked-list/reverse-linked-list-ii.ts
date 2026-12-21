@@ -1,5 +1,5 @@
 import type { ProblemDefinition } from "@/engine/types";
-import { StepBuilder } from "@/engine/simulation/helpers";
+import {listTrace,listValidation} from "@/engine/lists";
 
 const JAVA = `class Solution {
     public ListNode reverseBetween(ListNode head, int left, int right) {
@@ -58,7 +58,7 @@ export const reverseLinkedListIIProblem: ProblemDefinition = {
     { key: "left", label: "left (1-indexed)", type: "number", placeholder: "2" },
     { key: "right", label: "right (1-indexed)", type: "number", placeholder: "4" },
   ],
-  validateInput: (input) => (Array.isArray(input.values) && Number(input.left) >= 1 && Number(input.right) >= Number(input.left) ? null : "Require 1 <= left <= right."),
+  validateInput: listValidation(92),
   examples: [
     { name: "[2..4]", inputLabel: "[1,2,3,4,5], left=2, right=4", input: { values: [1, 2, 3, 4, 5], left: 2, right: 4 }, expectedOutput: [1, 4, 3, 2, 5] },
     { name: "Single", inputLabel: "[5], left=1, right=1", input: { values: [5], left: 1, right: 1 }, expectedOutput: [5] },
@@ -74,54 +74,7 @@ export const reverseLinkedListIIProblem: ProblemDefinition = {
       steps: ["Advance prev to left - 1.", "For k = 0..right-left-1: move cur.next right after prev.", "Return dummy.next."],
       javaCode: JAVA,
       pythonCode: PYTHON,
-      dryRunColumns: ["step", "moved", "list"],
-      simulate: (input) => {
-        const arr = (Array.isArray(input.values) ? input.values : [1, 2, 3, 4, 5]).map(Number);
-        const left = Number(input.left ?? 2) - 1;
-        const right = Number(input.right ?? 4) - 1;
-        const sb = new StepBuilder();
-
-        sb.add({
-          operation: `Pin range [${left + 1}..${right + 1}]`,
-          javaLines: [3, 4, 5],
-          pythonLines: [3, 4, 5, 6],
-          variables: { left: left + 1, right: right + 1 },
-          pointers: { left, right },
-          dataStructures: { nodes: [...arr], listTitle: "Linked List" },
-          explanation: `Located sublist [${left + 1}..${right + 1}] to reverse in place.`,
-          dryRun: { step: 0, moved: "-", list: JSON.stringify(arr) },
-        });
-
-        for (let k = 0; k < right - left; k++) {
-          const curIdx = left + k;
-          const [moved] = arr.splice(curIdx + 1, 1);
-          arr.splice(left, 0, moved);
-          sb.add({
-            operation: `Splice ${moved} to front`,
-            javaLines: [7, 8, 9, 10],
-            pythonLines: [8, 9, 10, 11],
-            variables: { step: k + 1, moved },
-            pointers: { prev: Math.max(0, left - 1), moved: left },
-            dataStructures: { nodes: [...arr], listTitle: "After Splice" },
-            highlights: [{ target: "node", key: left, color: "orange", label: String(moved) }],
-            explanation: `Moved ${moved} right after prev → [${arr.join(" → ")}].`,
-            isIterationBoundary: true,
-            dryRun: { step: k + 1, moved, list: JSON.stringify(arr) },
-          });
-        }
-
-        sb.add({
-          operation: "Return reversed list",
-          javaLines: [12],
-          pythonLines: [12],
-          variables: { result: [...arr] },
-          dataStructures: { nodes: [...arr], listTitle: "Final List" },
-          explanation: `Reversed sublist [${left + 1}..${right + 1}]: [${arr.join(" → ")}].`,
-          output: [...arr],
-          isOutputStep: true,
-        });
-        return sb.build();
-      },
+      ...listTrace(92),
     },
   ],
 };

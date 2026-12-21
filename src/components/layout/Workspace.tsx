@@ -30,6 +30,7 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { Theme } from "@astryxdesign/core/theme";
 import { themes, defaultThemeSlug } from "@/astryx-themes";
+import type { ListView } from "@/engine/lists/model";
 import type { ProblemDefinition } from "@/engine/types";
 import { Fundamentals } from "../study/Fundamentals";
 import { LessonView } from "../visualizers/LessonView";
@@ -257,7 +258,17 @@ export function Workspace() {
     : [];
 
   const lesson = playback.currentStep?.lesson;
-  const dryRunRows = lesson ? steps.slice(0, playback.stepIndex+1).reverse() : steps.filter((s) => s.dryRun);
+  const listView = Boolean(playback.currentStep?.dataStructures.listView);
+  let nextLink = -1;
+  if (listView) {
+    for (let i = playback.stepIndex + 1; i < steps.length; i++) {
+      if ((steps[i].dataStructures.listView as ListView)?.change) {
+        nextLink = i;
+        break;
+      }
+    }
+  }
+  const dryRunRows = lesson || listView ? steps.slice(0, playback.stepIndex+1).reverse() : steps.filter((s) => s.dryRun);
   const noteText = notes[activeId] ?? "";
 
   const leftVizContent = loading ? (
@@ -374,7 +385,17 @@ export function Workspace() {
           {/* Compact always-visible Given Input strip (with live pointer highlight) */}
           {pending ? <p role="status">Preparing steps…</p> : lesson ?
             <LessonView key={activeId} id={activeId} input={activeInput} steps={steps} index={playback.stepIndex} jump={playback.jumpTo}/> :
-            <InputTraceBar input={activeInput} step={playback.currentStep} />}
+            listView ? (
+              <header className="flex items-center gap-3 text-xs">
+                <p className="min-w-0 flex-1 overflow-x-auto font-mono whitespace-nowrap text-[var(--text-secondary)]">
+                  Input {JSON.stringify(activeInput)}
+                </p>
+                {nextLink >= 0 && (
+                  <button type="button" className="shrink-0 cursor-pointer font-semibold text-[var(--accent)] hover:underline"
+                    onClick={() => playback.jumpTo(nextLink)}>Next link →</button>
+                )}
+              </header>
+            ) : <InputTraceBar input={activeInput} step={playback.currentStep} />}
 
           {/* Visible failure diagnostic (never emits a partial answer on error) */}
           {simulationError && (
@@ -398,7 +419,7 @@ export function Workspace() {
           )}
 
           {/* Condition + Explanation Banner (ARIA live region for step changes) */}
-          {!lesson && playback.currentStep && (
+          {!lesson && !listView && playback.currentStep && (
             <div className="flex justify-center">
               <div
                 role="status"
