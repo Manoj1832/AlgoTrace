@@ -95,7 +95,7 @@ jobs:
         run: pnpm turbo run build
 
       - name: Upload SolidJS dist artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: solid-dist
           path: apps/solid/dist
