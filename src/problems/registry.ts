@@ -159,6 +159,7 @@ const HANDCRAFTED: Record<number, ProblemLoader> = {
 };
 
 let packCache: Promise<Map<number, ProblemDefinition>> | null = null;
+let nc250Cache: Promise<Map<number, ProblemDefinition>> | null = null;
 
 function loadAllPacks(): Promise<Map<number, ProblemDefinition>> {
   if (!packCache) {
@@ -183,6 +184,31 @@ function loadAllPacks(): Promise<Map<number, ProblemDefinition>> {
   return packCache;
 }
 
+function loadNeetCode250(): Promise<Map<number, ProblemDefinition>> {
+  if (!nc250Cache) {
+    nc250Cache = Promise.all([
+      import("./neetcode250/arrays-hashing").then((m) => m.NC_ARRAYS_HASHING),
+      import("./neetcode250/two-pointers-sw").then((m) => m.NC_TWO_POINTERS_SW),
+      import("./neetcode250/stack-bs").then((m) => m.NC_STACK_BS),
+      import("./neetcode250/linked-list").then((m) => m.NC_LINKED_LIST),
+      import("./neetcode250/trees").then((m) => m.NC_TREES),
+      import("./neetcode250/heap-trie-bt").then((m) => m.NC_HEAP_TRIE_BT),
+      import("./neetcode250/graphs").then((m) => m.NC_GRAPHS),
+      import("./neetcode250/dp").then((m) => m.NC_DP),
+      import("./neetcode250/greedy-intervals-math-bit").then((m) => m.NC_GREEDY_INTERVALS_MATH_BIT),
+    ]).then((groups) => {
+      const map = new Map<number, ProblemDefinition>();
+      for (const group of groups) {
+        for (const p of group) {
+          map.set(p.id, p);
+        }
+      }
+      return map;
+    });
+  }
+  return nc250Cache;
+}
+
 export function hasProblemImplementation(): boolean {
   return true;
 }
@@ -191,5 +217,8 @@ export async function loadProblem(id: number): Promise<ProblemDefinition | null>
   const handcrafted = HANDCRAFTED[id];
   if (handcrafted) return handcrafted();
   const packs = await loadAllPacks();
-  return packs.get(id) ?? null;
+  const packed = packs.get(id);
+  if (packed) return packed;
+  const nc250 = await loadNeetCode250();
+  return nc250.get(id) ?? null;
 }

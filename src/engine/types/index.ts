@@ -26,7 +26,9 @@ export type CategoryId =
   | "bit-manipulation"
   | "math"
   | "1d-dp"
-  | "multidimensional-dp";
+  | "multidimensional-dp"
+  | "advanced-graphs"
+  | "greedy";
 
 export type VisualizerType =
   | "array"

@@ -15,9 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Trace — Top Interview 150",
+  title: "AlgoTrace — Top Interview 150 & NeetCode 250",
   description:
-    "Interactive step-by-step algorithm visualizer for LeetCode's Top Interview 150 with synchronized Java and Python 3 execution.",
+    "Interactive step-by-step algorithm visualizer for 298 unique LeetCode problems (Top Interview 150 + NeetCode 250) with synchronized Java and Python 3 execution.",
 };
 
 export default function RootLayout({

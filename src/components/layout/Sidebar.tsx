@@ -217,7 +217,7 @@ export function Sidebar({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "trace-top150-progress.json";
+    a.download = "algotrace-progress.json";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -249,7 +249,7 @@ export function Sidebar({
             Problems
           </h2>
           <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-            {solvedIds.length} / 150
+            {solvedIds.length} / {CATALOG.length}
           </span>
         </div>
 
@@ -257,7 +257,7 @@ export function Sidebar({
           label="Solved progress"
           isLabelHidden
           value={solvedIds.length}
-          max={150}
+          max={CATALOG.length}
           variant="accent"
         />
 
