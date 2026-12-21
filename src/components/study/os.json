@@ -1,0 +1,936 @@
+[
+  {
+    "title": "OS basics",
+    "question": "What is an operating system? What are its basic functions?",
+    "answer": "An operating system manages the CPU, memory, files and devices. It gives programs a common way to use hardware and enforces access rules.",
+    "example": "Printing a message in a terminal",
+    "labels": [
+      "App",
+      "Kernel",
+      "Terminal"
+    ],
+    "steps": [
+      "The program calls write(1, …) to send text to standard output.",
+      "The kernel looks up file descriptor 1 and passes the bytes to the terminal subsystem.",
+      "The terminal emulator reads the bytes and draws the characters."
+    ],
+    "tip": "Redirect output to a file and the same program still works. The descriptor now points somewhere else.",
+    "reference": [
+      [
+        "Processes",
+        "Schedule CPU time and handle task creation and exit."
+      ],
+      [
+        "Memory",
+        "Allocate pages and isolate address spaces."
+      ],
+      [
+        "Files and devices",
+        "Manage files, drivers and I/O."
+      ],
+      [
+        "Protection",
+        "Enforce access rights and handle errors."
+      ],
+      [
+        "Interface",
+        "Offer tools such as a shell or graphical desktop."
+      ]
+    ],
+    "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void) {\n    write(1, \"Hello OS\\n\", 9);\n    return 0;\n}\n",
+    "output": "Hello OS"
+  },
+  {
+    "title": "Why the OS matters",
+    "question": "Why is the operating system important?",
+    "answer": "The OS lets programs share hardware while keeping their memory and permissions separate. Common services also spare developers from writing their own device drivers.",
+    "example": "Music while you code",
+    "labels": [
+      "Editor",
+      "Audio",
+      "Isolation"
+    ],
+    "steps": [
+      "Your editor gets CPU time to handle a keystroke.",
+      "When the player needs to refill its audio buffer, the scheduler can run it.",
+      "Each process uses its own address space, so an accidental write in the editor normally cannot overwrite the song buffer."
+    ],
+    "tip": "A small device can run one program directly on hardware. A general-purpose laptop has to coordinate many independent programs."
+  },
+  {
+    "title": "Types of OS",
+    "question": "What is the main purpose of an OS? What are the different types of OS?",
+    "answer": "An OS runs applications and allocates resources. Systems are often classified by their main goal, such as throughput, responsiveness or meeting deadlines.",
+    "example": "Three jobs at a factory",
+    "labels": [
+      "Batch",
+      "Time-sharing",
+      "Real-time"
+    ],
+    "steps": [
+      "A payroll server groups jobs and processes them without user interaction.",
+      "An operator’s workstation shares CPU time among interactive programs.",
+      "A controller must respond to a sensor before a deadline."
+    ],
+    "tip": "Multiprogramming keeps several jobs ready. Distributed systems coordinate machines. These categories can overlap.",
+    "reference": [
+      [
+        "Batch",
+        "Queue work for noninteractive processing."
+      ],
+      [
+        "Multiprogramming",
+        "Keep several jobs available for a CPU."
+      ],
+      [
+        "Time-sharing",
+        "Give users frequent turns."
+      ],
+      [
+        "Distributed",
+        "Coordinate work across computers."
+      ],
+      [
+        "Real-time",
+        "Meet timing constraints."
+      ]
+    ]
+  },
+  {
+    "title": "Multiple processors",
+    "question": "What are the benefits of a multiprocessor system?",
+    "answer": "Multiple processors can run independent work at the same time while sharing memory and devices. This can improve throughput and reduce the hardware cost per job.",
+    "example": "Exporting a video",
+    "labels": [
+      "Split",
+      "In parallel",
+      "Join"
+    ],
+    "steps": [
+      "Divide the video into groups of frames that can be encoded independently.",
+      "Two workers encode separate groups on different cores.",
+      "A final stage combines the encoded parts in order."
+    ],
+    "tip": "Serial work and coordination limit speedup. If half the work is serial, two ideal processors take 75% of the original time."
+  },
+  {
+    "title": "RAID levels",
+    "question": "What is RAID in OS? What are the different RAID levels?",
+    "answer": "RAID combines disks into a logical storage unit. Striping distributes blocks for speed. Mirroring duplicates them, while parity lets the array reconstruct missing blocks.",
+    "example": "Four 1 TB drives",
+    "labels": [
+      "RAID 0",
+      "RAID 5",
+      "RAID 6"
+    ],
+    "steps": [
+      "Striping uses all 4 TB. A single failed drive can make the array unusable.",
+      "Distributed parity leaves 3 TB usable and tolerates one failed drive.",
+      "Two independent parity blocks per stripe leave 2 TB usable and tolerate two failed drives."
+    ],
+    "tip": "A deleted file also disappears from the mirror. Keep separate backups.",
+    "reference": [
+      [
+        "0",
+        "Stripe blocks across drives. No redundancy."
+      ],
+      [
+        "1",
+        "Mirror copies. A two-drive mirror can lose one drive."
+      ],
+      [
+        "2",
+        "Bit striping with error-correcting codes. Rarely used."
+      ],
+      [
+        "3",
+        "Fine-grained striping with dedicated parity."
+      ],
+      [
+        "4",
+        "Block striping with dedicated parity."
+      ],
+      [
+        "5",
+        "Distributed parity. At least three drives, one failure tolerated."
+      ],
+      [
+        "6",
+        "Double parity. At least four drives, two failures tolerated."
+      ],
+      [
+        "10",
+        "Stripe across mirrors. Each pair can lose one drive."
+      ]
+    ]
+  },
+  {
+    "title": "Graphical interfaces",
+    "question": "What is GUI?",
+    "answer": "A graphical user interface (GUI) lets you interact with windows, icons and controls using a mouse, keyboard or touch.",
+    "example": "Clicking Save",
+    "labels": [
+      "Input",
+      "Window",
+      "Action"
+    ],
+    "steps": [
+      "A mouse click generates an input event.",
+      "The window system directs the event to the editor. Its UI identifies the Save button.",
+      "The editor requests a file write and updates the screen when it completes."
+    ],
+    "tip": "A command-line interface can use the same file services. The interaction changes."
+  },
+  {
+    "title": "Pipes",
+    "question": "What is a pipe and when is it used?",
+    "answer": "A pipe is a one-way stream of bytes. One process writes to the pipe and another reads from it through file descriptors.",
+    "example": "Counting lines with ls and wc",
+    "labels": [
+      "ls",
+      "Buffer",
+      "wc -l"
+    ],
+    "steps": [
+      "The shell connects the output of ls to the write end of a pipe.",
+      "The kernel buffers bytes. A full pipe can block the writer until the reader catches up.",
+      "The reader counts newlines. Once the buffer drains and all writers close, read returns zero."
+    ],
+    "tip": "Close unused write descriptors after fork. A reader waiting for end-of-file can otherwise hang.",
+    "code": "#include <stdio.h>\n#include <unistd.h>\n#include <sys/wait.h>\n\nint main(void) {\n    int fd[2];\n    if (pipe(fd) < 0) return 1;\n    pid_t child = fork();\n    if (child < 0) return 1;\n    if (child == 0) {\n        close(fd[1]);\n        char buf[16] = {0};\n        if (read(fd[0], buf, 15) > 0) puts(buf);\n        close(fd[0]);\n        return 0;\n    }\n    close(fd[0]);\n    write(fd[1], \"Hello child\", 11);\n    close(fd[1]);\n    waitpid(child, NULL, 0);\n    return 0;\n}\n",
+    "output": "Hello child"
+  },
+  {
+    "title": "Semaphore operations",
+    "question": "What are the different operations possible on a semaphore?",
+    "answer": "A semaphore counts available permits. An atomic wait takes a permit or blocks if none are free. A signal, also called post, releases a permit.",
+    "example": "Three parking spaces",
+    "labels": [
+      "3 free",
+      "0 free",
+      "1 released"
+    ],
+    "steps": [
+      "Initialize the semaphore to 3. Each arriving car calls wait before entering.",
+      "Three cars park. A fourth car waits outside because no permit is available.",
+      "One car leaves and posts. The waiting car takes the permit, leaving zero free again."
+    ],
+    "tip": "P and down mean wait. V and up mean signal. A blocking semaphore avoids continuously checking the count.",
+    "code": "#include <stdio.h>\n#include <semaphore.h>\n\nint main(void) {\n    sem_t spaces;\n    sem_init(&spaces, 0, 3);\n    for (int i = 0; i < 3; ++i) sem_wait(&spaces);\n    if (sem_trywait(&spaces) == -1) puts(\"Lot full\");\n    sem_post(&spaces);\n    if (sem_trywait(&spaces) == 0) puts(\"Car 4 admitted\");\n    sem_destroy(&spaces);\n    return 0;\n}\n",
+    "output": "Lot full\nCar 4 admitted"
+  },
+  {
+    "title": "Bootstrapping",
+    "question": "What is a bootstrap program in an OS?",
+    "answer": "Bootstrapping is the chain of steps that loads the operating system and transfers control to it when a machine starts.",
+    "example": "Starting a laptop",
+    "labels": [
+      "Firmware",
+      "Loader",
+      "Kernel"
+    ],
+    "steps": [
+      "The CPU starts firmware such as UEFI, which initializes hardware and selects a boot entry.",
+      "The bootloader loads a kernel image and any required initial filesystem into memory.",
+      "The kernel initializes drivers and starts the first user-space process, which launches services."
+    ],
+    "tip": "The bootloader gets the kernel running. The kernel then manages the machine."
+  },
+  {
+    "title": "Demand paging",
+    "question": "Explain demand paging.",
+    "answer": "Demand paging brings a virtual page into RAM when a program first needs it. A valid page that is absent triggers a page fault.",
+    "example": "Opening one chapter of a large file",
+    "labels": [
+      "Access",
+      "Fault",
+      "Retry"
+    ],
+    "steps": [
+      "The CPU references a mapped file page that is absent from RAM.",
+      "The kernel validates the access, finds a frame and reads the file page if necessary.",
+      "The kernel updates the page table. The instruction retries and can now read the page."
+    ],
+    "tip": "Some faults only allocate a zero-filled page. An invalid access may instead result in a signal."
+  },
+  {
+    "title": "Real-time OS",
+    "question": "What do you mean by RTOS?",
+    "answer": "A real-time operating system (RTOS) prioritizes predictable response times. Correctness depends on when a result arrives as well as what it says.",
+    "example": "Sorting products on a conveyor",
+    "labels": [
+      "Detect",
+      "Schedule",
+      "Act"
+    ],
+    "steps": [
+      "A sensor reports a package and releases a task with a 10 ms deadline.",
+      "A higher-priority task runs before background logging. Execution and blocking time must fit the budget.",
+      "A result at 8 ms can guide the package. At 12 ms it has already passed the gate."
+    ],
+    "tip": "A hard deadline must be met. A firm deadline makes late results useless. A soft deadline allows reduced quality, as in video playback."
+  },
+  {
+    "title": "Synchronization",
+    "question": "What do you mean by process synchronization?",
+    "answer": "Synchronization coordinates access to shared data or enforces an order between operations. It prevents races such as two updates overwriting each other.",
+    "example": "Two cashiers update a counter",
+    "labels": [
+      "Read 10",
+      "Lock",
+      "Read 11"
+    ],
+    "steps": [
+      "Both cashiers could read 10 and independently write 11, losing an increment.",
+      "Cashier A locks the counter, changes 10 to 11 and unlocks it. B waits during the update.",
+      "B now reads 11 under the same lock and writes 12. Both sales are counted."
+    ],
+    "tip": "Protect the entire read–modify–write operation. Locking only the write still allows both readers to use the old value.",
+    "code": "#include <stdio.h>\n#include <pthread.h>\n\nint count = 10;\npthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;\nvoid *sell(void *arg) {\n    pthread_mutex_lock(&lock);\n    ++count;\n    pthread_mutex_unlock(&lock);\n    return NULL;\n}\n\nint main(void) {\n    pthread_t a, b;\n    pthread_create(&a, NULL, sell, NULL);\n    pthread_create(&b, NULL, sell, NULL);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n    printf(\"%d sales\\n\", count);\n    pthread_mutex_destroy(&lock);\n    return 0;\n}\n",
+    "output": "12 sales"
+  },
+  {
+    "title": "IPC mechanisms",
+    "question": "What is IPC? What are the different IPC mechanisms?",
+    "answer": "Inter-process communication (IPC) lets separate processes exchange data or coordinate their work. Two main approaches are message passing and shared memory.",
+    "example": "A camera sends frames to an encoder",
+    "labels": [
+      "Map",
+      "Write",
+      "Read"
+    ],
+    "steps": [
+      "Both processes map a shared buffer into their separate address spaces.",
+      "The camera process fills an available slot and signals that a frame is ready.",
+      "The encoder consumes the frame and signals that the slot can be reused."
+    ],
+    "tip": "Pipes, queues and sockets carry messages or bytes. Signals notify a process of events. Shared memory needs coordination.",
+    "reference": [
+      [
+        "Pipe",
+        "Stream bytes from writer to reader."
+      ],
+      [
+        "Message queue",
+        "Preserve message boundaries."
+      ],
+      [
+        "Shared memory",
+        "Map a region into multiple processes."
+      ],
+      [
+        "Socket",
+        "Connect local or remote endpoints."
+      ],
+      [
+        "Signal",
+        "Notify a process of an event."
+      ],
+      [
+        "Semaphore",
+        "Coordinate access to resources."
+      ]
+    ],
+    "code": "#include <stdio.h>\n#include <unistd.h>\n#include <sys/mman.h>\n#include <sys/wait.h>\n\nint main(void) {\n    int *shared = mmap(NULL, sizeof(int),\n        PROT_READ | PROT_WRITE,\n        MAP_SHARED | MAP_ANONYMOUS, -1, 0);\n    if (shared == MAP_FAILED) return 1;\n    pid_t pid = fork();\n    if (pid < 0) return 1;\n    if (pid == 0) {\n        *shared = 42;\n        _exit(0);\n    }\n    waitpid(pid, NULL, 0);\n    printf(\"Parent reads %d\\n\", *shared);\n    munmap(shared, sizeof(int));\n    return 0;\n}\n",
+    "output": "Parent reads 42"
+  },
+  {
+    "title": "RAM and storage",
+    "question": "What is the difference between main memory and secondary memory?",
+    "answer": "Main memory holds active instructions and data. RAM is fast and normally volatile. Secondary storage such as SSDs and hard disks retains files without power.",
+    "example": "Editing a photo",
+    "labels": [
+      "SSD",
+      "RAM",
+      "Save"
+    ],
+    "steps": [
+      "The saved photo stays on storage between sessions.",
+      "The editor loads and decodes the image. Your edits change the working copy in memory.",
+      "Saving writes the result back to storage so it can outlive the editor."
+    ],
+    "tip": "Registers and caches are closer to the CPU than RAM. Storage typically costs less per gigabyte."
+  },
+  {
+    "title": "Overlays",
+    "question": "What do you mean by overlays in OS?",
+    "answer": "Overlays let program modules that never run together reuse the same region of memory. The program or its loader decides which module to load.",
+    "example": "A 210 KB compiler in 150 KB of RAM",
+    "labels": [
+      "60 KB fixed",
+      "Pass 1",
+      "Pass 2"
+    ],
+    "steps": [
+      "Keep the symbol table, shared routines and overlay driver resident.",
+      "Load the first 70 KB module. The total in RAM is now 130 KB.",
+      "Replace the first module with the 80 KB second pass. Peak usage is only 140 KB."
+    ],
+    "tip": "Overlays explicitly choose modules. Virtual memory lets the OS manage page residency automatically."
+  },
+  {
+    "title": "Ten OS examples",
+    "question": "Write the top 10 examples of operating systems.",
+    "answer": "Examples span desktops, phones, servers and embedded devices. Explain where each system fits instead of memorizing a ranking.",
+    "example": "Choosing an OS for a new product",
+    "labels": [
+      "Desktop",
+      "Mobile",
+      "Specialized"
+    ],
+    "steps": [
+      "Windows, macOS, Ubuntu and ChromeOS support interactive desktop work.",
+      "Android and iOS support mobile apps, touch input and power management.",
+      "FreeBSD, AIX and IBM z/OS serve different server workloads. FreeRTOS targets embedded devices."
+    ],
+    "tip": "Ubuntu is a Linux distribution. Linux itself is the kernel used by many distributions."
+  },
+  {
+    "title": "Virtual memory",
+    "question": "What is virtual memory?",
+    "answer": "Virtual memory gives each process a private address space. Hardware translates virtual addresses through mappings managed by the OS. Only some pages need to be resident in RAM.",
+    "example": "Two apps use the same address",
+    "labels": [
+      "App A",
+      "App B",
+      "Protection"
+    ],
+    "steps": [
+      "The editor reads virtual page 2. Its mapping points to physical frame 7.",
+      "The music player also reads page 2. Its page table maps that page to frame 4.",
+      "The same page number reaches different bytes. The hardware also checks access permissions."
+    ],
+    "tip": "Virtual memory works even without swap. Isolation and flexible mappings matter even when everything fits in RAM."
+  },
+  {
+    "title": "Threads",
+    "question": "What is a thread in an OS?",
+    "answer": "A thread is a flow of execution inside a process. Threads share code, globals and the heap, but each has its own program counter, registers and stack.",
+    "example": "An editor with autosave",
+    "labels": [
+      "UI thread",
+      "Snapshot",
+      "Worker"
+    ],
+    "steps": [
+      "The typing handler uses its own stack to process a keystroke.",
+      "The editor takes a consistent copy of the document while holding a lock.",
+      "An autosave thread writes that snapshot to disk while the UI handles more typing."
+    ],
+    "tip": "Separate stacks do not protect shared objects. Both threads can still access the same heap allocation.",
+    "code": "#include <stdio.h>\n#include <pthread.h>\n\nvoid *save(void *snapshot) {\n    printf(\"Saving %s\\n\", (char *)snapshot);\n    return NULL;\n}\n\nint main(void) {\n    pthread_t t;\n    if (pthread_create(&t, NULL, save, \"Draft\") != 0) return 1;\n    pthread_join(t, NULL);\n    puts(\"Worker finished\");\n    return 0;\n}\n",
+    "output": "Saving Draft\nWorker finished"
+  },
+  {
+    "title": "Process states",
+    "question": "What is a process? What are the different states of a process?",
+    "answer": "A process is a running instance of a program, including its address space and OS-managed resources. Its state explains whether it can use a CPU right now.",
+    "example": "A program reads a file",
+    "labels": [
+      "Ready",
+      "Running",
+      "Waiting"
+    ],
+    "steps": [
+      "After creation, the new process joins the ready queue. It can run but needs a CPU.",
+      "The scheduler dispatches it. When the program requests data from disk, it blocks.",
+      "I/O completion moves it back to ready. After another dispatch it can finish and exit."
+    ],
+    "tip": "A time slice expiring moves a running task to ready. An I/O request that blocks moves it to waiting.",
+    "code": "#include <stdio.h>\n#include <unistd.h>\n#include <sys/wait.h>\n\nint main(void) {\n    pid_t pid = fork();\n    if (pid < 0) return 1;\n    if (pid == 0) {\n        puts(\"Child running\");\n        return 0;\n    }\n    waitpid(pid, NULL, 0);\n    puts(\"Child collected\");\n    return 0;\n}\n",
+    "output": "Child running\nChild collected"
+  },
+  {
+    "title": "FCFS scheduling",
+    "question": "What do you mean by FCFS?",
+    "answer": "First Come, First Served runs ready jobs in arrival order. A job keeps the CPU until it finishes its burst or blocks. Short jobs can queue behind a long one.",
+    "example": "Three jobs arrive together",
+    "labels": [
+      "P1",
+      "P2",
+      "P3"
+    ],
+    "steps": [
+      "P1 runs from 0 to 24 ms and waits 0 ms.",
+      "P2 runs from 24 to 27 ms and waits 24 ms.",
+      "P3 waits 27 ms. The average wait is 17 ms."
+    ],
+    "tip": "This queue behind a long job is the convoy effect. Change the tie order and watch the average wait fall.",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int burst[] = {24, 3, 3};\n    int wait = 0, total = 0;\n    for (int i = 0; i < 3; ++i) {\n        printf(\"P%d waits %d ms\\n\", i + 1, wait);\n        total += wait;\n        wait += burst[i];\n    }\n    printf(\"Average = %.2f ms\\n\", total / 3.0);\n    return 0;\n}\n",
+    "output": "P1 waits 0 ms\nP2 waits 24 ms\nP3 waits 27 ms\nAverage = 17.00 ms"
+  },
+  {
+    "title": "Reentrancy",
+    "question": "What is reentrancy?",
+    "answer": "A reentrant function can be interrupted and called again before its first invocation returns without either call corrupting the other’s state.",
+    "example": "Parsing two lines with strtok_r",
+    "labels": [
+      "Line A",
+      "Line B",
+      "Resume A"
+    ],
+    "steps": [
+      "The first call reads red from red,blue and stores its position in cursor A.",
+      "A nested call reads dog from dog,cat using separate storage and cursor B.",
+      "The first parser resumes with cursor A and correctly returns blue."
+    ],
+    "tip": "A lock may make code thread-safe while a nested call still blocks on that same lock. Keep per-call state separate.",
+    "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[] = \"red,blue\", b[] = \"dog,cat\";\n    char *posA = NULL, *posB = NULL;\n    puts(strtok_r(a, \",\", &posA));\n    puts(strtok_r(b, \",\", &posB));\n    puts(strtok_r(NULL, \",\", &posA));\n    return 0;\n}\n",
+    "output": "red\ndog\nblue"
+  },
+  {
+    "title": "Scheduling algorithms",
+    "question": "What is a scheduling algorithm? Name the different types.",
+    "answer": "A scheduler chooses a runnable task for a CPU. Scheduling policies balance response time, waiting time, throughput and fairness. Preemptive policies can interrupt a running task.",
+    "example": "Comparing four CPU bursts",
+    "labels": [
+      "Ready",
+      "Choose",
+      "Compare"
+    ],
+    "steps": [
+      "Four jobs arrive at time zero with bursts of 6, 8, 7 and 3 ms.",
+      "FCFS keeps input order. Shortest Job First chooses the smallest available burst.",
+      "Average waiting time is 10.25 ms with FCFS and 7 ms with SJF."
+    ],
+    "tip": "For one CPU burst per job, waiting time is completion minus arrival minus burst. Response time ends at first dispatch.",
+    "reference": [
+      [
+        "FCFS",
+        "Serve jobs in order of arrival."
+      ],
+      [
+        "SJF",
+        "Choose the shortest predicted CPU burst."
+      ],
+      [
+        "SRTF",
+        "Preempt when another job has less time remaining."
+      ],
+      [
+        "Priority",
+        "Run the highest-priority ready job."
+      ],
+      [
+        "Round robin",
+        "Rotate jobs after each quantum."
+      ],
+      [
+        "Multilevel queue",
+        "Give each fixed class a scheduling policy."
+      ],
+      [
+        "Feedback queue",
+        "Move jobs between queues based on their behavior."
+      ]
+    ]
+  },
+  {
+    "title": "Paging and segmentation",
+    "question": "What is the difference between paging and segmentation?",
+    "answer": "Paging divides addresses into fixed-size pages mapped to equal-size frames. Segmentation uses variable-length logical regions such as code and data, each with a base and limit.",
+    "example": "Translating virtual address 8200",
+    "labels": [
+      "Page 2",
+      "Frame 7",
+      "Byte 28680"
+    ],
+    "steps": [
+      "Divide 8200 by 4096 bytes per page. The quotient is 2 and the remainder is 8.",
+      "Look up page 2 in the page table. Here it maps to frame 7.",
+      "Keep the offset and replace the page number. The physical address is 7 × 4096 + 8 = 28680."
+    ],
+    "tip": "Paging can waste space inside a final page. Variable-sized segments can leave scattered free gaps between allocations.",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int addr = 8200, size = 4096;\n    int page = addr / size, offset = addr % size;\n    int table[] = {1, 3, 7};\n    printf(\"Page %d, offset %d\\n\", page, offset);\n    printf(\"Physical address %d\\n\", table[page] * size + offset);\n    return 0;\n}\n",
+    "output": "Page 2, offset 8\nPhysical address 28680"
+  },
+  {
+    "title": "Thrashing",
+    "question": "What is thrashing in an OS?",
+    "answer": "Thrashing occurs when active pages do not fit in available frames. Repeated page faults and transfers dominate execution, leaving little time for useful work.",
+    "example": "Three hot pages, two frames",
+    "labels": [
+      "A and B",
+      "C evicts A",
+      "A evicts B"
+    ],
+    "steps": [
+      "The application repeatedly accesses A, B and C. Its first two pages fill the frames.",
+      "FIFO removes A to bring C into RAM. The next access needs A again.",
+      "The pattern repeats. Giving the job a third frame lets all three pages stay resident."
+    ],
+    "tip": "Reduce the number of active jobs or allocate more frames for their working sets. Adding jobs can make throughput worse."
+  },
+  {
+    "title": "Multiprogramming",
+    "question": "What is the main objective of multiprogramming?",
+    "answer": "Multiprogramming keeps several jobs in memory so the CPU can switch to a ready job when another waits for I/O. Its main goal is better CPU utilization.",
+    "example": "A download and a compiler",
+    "labels": [
+      "Download",
+      "Compile",
+      "Wake up"
+    ],
+    "steps": [
+      "The downloader runs until it needs another network packet.",
+      "Instead of leaving the CPU idle, the OS dispatches a compiler that is ready to run.",
+      "The packet arrives and the downloader rejoins the ready queue."
+    ],
+    "tip": "With n independent jobs each waiting a fraction p of the time, estimated utilization is 1 − pⁿ. For four jobs at 80% waiting, that is about 59%."
+  },
+  {
+    "title": "Asymmetric clustering",
+    "question": "What do you mean by asymmetric clustering?",
+    "answer": "In an asymmetric cluster, an active machine serves requests while a standby monitors it and can take over after failure.",
+    "example": "A bank service fails over",
+    "labels": [
+      "Active A",
+      "Check",
+      "Promote B"
+    ],
+    "steps": [
+      "A serves requests. Standby B tracks the service state and checks the heartbeat.",
+      "A missed heartbeat triggers checks. The cluster isolates A before allowing B to write to shared storage.",
+      "B takes over the service and clients reconnect. Recovery time depends on the setup."
+    ],
+    "tip": "An unreachable server might still be running. Fencing prevents two active nodes from updating the same data."
+  },
+  {
+    "title": "Multitasking vs multiprocessing",
+    "question": "What is the difference between multitasking and multiprocessing OS?",
+    "answer": "Multitasking makes progress on multiple tasks by sharing execution time. Multiprocessing uses more than one processor or core, allowing simultaneous execution.",
+    "example": "Listening to music while building an app",
+    "labels": [
+      "One core",
+      "Two cores",
+      "Both"
+    ],
+    "steps": [
+      "One core alternates audio processing and compiling. Only one runs on it at an instant in this model.",
+      "One core can process audio while another executes the compiler.",
+      "The OS can also time-slice many more runnable tasks across those two cores."
+    ],
+    "tip": "Concurrency means overlapping progress. Parallelism means work actually runs simultaneously."
+  },
+  {
+    "title": "Sockets",
+    "question": "What do you mean by sockets in an OS?",
+    "answer": "A socket is a communication endpoint. Network sockets use protocols such as TCP or UDP. Local sockets can connect programs on the same machine.",
+    "example": "A browser connects to a TCP server",
+    "labels": [
+      "Listen",
+      "Connect",
+      "Transfer"
+    ],
+    "steps": [
+      "The server binds a socket to a local address and port, then listens.",
+      "The client connects. The server accepts the connection and gets a new connected socket.",
+      "The connected sockets exchange bytes. The listening socket stays available for other clients."
+    ],
+    "tip": "TCP supplies an ordered byte stream, so an application must define message boundaries. UDP preserves datagram boundaries.",
+    "code": "#include <stdio.h>\n#include <sys/socket.h>\n#include <unistd.h>\n\nint main(void) {\n    // A local stream socket pair, no network needed.\n    int s[2];\n    if (socketpair(AF_UNIX, SOCK_STREAM, 0, s) < 0) return 1;\n    char buf[5] = {0};\n    if (send(s[0], \"ping\", 4, 0) != 4) return 1;\n    if (recv(s[1], buf, 4, MSG_WAITALL) == 4) puts(buf);\n    close(s[0]);\n    close(s[1]);\n    return 0;\n}\n",
+    "output": "ping"
+  },
+  {
+    "title": "Zombie processes",
+    "question": "Explain zombie process.",
+    "answer": "A zombie is a process that has exited but whose status has not been collected by its parent. Its process table entry remains, although it no longer executes.",
+    "example": "A shell collects an exit code",
+    "labels": [
+      "fork",
+      "exit(7)",
+      "waitpid"
+    ],
+    "steps": [
+      "The shell starts a child process to run a command.",
+      "The child exits with status 7. The kernel retains its PID and exit information.",
+      "The shell collects the status. The kernel can now release the remaining entry."
+    ],
+    "tip": "An orphan may still be running after its parent exits. A zombie has already stopped, so sending another termination signal cannot reap it.",
+    "code": "#include <stdio.h>\n#include <unistd.h>\n#include <sys/wait.h>\n\nint main(void) {\n    pid_t child = fork();\n    if (child < 0) return 1;\n    if (child == 0) _exit(7);\n    int status;\n    if (waitpid(child, &status, 0) < 0) return 1;\n    if (WIFEXITED(status))\n        printf(\"Exit code %d collected\\n\", WEXITSTATUS(status));\n    return 0;\n}\n",
+    "output": "Exit code 7 collected"
+  },
+  {
+    "title": "Cascading termination",
+    "question": "What do you mean by cascading termination?",
+    "answer": "Under a cascading termination policy, ending a parent also ends its descendants. The behavior depends on the OS and the policy used to manage the process group.",
+    "example": "A supervised build is cancelled",
+    "labels": [
+      "Build job",
+      "Cancel",
+      "Cleanup"
+    ],
+    "steps": [
+      "A supervisor launches a compiler, which launches an assembler.",
+      "A cancellation policy targets the entire build group when the root job ends.",
+      "The supervisor stops remaining workers and collects their exit statuses."
+    ],
+    "tip": "On Linux, parent exit alone usually causes reparenting. A terminal hangup or explicit group cleanup is a separate mechanism."
+  },
+  {
+    "title": "Starvation and aging",
+    "question": "What are starvation and aging in an OS?",
+    "answer": "Starvation means a ready task keeps losing access to a resource while other tasks progress. Aging raises the priority of waiting tasks to reduce indefinite delays.",
+    "example": "A background export keeps waiting",
+    "labels": [
+      "Priority 5",
+      "Age",
+      "Priority 2"
+    ],
+    "steps": [
+      "A waiting export has priority 5. New interactive jobs have priority 3, where smaller numbers win.",
+      "Every 100 waiting ticks, reduce the export’s priority number by one.",
+      "After 300 ticks it outranks new priority-3 jobs and can be selected at the next dispatch."
+    ],
+    "tip": "In starvation, other work continues. In deadlock, the tasks in the cycle cannot make progress.",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int priority = 5;\n    for (int tick = 1; tick <= 300; ++tick) {\n        if (tick % 100 == 0 && priority > 0) {\n            --priority;\n            printf(\"Tick %d, priority %d\\n\", tick, priority);\n        }\n    }\n    return 0;\n}\n",
+    "output": "Tick 100, priority 4\nTick 200, priority 3\nTick 300, priority 2"
+  },
+  {
+    "title": "Counting semaphores",
+    "question": "What do you mean by semaphore in OS? Why is it used?",
+    "answer": "A counting semaphore tracks permits for a limited resource. A binary semaphore uses values zero and one. Semaphores can coordinate producers and consumers as well as limit concurrency.",
+    "example": "Two slots in a print queue",
+    "labels": [
+      "Empty 2",
+      "Produce",
+      "Consume"
+    ],
+    "steps": [
+      "Start with two empty slots and zero full slots. The consumer must wait for a job.",
+      "The producer reserves an empty slot, inserts a document under a mutex and posts to full.",
+      "The consumer takes a full permit, removes the document under the mutex and posts to empty."
+    ],
+    "tip": "A mutex has an owner. One thread can post a semaphore that another thread waits on. Wait for space before locking the shared queue.",
+    "code": "#include <stdio.h>\n#include <semaphore.h>\n\nint main(void) {\n    // One producer turn followed by one consumer turn.\n    sem_t empty, full;\n    sem_init(&empty, 0, 2);\n    sem_init(&full, 0, 0);\n    int queue[2];\n    sem_wait(&empty);\n    queue[0] = 42;\n    sem_post(&full);\n    sem_wait(&full);\n    printf(\"Received job %d\\n\", queue[0]);\n    sem_post(&empty);\n    sem_destroy(&empty);\n    sem_destroy(&full);\n    return 0;\n}\n",
+    "output": "Received job 42"
+  },
+  {
+    "title": "Kernel functions",
+    "question": "What is a kernel? Write its main functions.",
+    "answer": "The kernel is the privileged core of the OS. It schedules tasks, manages virtual memory, controls devices and provides protected system calls for files and communication.",
+    "example": "Reading a file from disk",
+    "labels": [
+      "System call",
+      "Kernel",
+      "Return"
+    ],
+    "steps": [
+      "The application calls read with a file descriptor, a buffer and a byte count.",
+      "The kernel checks the descriptor and buffer. On a cache miss it can request data through a driver.",
+      "The kernel makes the bytes available to the application and returns the number read, or an error."
+    ],
+    "tip": "A system call crosses a privilege boundary. The same thread may return without switching to another task."
+  },
+  {
+    "title": "Kernel architectures",
+    "question": "What are the different types of kernel?",
+    "answer": "Kernel designs differ in which services run with full privileges. Common designs include monolithic, microkernel and hybrid systems. Other designs include exokernels and nanokernels.",
+    "example": "Where does a file service run?",
+    "labels": [
+      "Monolithic",
+      "Microkernel",
+      "Hybrid"
+    ],
+    "steps": [
+      "Linux runs its filesystem and many drivers in kernel space. Modules can be loaded separately.",
+      "Designs such as MINIX 3 put many services in separate user processes that communicate through messages.",
+      "Systems such as Windows NT and XNU keep many services in kernel space while borrowing ideas from microkernels."
+    ],
+    "tip": "Exokernels let application libraries manage low-level resources under protection. Nanokernel is a term for a very small hardware layer."
+  },
+  {
+    "title": "Microkernel vs monolithic",
+    "question": "Write the difference between microkernel and monolithic kernel.",
+    "answer": "Monolithic kernels run many services in one privileged address space. A microkernel moves more services into separate processes, trading additional communication for stronger fault isolation.",
+    "example": "A filesystem driver fails",
+    "labels": [
+      "Monolithic",
+      "Microkernel",
+      "Recovery"
+    ],
+    "steps": [
+      "A kernel-space driver bug can corrupt shared kernel state and bring down the machine.",
+      "A separate driver process can fail without directly overwriting kernel memory.",
+      "A service manager may restart the driver. Clients might still need to retry or restore state."
+    ],
+    "tip": "Extra IPC and address-space switches can add cost. Actual performance depends on the workload and implementation."
+  },
+  {
+    "title": "Symmetric multiprocessing",
+    "question": "What is SMP (Symmetric Multiprocessing)?",
+    "answer": "In SMP, peer processors share memory and run one OS. Each can execute user work and kernel code, subject to scheduling and processor affinity.",
+    "example": "Two cores update a shared queue",
+    "labels": [
+      "Core 0",
+      "Shared RAM",
+      "Core 1"
+    ],
+    "steps": [
+      "One core runs a producer that prepares a network packet.",
+      "The producer adds the packet to a synchronized queue in shared memory.",
+      "A consumer running on the second core removes the packet and processes it."
+    ],
+    "tip": "Hardware cache coherence does not make a multi-step update atomic. Shared data structures still need synchronization."
+  },
+  {
+    "title": "Time-sharing",
+    "question": "What is a time-sharing system?",
+    "answer": "Time-sharing gives runnable tasks short turns on the CPU so multiple users or interactive programs can get frequent responses.",
+    "example": "Three users share one core",
+    "labels": [
+      "0–3 ms",
+      "3–6 ms",
+      "6–9 ms"
+    ],
+    "steps": [
+      "User A runs for one 3 ms quantum. If unfinished, A returns to the end of the queue.",
+      "User B gets the next turn while C and A wait.",
+      "User C runs. If everyone is still ready, A gets the next turn at 9 ms."
+    ],
+    "tip": "Shorter slices can improve responsiveness while increasing switch overhead. Very long slices make round robin behave more like FCFS."
+  },
+  {
+    "title": "Context switching",
+    "question": "What is context switching?",
+    "answer": "A context switch saves one task’s execution state and restores another’s so each can later resume at its own instruction. It costs CPU time.",
+    "example": "An editor and a compiler",
+    "labels": [
+      "Save A",
+      "Run B",
+      "Resume A"
+    ],
+    "steps": [
+      "A timer interrupts the editor. Its program counter, stack pointer and other registers are saved.",
+      "The scheduler selects the compiler. The OS restores B’s registers and switches address spaces if needed.",
+      "When the editor is selected again, the saved register state lets it continue where it paused."
+    ],
+    "tip": "CPU caches may need to warm up again. A switch between threads of one process can keep the same address space."
+  },
+  {
+    "title": "Kernel vs OS",
+    "question": "What is the difference between kernel and OS?",
+    "answer": "The kernel controls hardware access and core resources. The operating system includes the kernel plus user-space services, libraries and tools that make the machine usable.",
+    "example": "Listing a directory",
+    "labels": [
+      "Shell",
+      "Utility",
+      "Kernel"
+    ],
+    "steps": [
+      "The shell handles the command line and starts the ls utility.",
+      "The utility asks for directory entries through a library interface.",
+      "The filesystem code retrieves the entries and returns them. The utility formats the result."
+    ],
+    "tip": "Two Linux distributions can use the same kernel while shipping different desktops, packages and administration tools."
+  },
+  {
+    "title": "Process vs thread",
+    "question": "What is the difference between process and thread?",
+    "answer": "A process owns an address space and resources. A thread is an execution path within it. Threads share process memory and open files but have their own stacks and registers.",
+    "example": "Designing a browser",
+    "labels": [
+      "Processes",
+      "Threads",
+      "Trade-off"
+    ],
+    "steps": [
+      "Separate renderer processes can isolate web pages so one crash need not stop the others.",
+      "Inside one renderer, worker threads can share data without copying it to another process.",
+      "Processes need explicit IPC for ordinary data exchange. Threads need synchronization to avoid races."
+    ],
+    "tip": "A faulty thread can corrupt the entire process. Process isolation costs more but can contain failures."
+  },
+  {
+    "title": "Process memory layout",
+    "question": "What are the various sections of a process?",
+    "answer": "A typical process contains text for instructions, data and BSS for static storage, a heap for dynamic allocation and a stack for each thread’s call frames.",
+    "example": "Allocating memory in a C program",
+    "labels": [
+      "Text + data",
+      "Stack",
+      "Heap"
+    ],
+    "steps": [
+      "The instructions of main are in text. An initialized global is usually in data and a zero-initialized global in BSS.",
+      "Calling a function creates a frame. A local pointer can live here or in a register.",
+      "malloc reserves a block for the pointer to reference. Call free when the block is no longer needed."
+    ],
+    "tip": "Returning from the function discards its frame. It does not automatically release a malloc allocation. Recursion can exhaust the stack.",
+    "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint global = 10;\n\nint main(void) {\n    int local = 5;\n    int *p = malloc(sizeof *p);\n    if (!p) return 1;\n    *p = local + global;\n    printf(\"Heap value = %d\\n\", *p);\n    free(p);\n    return 0;\n}\n",
+    "output": "Heap value = 15"
+  },
+  {
+    "title": "Deadlock conditions",
+    "question": "What is a deadlock in OS? What are the necessary conditions for a deadlock?",
+    "answer": "Deadlock means a group of tasks is stuck waiting for one another. Four conditions must coexist in the classic model — mutual exclusion, hold and wait, no preemption and circular wait.",
+    "example": "Two threads acquire two locks",
+    "labels": [
+      "Acquire",
+      "Wait",
+      "Cycle"
+    ],
+    "steps": [
+      "T1 takes A and T2 takes B. Each lock has a single owner.",
+      "T1 requests B while holding A. The system cannot simply take B away from its owner.",
+      "T2 requests A. Neither thread can reach its unlock operation."
+    ],
+    "tip": "Prevent the cycle with one global lock order. Avoidance checks for a safe state before granting requests. Detection finds a cycle and recovery breaks it.",
+    "reference": [
+      [
+        "Mutual exclusion",
+        "Only one task can hold a lock at a time."
+      ],
+      [
+        "Hold and wait",
+        "A task keeps its lock while requesting another."
+      ],
+      [
+        "No preemption",
+        "Locks cannot be forcibly reclaimed."
+      ],
+      [
+        "Circular wait",
+        "Each task waits on the next task in a cycle."
+      ]
+    ],
+    "code": "#include <stdio.h>\n#include <pthread.h>\n\npthread_mutex_t A = PTHREAD_MUTEX_INITIALIZER;\npthread_mutex_t B = PTHREAD_MUTEX_INITIALIZER;\nvoid *work(void *arg) {\n    pthread_mutex_lock(&A);\n    pthread_mutex_lock(&B);\n    // Both threads take A before B.\n    pthread_mutex_unlock(&B);\n    pthread_mutex_unlock(&A);\n    return NULL;\n}\n\nint main(void) {\n    pthread_t t1, t2;\n    pthread_create(&t1, NULL, work, NULL);\n    pthread_create(&t2, NULL, work, NULL);\n    pthread_join(t1, NULL);\n    pthread_join(t2, NULL);\n    puts(\"Both workers finished\");\n    return 0;\n}\n",
+    "output": "Both workers finished"
+  },
+  {
+    "title": "Belady’s anomaly",
+    "question": "What do you mean by Belady's anomaly?",
+    "answer": "With some page replacement policies, adding frames can increase page faults for the same access sequence. FIFO can evict an older page even if it was just used.",
+    "example": "Comparing FIFO with three and four frames",
+    "labels": [
+      "Fill",
+      "Evict",
+      "Compare"
+    ],
+    "steps": [
+      "Fill empty frames in arrival order. Each new page causes one fault.",
+      "On a miss with no free frame, evict the oldest arrival. A hit never changes FIFO order.",
+      "For the classic sequence, three frames cause 9 faults and four cause 10."
+    ],
+    "tip": "LRU and optimal replacement have the stack property. With consistent tie handling, the smaller resident set stays inside the larger one.",
+    "code": "#include <stdio.h>\n\nint faults(int n) {\n    int ref[] = {1,2,3,4,1,2,5,1,2,3,4,5};\n    int mem[4] = {-1,-1,-1,-1};\n    int next = 0, misses = 0;\n    for (int i = 0; i < 12; ++i) {\n        int hit = 0;\n        for (int j = 0; j < n; ++j)\n            if (mem[j] == ref[i]) hit = 1;\n        if (!hit) {\n            mem[next] = ref[i];\n            next = (next + 1) % n;\n            ++misses;\n        }\n    }\n    return misses;\n}\n\nint main(void) {\n    printf(\"3 frames = %d faults\\n\", faults(3));\n    printf(\"4 frames = %d faults\\n\", faults(4));\n    return 0;\n}\n",
+    "output": "3 frames = 9 faults\n4 frames = 10 faults"
+  },
+  {
+    "title": "Spooling",
+    "question": "What is spooling in OS?",
+    "answer": "Spooling queues complete jobs, often on disk, for a slower device or service. Programs can continue while the device processes the queue in order.",
+    "example": "Two people share a printer",
+    "labels": [
+      "Submit",
+      "Queue",
+      "Print"
+    ],
+    "steps": [
+      "The editor submits a report. The spooler stores the job and returns control to the user.",
+      "A second user submits a ticket while the printer is busy. The ticket waits behind the report.",
+      "When the report finishes, the spooler starts the ticket. Their pages stay together."
+    ],
+    "tip": "Buffering smooths a transfer between components with different speeds. Spooling also schedules separate jobs from different producers."
+  }
+]
