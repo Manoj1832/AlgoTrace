@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+import { dagLayers } from "@/engine/simulation/layout";
 import type { Highlight } from "@/engine/types";
 import { getHighlightColorVar } from "@/engine/simulation/helpers";
 
@@ -34,6 +36,8 @@ export function GraphVisualizer({
   highlights = [],
   title = "Graph",
 }: GraphVisualizerProps) {
+  const arrowId = useId();
+
   if (!nodes || nodes.length === 0) {
     return (
       <div className="flex h-28 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-muted)]">
@@ -50,13 +54,27 @@ export function GraphVisualizer({
   const nodeR = nodes.length <= 6 ? 20 : 16;
 
   const pos = new Map<string, { x: number; y: number }>();
-  nodes.forEach((n, idx) => {
-    const angle = (2 * Math.PI * idx) / nodes.length - Math.PI / 2;
-    pos.set(String(n.id), {
-      x: cx + radius * Math.cos(angle),
-      y: cy + radius * Math.sin(angle),
+  const ids = nodes.map((n) => String(n.id));
+  // Directed acyclic graphs read left to right in dependency order; others sit on a circle.
+  const layers = edges.length > 0 && edges.every((e) => e.directed) ? dagLayers(ids, edges) : null;
+  if (layers) {
+    const depth = Math.max(...layers.values());
+    for (let d = 0; d <= depth; d++) {
+      const column = ids.filter((id) => layers.get(id) === d);
+      column.forEach((id, i) => {
+        pos.set(id, {
+          x: 30 + (depth ? (d * (width - 60)) / depth : (width - 60) / 2),
+          // Slight stagger keeps straight chains from hiding skip-layer edges.
+          y: (height * (i + 1)) / (column.length + 1) + (d % 2 ? 14 : -14),
+        });
+      });
+    }
+  } else {
+    ids.forEach((id, i) => {
+      const angle = (2 * Math.PI * i) / ids.length - Math.PI / 2;
+      pos.set(id, { x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) });
     });
-  });
+  }
 
   const hlMap = new Map<string, Highlight>();
   for (const h of highlights) {
@@ -84,14 +102,15 @@ export function GraphVisualizer({
         >
           <defs>
             <marker
-              id="graph-arrow"
+              id={arrowId}
               markerWidth="8"
               markerHeight="8"
-              refX="23"
+              refX={7}
               refY="3.5"
               orient="auto"
+              markerUnits="userSpaceOnUse"
             >
-              <polygon points="0 0, 7 3.5, 0 7" fill="var(--text-secondary)" />
+              <polygon points="0 0, 7 3.5, 0 7" fill="context-stroke" />
             </marker>
           </defs>
 
@@ -100,18 +119,29 @@ export function GraphVisualizer({
             const p1 = pos.get(String(e.from));
             const p2 = pos.get(String(e.to));
             if (!p1 || !p2) return null;
-            const mx = (p1.x + p2.x) / 2;
-            const my = (p1.y + p2.y) / 2;
+            const from = String(e.from), to = String(e.to);
+            const explicit = highlights.find((h) => h.target === "edge" && (h.key === `${from}-${to}` || (!e.directed && h.key === `${to}-${from}`)));
+            const color = explicit?.color ?? (hlMap.has(from) && hlMap.has(to) ? "blue" : null);
+            const stroke = color ? getHighlightColorVar(color).stroke : "var(--border-strong)";
+            // Bend only when the reverse edge exists, so the pair does not overlap.
+            const bend = e.directed && edges.some((o) => String(o.from) === to && String(o.to) === from) ? 18 : 0;
+            const len = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+            const qx = (p1.x + p2.x) / 2 - ((p2.y - p1.y) / len) * bend;
+            const qy = (p1.y + p2.y) / 2 + ((p2.x - p1.x) / len) * bend;
+            // Stop at the circle border so the arrowhead stays visible.
+            const tail = Math.hypot(p2.x - qx, p2.y - qy) || 1;
+            const ex = p2.x - ((p2.x - qx) / tail) * nodeR;
+            const ey = p2.y - ((p2.y - qy) / tail) * nodeR;
+            const mx = (p1.x + 2 * qx + p2.x) / 4;
+            const my = (p1.y + 2 * qy + p2.y) / 4;
             return (
               <g key={`e-${i}`}>
-                <line
-                  x1={p1.x}
-                  y1={p1.y}
-                  x2={p2.x}
-                  y2={p2.y}
-                  stroke="var(--border-strong)"
-                  strokeWidth={1.6}
-                  markerEnd={e.directed ? "url(#graph-arrow)" : undefined}
+                <path
+                  d={`M ${p1.x} ${p1.y} Q ${qx} ${qy} ${ex} ${ey}`}
+                  fill="none"
+                  stroke={stroke}
+                  strokeWidth={color ? 2.6 : 1.6}
+                  markerEnd={e.directed ? `url(#${arrowId})` : undefined}
                 />
                 {e.weight !== undefined && (
                   <g>

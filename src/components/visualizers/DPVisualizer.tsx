@@ -1,8 +1,9 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useId } from "react";
 import type { Highlight } from "@/engine/types";
 import { getHighlightColorVar } from "@/engine/simulation/helpers";
+import { DiagramViewport, fitText } from "./DiagramViewport";
 
 interface DPVisualizerProps {
   dp: (number | string | null)[];
@@ -11,26 +12,21 @@ interface DPVisualizerProps {
   label?: string;
 }
 
-/**
- * 1D DP Visualizer with live transition arrows between dependent cells.
- */
-export function DPVisualizer({
-  dp,
-  highlights = [],
-  formula,
-  label = "dp[]",
-}: DPVisualizerProps) {
-  const hlMap = new Map<number, Highlight>();
-  let curIdx = -1;
-  const depIndices: number[] = [];
+const CELL = 44;
+const TOP = 52;
 
+/** 1D DP table with an arc from every cell read to the cell being written. */
+export function DPVisualizer({ dp, highlights = [], formula, label = "dp[]" }: DPVisualizerProps) {
+  const arrowId = useId();
+  const hlMap = new Map<number, Highlight>();
   for (const h of highlights) {
-    if (h.target === "dp" && typeof h.key === "number") {
-      hlMap.set(h.key, h);
-      if (h.color === "blue") curIdx = h.key;
-      if (h.color === "yellow") depIndices.push(h.key);
-    }
+    if (h.target === "dp" && typeof h.key === "number") hlMap.set(h.key, h);
   }
+  const entries = [...hlMap.entries()];
+  const current = (entries.find(([, h]) => h.color === "blue") ?? entries.find(([, h]) => h.color === "orange"))?.[0];
+  const deps = entries.filter(([i, h]) => h.color === "yellow" && i !== current).map(([i]) => i);
+  const width = Math.max(1, dp.length) * CELL;
+  const center = (i: number) => i * CELL + CELL / 2;
 
   return (
     <div className="space-y-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2">
@@ -43,71 +39,47 @@ export function DPVisualizer({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1">
-        {dp.map((val, i) => {
-          const hl = hlMap.get(i);
-          const colors = hl ? getHighlightColorVar(hl.color) : null;
-          const isCur = i === curIdx;
-          const isDep = depIndices.includes(i);
-          const arrowDir = isDep && curIdx > i ? "→" : isCur && depIndices.length > 0 ? "←" : null;
-
-          return (
-            <div key={i} className="flex items-center gap-1">
-              <div className="flex flex-col items-center gap-0.5">
-                <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
-                  {i}
-                </span>
-                <motion.div
-                  layout
-                  animate={{
-                    scale: isCur ? 1.06 : 1,
-                    borderColor: colors ? colors.stroke : "var(--border-strong)",
-                    backgroundColor: colors ? colors.bg : "var(--bg-elevated)",
-                  }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex h-7 min-w-8 items-center justify-center rounded-md border px-1.5 font-mono text-xs font-semibold tabular-nums"
-                  style={{
-                    color: colors ? colors.stroke : "var(--text-primary)",
-                  }}
-                >
-                  {val === null ? "?" : String(val)}
-                </motion.div>
-                <span
-                  className="h-3 font-mono text-[9px] font-semibold"
-                  style={{ color: colors?.stroke ?? "transparent" }}
-                >
-                  {hl?.label ?? (arrowDir ? arrowDir : "")}
-                </span>
-              </div>
-              {i < dp.length - 1 && isCur === false && depIndices.includes(i) && (
-                <span className="mb-3 font-mono text-xs font-semibold text-[var(--hl-yellow)]">
-                  →
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Explicit transition legend when dependencies are active */}
-      {curIdx >= 0 && depIndices.length > 0 && (
-        <div className="flex items-center gap-1.5 border-t border-[var(--border-subtle)] pt-1.5 font-mono text-[10.5px] text-[var(--text-secondary)]">
-          <span>Transition:</span>
-          {depIndices
-            .sort((a, b) => a - b)
-            .map((d) => (
-              <span
+      <DiagramViewport focus={current}>
+        <svg width={width} height={TOP + 48} className="block max-w-none font-mono" role="img" aria-label={`${label} table`}>
+          <defs>
+            <marker id={arrowId} markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
+              <polygon points="0 0, 7 3.5, 0 7" fill="var(--hl-yellow)" />
+            </marker>
+          </defs>
+          {current !== undefined &&
+            deps.map((d) => (
+              <path
                 key={d}
-                className="rounded border border-[var(--hl-yellow)] bg-[var(--hl-yellow-bg)] px-1.5 py-0.5 text-[var(--hl-yellow)]"
-              >
-                dp[{d}] →
-              </span>
+                d={`M ${center(d)} ${TOP - 2} Q ${(center(d) + center(current)) / 2} ${TOP - 2 - Math.min(96, 24 + Math.abs(current - d) * 14)} ${center(current)} ${TOP - 2}`}
+                fill="none"
+                stroke="var(--hl-yellow)"
+                strokeWidth={1.8}
+                markerEnd={`url(#${arrowId})`}
+              />
             ))}
-          <span className="rounded border border-[var(--hl-blue)] bg-[var(--hl-blue-bg)] px-1.5 py-0.5 font-semibold text-[var(--hl-blue)]">
-            dp[{curIdx}]
-          </span>
-        </div>
-      )}
+          {dp.map((val, i) => {
+            const hl = hlMap.get(i);
+            const colors = hl ? getHighlightColorVar(hl.color) : null;
+            const text = val === null ? "?" : String(val);
+            return (
+              <g key={i} data-diagram-focus={i === current || undefined}>
+                <title>{`${label} [${i}] = ${text}`}</title>
+                <rect x={i * CELL + 3} y={TOP} width={CELL - 6} height={28} rx={5}
+                  fill={colors ? colors.bg : "var(--bg-elevated)"}
+                  stroke={colors ? colors.stroke : "var(--border-strong)"}
+                  strokeWidth={i === current ? 2 : 1} />
+                <text x={center(i)} y={TOP + 18} textAnchor="middle" fontSize={12} fontWeight={600}
+                  {...fitText(text, 12, CELL - 10)} fill={colors ? colors.stroke : "var(--text-primary)"}>
+                  {text}
+                </text>
+                <text x={center(i)} y={TOP + 40} textAnchor="middle" fontSize={10} fill="var(--text-muted)">
+                  {hl?.label ? `${i} ${hl.label}`.slice(0, 7) : i}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </DiagramViewport>
     </div>
   );
 }

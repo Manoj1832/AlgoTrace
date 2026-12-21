@@ -4,6 +4,7 @@ import { DiagramViewport, fitText } from "./DiagramViewport";
 
 import type { Highlight } from "@/engine/types";
 import { getHighlightColorVar } from "@/engine/simulation/helpers";
+import { inorderRanks } from "@/engine/simulation/layout";
 
 interface TreeVisualizerProps {
   /** Level-order array (null for missing nodes) */
@@ -44,13 +45,13 @@ export function TreeVisualizer({ nodes, highlights = [], nodeBadges = {} }: Tree
       maxDepth = Math.max(maxDepth, Math.floor(Math.log2(i + 1)));
     }
   }
-  const slotsAtBottom = 2 ** maxDepth;
+  const ranks = inorderRanks(nodes);
   const badgeWidth = Object.values(nodeBadges).reduce(
     (w, v) => Math.max(w, Math.min(56, v.length * 6 + 8)),
     0,
   );
   const margin = Math.max(4, badgeWidth - 9);
-  const width = Math.max(128, slotsAtBottom * 48) + margin * 2;
+  const width = Math.max(128, ranks.size * 38) + margin * 2;
   const levelH = 46;
   const height = maxDepth * levelH + 46;
   const radius = 15;
@@ -61,9 +62,9 @@ export function TreeVisualizer({ nodes, highlights = [], nodeBadges = {} }: Tree
     const val = nodes[i];
     if (val === null || val === undefined) continue;
     const depth = Math.floor(Math.log2(i + 1));
-    const posInLevel = i - (Math.pow(2, depth) - 1);
-    const slots = Math.pow(2, depth);
-    const x = ((posInLevel + 0.5) / slots) * (width - 2 * margin) + margin;
+    const rank = ranks.get(i);
+    if (rank === undefined) continue;
+    const x = ((rank + 0.5) / ranks.size) * (width - 2 * margin) + margin;
     const y = depth * levelH + 25;
     positioned.set(i, {
       index: i,
@@ -76,6 +77,12 @@ export function TreeVisualizer({ nodes, highlights = [], nodeBadges = {} }: Tree
   }
 
   const list = Array.from(positioned.values());
+  // Root-to-current path, so the traversal position is visible.
+  const path = new Set<number>();
+  if (hlMap.size > 0) {
+    for (let i = Number(focus); i > 0; i = Math.floor((i - 1) / 2)) path.add(i);
+  }
+  const edgeStroke = (child: number) => (path.has(child) ? "var(--hl-blue)" : "var(--border-strong)");
 
   return (
     <DiagramViewport focus={focus}>
@@ -100,8 +107,8 @@ export function TreeVisualizer({ nodes, highlights = [], nodeBadges = {} }: Tree
                   y1={node.y}
                   x2={left.x}
                   y2={left.y}
-                  stroke="var(--border-strong)"
-                  strokeWidth={1.5}
+                  stroke={edgeStroke(left.index)}
+                  strokeWidth={path.has(left.index) ? 2.5 : 1.5}
                 />
               )}
               {right && (
@@ -110,8 +117,8 @@ export function TreeVisualizer({ nodes, highlights = [], nodeBadges = {} }: Tree
                   y1={node.y}
                   x2={right.x}
                   y2={right.y}
-                  stroke="var(--border-strong)"
-                  strokeWidth={1.5}
+                  stroke={edgeStroke(right.index)}
+                  strokeWidth={path.has(right.index) ? 2.5 : 1.5}
                 />
               )}
             </g>
