@@ -2,25 +2,34 @@
   {
     "title": "OOP basics",
     "question": "What is Object-Oriented Programming (OOP)? Why do we use it?",
-    "answer": "Objects combine state and behavior. Keeping rules close to the data makes them easier to reuse and change.",
+    "answer": "Object-oriented programming is a way of organizing software around objects. Each object keeps track of some information, called its state, and provides operations, called methods, that work on that state. For example, a bank account knows its balance and knows how to accept a deposit. Keeping those rules together makes changes easier to test and maintain.",
     "example": "Bank account",
     "steps": [
       "Create an Account with a balance of ₹500.",
       "Call deposit(200) on this account.",
       "Only that account now holds ₹700."
     ],
-    "code": "class Account {\n  int balance = 500;\n  void deposit(int x) {\n    balance += x;\n  }\n}\nAccount a = new Account();\na.deposit(200);\nSystem.out.println(a.balance);",
+    "code": "class Account {\n  private int balance = 500;\n  void deposit(int amount) {\n    if (amount <= 0) throw new IllegalArgumentException(\"Invalid deposit\");\n    balance += amount;\n  }\n  int balance() { return balance; }\n}\nAccount a = new Account();\na.deposit(200);\nSystem.out.println(a.balance());",
     "output": "700",
     "labels": [
       "₹500 balance",
       "deposit(200)",
       "₹700 balance"
-    ]
+    ],
+    "explanation": "Imagine an ATM, a mobile app and a bank counter all accepting deposits. If each one updates the balance directly, all three must remember the same rules. A single `Account.deposit` method gives them one place to enforce a rule such as “the amount must be positive.”",
+    "reason": "The account starts with ₹500. Calling `a.deposit(200)` changes the balance of the object referenced by `a`. Reading the balance now gives ₹700. A second account would have its own balance even though both use the same method.",
+    "followUp": "When would you avoid creating a class for every operation?",
+    "followAnswer": "A pure calculation such as converting kilometres to metres needs no persistent state. A small function is often enough. An account benefits from an object because its balance and rules must stay consistent across calls.",
+    "reading": {
+      "label": "Java OOP concepts",
+      "url": "https://www.geeksforgeeks.org/java/four-main-object-oriented-programming-concepts-of-java/"
+    },
+    "prompt": "An ATM and a mobile app both accept deposits. Where would you put the rule that rejects a negative amount, and why?"
   },
   {
     "title": "Four pillars",
     "question": "What are the four main principles (pillars) of OOP?",
-    "answer": "Abstraction exposes a useful operation. Encapsulation protects state. Inheritance specializes a type. Polymorphism lets implementations vary.",
+    "answer": "The four pillars are encapsulation, abstraction, inheritance and polymorphism. Encapsulation controls changes to data. Abstraction gives callers a simple set of operations. Inheritance lets a specialized class build on a more general one. Polymorphism lets the same operation behave differently depending on the object that receives it.",
     "example": "Food delivery",
     "steps": [
       "A Courier contract exposes deliver().",
@@ -33,12 +42,39 @@
       "Courier",
       "Rider",
       "BikeRider"
-    ]
+    ],
+    "explanation": "In a delivery app, checkout only needs to ask a courier to deliver an order. The courier can keep route information private. Different couriers can choose different routes or vehicles while checkout keeps using the same operation.",
+    "reason": "`Courier` defines the contract. `Rider` keeps its route private, and `BikeRider` extends it. Although the variable `c` has type `Courier`, the object is a `BikeRider`, so its version of `deliver()` returns `Bike`.",
+    "followUp": "Do all four pillars have to appear in every class?",
+    "followAnswer": "No. A wallet may use encapsulation alone. Introduce inheritance when the child genuinely satisfies the parent’s contract, and introduce polymorphism when callers need interchangeable behavior.",
+    "points": [
+      [
+        "Encapsulation",
+        "Keep the route private so only the rider’s own logic manages it."
+      ],
+      [
+        "Abstraction",
+        "The caller sees deliver() without needing the route details."
+      ],
+      [
+        "Inheritance",
+        "BikeRider specializes Rider and inherits accessible behavior."
+      ],
+      [
+        "Polymorphism",
+        "Calling deliver() through Courier runs the bike-specific implementation."
+      ]
+    ],
+    "reading": {
+      "label": "Java OOP concepts",
+      "url": "https://www.geeksforgeeks.org/java/four-main-object-oriented-programming-concepts-of-java/"
+    },
+    "prompt": "Use one delivery app to explain all four pillars. Which decision belongs to the caller, and which belongs to the courier?"
   },
   {
     "title": "Class and object",
     "question": "What is the difference between a class and an object?",
-    "answer": "A class defines fields and methods. Each object is an instance with its own instance fields.",
+    "answer": "A class defines a type. It describes the fields an object can hold and the methods it can perform. An object is a particular instance of that class, with its own identity and instance data. One class can therefore describe thousands of objects whose values differ.",
     "example": "Rental cars",
     "steps": [
       "Define Car once with an integer speed.",
@@ -51,12 +87,21 @@
       "Car class",
       "Car A · 10",
       "Car B · 0"
-    ]
+    ],
+    "explanation": "Think of a rental company with two cars of the same model. Both have a speed field, but pressing the accelerator in the first car should leave the second car stationary. Each `new Car()` creates another object with its own instance fields.",
+    "reason": "Both speeds start at zero. The statement `a.speed += 10` writes only to the object reached through `a`. Reading the two cars prints `10 / 0`. The shared class definition does not imply shared speed.",
+    "followUp": "What would happen if speed were static?",
+    "followAnswer": "There would be a single class field shared by these cars. Both reads would show 10. A count of all rented cars could reasonably be static, while the speed belongs to one car.",
+    "reading": {
+      "label": "Java OOP concepts",
+      "url": "https://www.geeksforgeeks.org/java/four-main-object-oriented-programming-concepts-of-java/"
+    },
+    "prompt": "Two rental cars come from one class. Explain why accelerating the first leaves the second stationary."
   },
   {
     "title": "Encapsulation",
     "question": "What is encapsulation? How do you achieve it in Java?",
-    "answer": "A class controls access to its state. Private fields and methods that validate changes keep its rules intact.",
+    "answer": "Encapsulation means keeping an object’s data together with the operations that protect its rules. In Java I usually make fields private and expose methods that describe valid actions. A wallet, for example, can let customers pay while preventing them from setting an arbitrary balance.",
     "example": "Wallet",
     "steps": [
       "Start with ₹100 in a private field.",
@@ -69,12 +114,21 @@
       "₹100",
       "pay(150)",
       "Declined"
-    ]
+    ],
+    "explanation": "A wallet must never spend more than it owns. A public setter that accepts any amount would let a caller break that rule. A `pay` method can check that the requested amount is positive and affordable before subtracting it.",
+    "reason": "The wallet contains ₹100. When `pay(150)` runs, the amount exceeds the available cash. The method returns `false` before reaching the subtraction. The balance stays at ₹100, so a later legitimate payment is still possible.",
+    "followUp": "Does adding getters and setters automatically give good encapsulation?",
+    "followAnswer": "No. A setter that permits a negative balance exposes the same problem as a public field. The key is to provide a small set of operations that keep the object valid.",
+    "reading": {
+      "label": "Java OOP concepts",
+      "url": "https://www.geeksforgeeks.org/java/four-main-object-oriented-programming-concepts-of-java/"
+    },
+    "prompt": "A wallet has ₹100. Walk through a ₹150 payment request and explain which line should protect the balance."
   },
   {
     "title": "Abstraction",
     "question": "What is abstraction? How is it different from encapsulation?",
-    "answer": "Abstraction defines what callers can do. Encapsulation controls how the implementation protects its data.",
+    "answer": "Abstraction focuses on what a caller needs to do. Encapsulation focuses on who can inspect or change the data behind that operation. A payment terminal illustrates both. Customers see a simple payment action, while the payment service controls its internal transaction state.",
     "example": "Checkout",
     "steps": [
       "The checkout depends on a Payment interface.",
@@ -87,17 +141,26 @@
       "Payment",
       "UPI",
       "Paid"
-    ]
+    ],
+    "explanation": "A checkout screen should not have to know how each provider contacts a bank. It asks a `Payment` object to `pay()`. A provider can change its internal steps without changing the checkout code as long as the agreed result stays the same.",
+    "reason": "In this small example, `Upi` implements the `Payment` interface. Calling `p.pay()` runs the UPI implementation and returns `Paid`. The example demonstrates method selection. A real provider would verify the transaction before returning success.",
+    "followUp": "Can a concrete class provide abstraction?",
+    "followAnswer": "Yes. A public method like `withdraw(amount)` can hide several internal checks. An interface is useful when multiple providers need to offer the same operation.",
+    "reading": {
+      "label": "Java OOP concepts",
+      "url": "https://www.geeksforgeeks.org/java/four-main-object-oriented-programming-concepts-of-java/"
+    },
+    "prompt": "A checkout adds a new payment provider. Which details should the checkout see, and which details should the provider control?"
   },
   {
     "title": "Inheritance",
     "question": "What is inheritance? What are its types?",
-    "answer": "A subclass inherits accessible members of a parent. Java allows one direct superclass and multiple interfaces.",
+    "answer": "Inheritance lets a new class specialize an existing class. A child can reuse accessible behavior from its parent and override behavior that needs to change. It works well when the child can be used anywhere the parent is expected, such as a taxi being a kind of vehicle.",
     "example": "Fleet",
     "steps": [
-      "Vehicle defines start().",
-      "Car extends Vehicle. Taxi extends Car, forming a multilevel chain.",
-      "Bus can also extend Vehicle, creating a hierarchy."
+      "Vehicle provides start(), which returns Ready.",
+      "Car extends Vehicle. It inherits the start() method.",
+      "Taxi extends Car. Calling start() on the taxi reaches Vehicle and returns Ready."
     ],
     "code": "class Vehicle {\n  String start() {\n    return \"Ready\";\n  }\n}\nclass Car extends Vehicle {\n}\nclass Taxi extends Car {\n}\nSystem.out.println(new Taxi().start());",
     "output": "Ready",
@@ -105,12 +168,43 @@
       "Vehicle",
       "Car",
       "Taxi"
-    ]
+    ],
+    "explanation": "Java supports one direct superclass per class. A single parent–child link is single inheritance. A chain is multilevel inheritance. Several children of one parent form a hierarchy. A class may also implement multiple interfaces to take on several roles.",
+    "reason": "`Vehicle` defines `start()`. `Car` extends `Vehicle`, and `Taxi` extends `Car`. Because neither child overrides the method, `new Taxi().start()` runs the inherited implementation and returns `Ready`.",
+    "followUp": "Why should a car contain an engine instead of extending Engine?",
+    "followAnswer": "A car uses an engine but cannot stand in for an engine. Keeping the engine in a field lets different cars reuse the same engine design without a misleading inheritance relationship.",
+    "points": [
+      [
+        "Single",
+        "Car extends Vehicle."
+      ],
+      [
+        "Multilevel",
+        "Taxi extends Car, which extends Vehicle."
+      ],
+      [
+        "Hierarchical",
+        "Car and Bus can both extend Vehicle."
+      ],
+      [
+        "Multiple roles",
+        "A Taxi can implement Trackable and Bookable. Java rules out extending two classes."
+      ],
+      [
+        "Hybrid",
+        "A class hierarchy can be combined with several interfaces."
+      ]
+    ],
+    "reading": {
+      "label": "Java OOP concepts",
+      "url": "https://www.geeksforgeeks.org/java/four-main-object-oriented-programming-concepts-of-java/"
+    },
+    "prompt": "Use Vehicle, Car and Taxi to explain three inheritance structures. Where would a Bus fit?"
   },
   {
     "title": "Polymorphism",
     "question": "What is polymorphism? What are its types?",
-    "answer": "One operation can have different implementations. Overload selection happens at compile time. Overridden instance methods dispatch at runtime.",
+    "answer": "Polymorphism lets one operation work with different kinds of objects. For example, an alert service can call `send()` on an email or SMS alert without checking its type first. In Java interviews, overloading is usually called compile-time polymorphism and overriding is called runtime polymorphism.",
     "example": "Notifications",
     "steps": [
       "A variable has the declared type Alert.",
@@ -123,30 +217,58 @@
       "Alert",
       "SMS object",
       "send()"
-    ]
+    ],
+    "explanation": "There are two decisions. The compiler checks which method signature is legal for the declared type and arguments. For an overridable instance method, the JVM then uses the actual object to choose the implementation of that signature.",
+    "reason": "The variable `a` is declared as `Alert`, so `a.send()` is legal. It refers to a new `Sms` object. Since `Sms` overrides `send()`, the call returns `SMS`. Changing the object can change the result without changing the call.",
+    "followUp": "What if Sms adds a new method that Alert does not declare?",
+    "followAnswer": "Calling that method through `a` fails to compile. The compiler knows the declared type. Use a more specific reference or a checked type test only if that extra behavior really belongs at the call site.",
+    "reading": {
+      "label": "Overriding in Java",
+      "url": "https://www.geeksforgeeks.org/java/overriding-in-java/"
+    },
+    "prompt": "An Alert reference points to an SMS object. Explain what the compiler checks and what the JVM decides."
   },
   {
     "title": "Overload vs override",
     "question": "What is the difference between method overloading and method overriding?",
-    "answer": "Overloads have different parameter lists. An override specializes an inherited instance method with a compatible signature.",
+    "answer": "Overloading gives methods the same name with different parameter lists. Overriding gives an inherited instance method a new implementation in a subclass. The compiler chooses an overload using the arguments and their declared types. The actual object determines which override runs.",
     "example": "Receipt printer",
     "steps": [
       "Printer offers print(int) and print(String).",
       "The compiler selects print(int) for 7.",
       "The runtime object selects the child’s version of that signature."
     ],
-    "code": "class Printer {\n  String print(int n) {\n    return \"Number\";\n  }\n  String print(String s) {\n    return s;\n  }\n}\nclass Receipt extends Printer {\n  @Override String print(int n) {\n    return \"Bill \"+n;\n  }\n}\nPrinter p=new Receipt();\nSystem.out.println(p.print(7));",
-    "output": "Bill 7",
+    "code": "class Printer {\n  String print(int n) {\n    return \"Number\";\n  }\n  String print(String s) {\n    return s;\n  }\n}\nclass Receipt extends Printer {\n  @Override String print(int n) {\n    return \"Bill \"+n;\n  }\n}\nPrinter p = new Receipt();\nSystem.out.println(p.print(7));\nSystem.out.println(p.print(\"7\"));",
+    "output": "Bill 7\n7",
     "labels": [
       "Printer",
       "print(int)",
       "Bill 7"
-    ]
+    ],
+    "explanation": "A receipt printer accepts either a number or a line of text. Those are two overloads. A specialized receipt printer wants to format only the numeric version differently, so it overrides `print(int)` and inherits `print(String)` unchanged.",
+    "reason": "For `p.print(7)`, the integer argument selects `print(int)`. The object is a `Receipt`, so Java executes its override and prints `Bill 7`. The second call passes the string `\"7\"`, selects the inherited text method and prints just `7`.",
+    "followUp": "Can I overload a method by changing only its return type?",
+    "followAnswer": "No. A caller can ignore the returned value, so the compiler needs different parameter lists to distinguish the methods. An override may return a more specific reference type when the rules allow it.",
+    "points": [
+      [
+        "Overload",
+        "print(int) and print(String) have different parameter types. The compiler picks the signature."
+      ],
+      [
+        "Override",
+        "Receipt supplies a replacement for the inherited print(int). The runtime object decides which implementation executes."
+      ]
+    ],
+    "reading": {
+      "label": "Overriding in Java",
+      "url": "https://www.geeksforgeeks.org/java/overriding-in-java/"
+    },
+    "prompt": "Predict the results of print(7) and print(\"7\") on a receipt printer. Explain each decision in order."
   },
   {
     "title": "Constructors",
     "question": "What is a constructor? What are its types?",
-    "answer": "A constructor initializes a new instance. It has the class name and no return type. The compiler provides a default constructor only if you declare none.",
+    "answer": "A constructor initializes a new object. It has the same name as the class and no return type. A no-argument constructor can choose sensible starting values, while a parameterized constructor lets the caller supply them. Java can also generate a default constructor when an ordinary class declares none.",
     "example": "Student ID",
     "steps": [
       "new allocates an instance.",
@@ -159,12 +281,39 @@
       "new Student",
       "this(42)",
       "id = 42"
-    ]
+    ],
+    "explanation": "Calling `new` allocates an object and invokes its constructor. A constructor can delegate to another constructor in the same class using `this(...)`. This lets different ways of creating an object share one initialization rule.",
+    "reason": "Here `new Student()` enters the no-argument constructor, which calls `this(42)`. The constructor taking an integer sets the ID. Both constructors initialize the same student, so reading the ID prints `42`.",
+    "followUp": "If I write only Student(int id), will new Student() still work?",
+    "followAnswer": "No. Declaring any constructor removes the automatic no-argument option. Write the no-argument constructor explicitly if callers need it. Java also lets you write a copy constructor that accepts another Student.",
+    "points": [
+      [
+        "Default",
+        "The compiler supplies one for an ordinary class that declares no constructors."
+      ],
+      [
+        "No-argument",
+        "You can write one yourself to choose initial values such as ID 42."
+      ],
+      [
+        "Parameterized",
+        "A caller supplies values, for example new Student(52)."
+      ],
+      [
+        "Copy constructor",
+        "A constructor such as Student(Student source) explicitly chooses which fields to copy."
+      ]
+    ],
+    "reading": {
+      "label": "Constructors in Java",
+      "url": "https://www.geeksforgeeks.org/java/constructors-in-java/"
+    },
+    "prompt": "Explain how two constructors can run when only one Student object is created. When does Java supply a constructor?"
   },
   {
     "title": "The this keyword",
     "question": "What is the 'this' keyword?",
-    "answer": "this refers to the current object. It distinguishes a field from a parameter. this(...) delegates to another constructor.",
+    "answer": "The keyword `this` refers to the current object inside an instance method or constructor. It is useful when a parameter has the same name as a field, when passing the current object to another method, or when one constructor delegates to another.",
     "example": "Name badge",
     "steps": [
       "A constructor receives the name Maya.",
@@ -177,12 +326,21 @@
       "name",
       "this.name",
       "Maya"
-    ]
+    ],
+    "explanation": "A constructor often receives a value called `name` and must store it in a field also called `name`. Inside that scope the plain name refers to the parameter. Writing `this.name` explicitly selects the field on the object being built.",
+    "reason": "When the badge receives `\"Maya\"`, the right side of `this.name = name` reads the parameter and the left side writes the field. Writing `name = name` instead would assign the parameter to itself and leave the field at `null`.",
+    "followUp": "Why can’t a static method use this directly?",
+    "followAnswer": "A static method can run without any instance. It therefore has no current object. Give it an explicit object reference if it needs to read instance data.",
+    "reading": {
+      "label": "Constructors in Java",
+      "url": "https://www.geeksforgeeks.org/java/constructors-in-java/"
+    },
+    "prompt": "A constructor receives a parameter named name. What is the difference between name = name and this.name = name?"
   },
   {
     "title": "The super keyword",
     "question": "What is the 'super' keyword?",
-    "answer": "super accesses superclass implementations. super(...) invokes a parent constructor.",
+    "answer": "The keyword `super` lets a subclass use an accessible superclass implementation or call a superclass constructor. It is useful when a child wants to keep the parent’s behavior and add a small change, such as including an express charge in a standard delivery fee.",
     "example": "Delivery fee",
     "steps": [
       "A standard delivery fee is ₹30.",
@@ -195,12 +353,21 @@
       "fee()",
       "super.fee()",
       "₹50"
-    ]
+    ],
+    "explanation": "An ordinary call to an overridden method uses the object’s implementation. Inside that override, `super.fee()` explicitly selects the superclass behavior for the same object. A constructor uses `super(...)` to initialize the inherited part of the new object.",
+    "reason": "`Delivery.fee()` returns ₹30. `Express.fee()` asks the parent for that base amount and adds ₹20. The result is ₹50. If the standard fee increases, the express calculation automatically starts with the new base amount.",
+    "followUp": "What if the override calls fee() instead of super.fee()?",
+    "followAnswer": "It calls itself again. Without a stopping condition the calls keep accumulating until the thread runs out of stack space and throws `StackOverflowError`.",
+    "reading": {
+      "label": "Overriding in Java",
+      "url": "https://www.geeksforgeeks.org/java/overriding-in-java/"
+    },
+    "prompt": "A delivery costs ₹30 plus ₹20 for express service. Explain how you would reuse the standard fee without calling the override recursively."
   },
   {
     "title": "Static members",
     "question": "What is the 'static' keyword in Java?",
-    "answer": "A static member belongs to a class. Instances share the class field, and a static method has no current object.",
+    "answer": "A static member belongs to the class. A static field holds one value shared by instances of that loaded class, and a static method can run without creating an object. I use instance fields for information about one item and static fields for information shared across items.",
     "example": "Ticket counter",
     "steps": [
       "The class initializes its counter once.",
@@ -213,12 +380,21 @@
       "count = 0",
       "2 tickets",
       "count = 2"
-    ]
+    ],
+    "explanation": "A ticket number can identify one ticket, but a count of all issued tickets describes the whole group. The class initializes the shared counter once. Each constructor can update the same counter as it creates a ticket.",
+    "reason": "The integer field `Ticket.count` starts at zero. Creating the first ticket changes it to one. Creating the second changes it to two. Reading the field through the class name prints `2`, even though the two tickets are distinct.",
+    "followUp": "Is a static counter automatically safe when several threads update it?",
+    "followAnswer": "No. Incrementing involves a read, a calculation and a write. Concurrent updates can be lost. A shared counter can use `AtomicInteger.incrementAndGet()` or a suitable lock.",
+    "reading": {
+      "label": "Java interview questions",
+      "url": "https://www.geeksforgeeks.org/java/java-interview-questions/"
+    },
+    "prompt": "Two people buy separate tickets. Explain which field belongs to each ticket and which field could count all tickets."
   },
   {
     "title": "The final keyword",
     "question": "What is the 'final' keyword?",
-    "answer": "A final variable can be assigned once. A final method cannot be overridden. A final class cannot be extended.",
+    "answer": "In Java, `final` limits what can change. A final variable can be assigned only once. A final method cannot be overridden by a subclass. A final class cannot be extended. For an object variable, the restriction applies to the reference stored in that variable.",
     "example": "Shopping list",
     "steps": [
       "A final reference points to a mutable list.",
@@ -231,12 +407,21 @@
       "final list",
       "add milk",
       "[Milk]"
-    ]
+    ],
+    "explanation": "Imagine a shopping list pinned to a fridge. You must keep the same sheet, but you can still write items on it. In the same way, a final list variable continues to refer to one list, and the list’s own methods determine whether its contents can change.",
+    "reason": "The example assigns a new `ArrayList` to `items` once. Calling `items.add(\"Milk\")` modifies that list, which prints `[Milk]`. Assigning a different list to `items` would fail at compile time.",
+    "followUp": "How can I stop callers from adding items as well?",
+    "followAnswer": "Return an unmodifiable copy such as `List.copyOf(items)`. If the elements themselves can change, decide whether they must also be copied or replaced with immutable values.",
+    "reading": {
+      "label": "Java interview questions",
+      "url": "https://www.geeksforgeeks.org/java/java-interview-questions/"
+    },
+    "prompt": "A final list starts empty. Can you add milk to it? Can you replace the entire list? Explain the difference."
   },
   {
     "title": "Access modifiers",
     "question": "What are access modifiers in Java?",
-    "answer": "private restricts access to the enclosing top-level class and its nested classes. Package access covers the package. protected adds subclass access with restrictions. public allows access wherever the type is accessible.",
+    "answer": "Access modifiers determine which code may use a class, method, constructor or field. I start with the narrowest access that still lets the program work. For instance, an account can let other code request a masked display value while keeping the underlying PIN private.",
     "example": "Bank statement",
     "steps": [
       "Account keeps its PIN private.",
@@ -249,12 +434,39 @@
       "private PIN",
       "mask()",
       "****"
-    ]
+    ],
+    "explanation": "`private` keeps a member inside its enclosing top-level class and its nested classes. Omitting the modifier gives package access. `protected` also permits subclass access outside the package under additional rules. `public` allows access wherever the declaring type is accessible.",
+    "reason": "The account exposes `mask()`, which returns four stars. Callers can display that string without reading the PIN. This example illustrates visibility. A real banking application should never keep a raw PIN in an ordinary account field.",
+    "followUp": "Can a subclass in another package read a protected field through any parent object?",
+    "followAnswer": "No. For ordinary instance access across packages, a subclass can access it through itself or a reference of its own subclass type or a further subtype. An arbitrary parent reference does not qualify.",
+    "points": [
+      [
+        "private",
+        "Accessible inside the enclosing top-level type and its nested classes."
+      ],
+      [
+        "Package access",
+        "Available in the same package when no access modifier is written."
+      ],
+      [
+        "protected",
+        "Also permits access from subclasses in other packages with receiver restrictions."
+      ],
+      [
+        "public",
+        "Accessible to other code wherever the enclosing type and module allow it."
+      ]
+    ],
+    "reading": {
+      "label": "Access modifiers in Java",
+      "url": "https://www.geeksforgeeks.org/java/access-modifiers-java/"
+    },
+    "prompt": "A bank app needs to display a masked value. Explain which members to expose and why. Name all four access levels."
   },
   {
     "title": "Procedural vs OOP",
     "question": "What is the difference between procedural programming and OOP?",
-    "answer": "Procedural code organizes work around functions and data. Object-oriented code groups related behavior and state in objects.",
+    "answer": "Procedural programming organizes a solution around functions that operate on supplied data. Object-oriented programming groups related information and behavior inside objects. Both can solve the same problem. I choose the style that makes the rules easiest to understand, test and change.",
     "example": "Invoice",
     "steps": [
       "A function could calculate tax from a supplied price.",
@@ -267,12 +479,21 @@
       "Price",
       "tax()",
       "₹20"
-    ]
+    ],
+    "explanation": "For a fixed tax rule, a function such as `tax(price)` is straightforward. An invoice with items, discounts, rounding rules and a payment status may benefit from methods that work with its own data and keep related changes together.",
+    "reason": "The invoice stores a price of ₹200. Its `tax()` method calculates one tenth of that value and returns ₹20. A separate function could give the same answer. The difference is where the price and calculation live.",
+    "followUp": "Can I use both approaches in a Java application?",
+    "followAnswer": "Yes. An invoice object can own its billing rules and call a pure utility function for rounding. For real money, specify the rounding policy and use integer minor units or a suitable decimal type.",
+    "reading": {
+      "label": "OOP interview questions",
+      "url": "https://www.geeksforgeeks.org/system-design/system-design-oops-core-principles-interview-questions/"
+    },
+    "prompt": "Explain two ways to calculate tax on a ₹200 invoice. What change to the requirements would affect your choice of design?"
   },
   {
     "title": "Java and primitives",
     "question": "Is Java 100% object-oriented?",
-    "answer": "Java supports OOP but also has primitive values such as int and boolean. Wrapper classes let them participate in APIs that require objects.",
+    "answer": "Java is primarily object-oriented, but it also has primitive values such as `int`, `boolean` and `double`. A primitive holds a value directly and has no instance methods. Wrapper classes such as `Integer` let the same kinds of values participate in APIs that expect objects.",
     "example": "Leaderboard",
     "steps": [
       "A score begins as an int.",
@@ -285,12 +506,21 @@
       "int",
       "Integer",
       "int"
-    ]
+    ],
+    "explanation": "When Java converts an `int` to an `Integer` automatically, the conversion is called boxing. Going from an `Integer` back to an `int` is unboxing. This is why a collection declared as `List<Integer>` can work with an integer literal.",
+    "reason": "The score starts as the primitive value 90. Creating the list boxes it into an `Integer`. Reading the first element into an `int` unboxes it again. The printed value remains `90` throughout these conversions.",
+    "followUp": "Why can unboxing produce a NullPointerException?",
+    "followAnswer": "An `Integer` variable can hold `null`. Unboxing needs an actual object from which to obtain a numeric value, so the conversion fails if the reference is null. A primitive `int` cannot hold null.",
+    "reading": {
+      "label": "Java interview questions",
+      "url": "https://www.geeksforgeeks.org/java/java-interview-questions/"
+    },
+    "prompt": "Follow the value 90 from an int into a List<Integer> and back. What happens if the list element is null?"
   },
   {
     "title": "Abstract class vs interface",
     "question": "What is the difference between an abstract class and an interface?",
-    "answer": "Use an abstract class for shared instance state or initialization. An interface defines a capability that unrelated classes can implement.",
+    "answer": "I use an abstract class when related objects need a common starting point, shared state or initialization. I use an interface when different classes should offer the same capability. A Java class can extend one superclass and implement multiple interfaces, so these choices can work together.",
     "example": "Office devices",
     "steps": [
       "An abstract Device holds a serial number.",
@@ -303,17 +533,44 @@
       "Device",
       "Printable",
       "Printer"
-    ]
+    ],
+    "explanation": "An office printer and scanner may both need a device serial number. A shared `Device` base class can store it and check it during construction. Printing is a separate capability. A document exporter could implement `Printable` even though it has no physical serial number.",
+    "reason": "`Printer` inherits a serial number from `Device` and promises to implement `Printable.print()`. Its method returns the inherited value `8`. The abstract class contributes instance data and the interface tells a caller which operation it may request.",
+    "followUp": "Can an interface contain working code or fields?",
+    "followAnswer": "Yes. It can declare default, static and private methods with bodies. Interface fields are implicitly public, static and final. Per-object state and constructors belong in the implementing class or its superclass.",
+    "points": [
+      [
+        "State",
+        "An abstract class can store instance data. Interfaces declare constants."
+      ],
+      [
+        "Construction",
+        "An abstract class can initialize shared fields in a constructor. Interfaces have no constructors."
+      ],
+      [
+        "Behavior",
+        "Both can provide method bodies. An abstract class can also use protected methods for its subclasses."
+      ],
+      [
+        "Inheritance",
+        "A class extends one class and may implement several interfaces."
+      ]
+    ],
+    "reading": {
+      "label": "Abstract classes and interfaces",
+      "url": "https://www.geeksforgeeks.org/java/difference-between-abstract-class-and-interface-in-java/"
+    },
+    "prompt": "A printer has a serial number and can print. Would you model those two features with the same Java construct? Explain your choice."
   },
   {
     "title": "Interface methods",
     "question": "What are default and static methods in an interface? What is a functional interface?",
-    "answer": "A default method provides inherited behavior. A static method belongs to the interface. A functional interface has one abstract method and accepts a lambda.",
+    "answer": "An interface can declare abstract operations, supply shared behavior with default methods and provide utilities through static methods. A functional interface has one abstract operation after Java’s inheritance and Object-method rules are applied. That makes it a valid target for a lambda expression.",
     "example": "Discount rule",
     "steps": [
-      "A lambda implements the one abstract method.",
-      "The default method calls it with a standard amount.",
-      "The static helper is called through the interface name."
+      "Rule defines one abstract method, apply. The default sample method supplies 100.",
+      "The lambda calls the static Rule.rate() helper to get a deduction of 5.",
+      "Calling sample() invokes the lambda with 100 and returns 100 − 5 = 95."
     ],
     "code": "interface Rule {\n  int apply(int x);\n  default int sample() {\n    return apply(100);\n  }\n  static int rate() {\n    return 5;\n  }\n}\nRule r=x -> x-Rule.rate();\nSystem.out.println(r.sample());",
     "output": "95",
@@ -321,12 +578,21 @@
       "Rule",
       "Lambda",
       "95"
-    ]
+    ],
+    "explanation": "A discount rule needs one decision, how to transform a price. The interface can supply a standard test amount through a default method and a helper value through a static method. Neither helper adds another abstract operation that the lambda must implement.",
+    "reason": "The lambda implements `apply(x)`. Calling `r.sample()` runs the default method, which calls `apply(100)`. The lambda asks `Rule.rate()` for 5 and subtracts it from 100. The result is `95`. This example uses a fixed deduction.",
+    "followUp": "What does the @FunctionalInterface annotation add?",
+    "followAnswer": "The compiler checks that the interface still qualifies as functional. If someone adds a second unrelated abstract operation, the declaration fails immediately. A valid functional interface can also work without the annotation.",
+    "reading": {
+      "label": "Interfaces in Java",
+      "url": "https://www.geeksforgeeks.org/java/interfaces-in-java/"
+    },
+    "prompt": "A discount interface contains three methods but still accepts a lambda. Explain how that is possible."
   },
   {
     "title": "Object relationships",
     "question": "What is the difference between association, aggregation and composition?",
-    "answer": "Association links objects. Aggregation groups independently existing parts. Composition gives the whole responsibility for its parts’ lifetime.",
+    "answer": "Association describes a connection between objects. Aggregation describes a whole that groups independently existing parts. Composition describes a whole that owns its parts and manages their lifecycle. I decide which relationship fits by asking who owns the part and whether that part still makes sense independently.",
     "example": "University",
     "steps": [
       "A teacher advising a student is an association.",
@@ -339,12 +605,35 @@
       "Association",
       "Aggregation",
       "Composition"
-    ]
+    ],
+    "explanation": "A teacher advising a student is an association. A department grouping teachers is aggregation because a teacher can transfer elsewhere. In a course record, internal grading entries created solely for that record can be modeled as composition if they have no independent role.",
+    "reason": "The example creates a `Teacher` first and passes it into a `Department`. The department stores the existing reference. The comparison `member == t` is true because both refer to the same teacher. Removing a department need not remove the teacher from the university.",
+    "followUp": "Does Java delete a composed part when the owner disappears?",
+    "followAnswer": "Ownership describes the design. The JVM reclaims unreachable objects according to garbage-collection rules. If another live reference still reaches a part, that part remains reachable regardless of the intended ownership.",
+    "points": [
+      [
+        "Association",
+        "A teacher advises a student. Both have independent identities."
+      ],
+      [
+        "Aggregation",
+        "A department groups teachers. A teacher can leave and join another department."
+      ],
+      [
+        "Composition",
+        "A course record creates and owns its grading entries. Their lifecycle belongs to the record."
+      ]
+    ],
+    "reading": {
+      "label": "Association, aggregation and composition",
+      "url": "https://www.geeksforgeeks.org/java/association-composition-aggregation-java/"
+    },
+    "prompt": "Compare a teacher advising a student, a department grouping teachers and a record owning grade entries. Who owns each part?"
   },
   {
     "title": "Coupling and cohesion",
     "question": "What are coupling and cohesion?",
-    "answer": "Coupling measures dependency between components. Cohesion measures how closely a component’s responsibilities belong together. Aim for loose coupling and high cohesion.",
+    "answer": "Coupling measures how strongly one component depends on another. Cohesion describes how closely the responsibilities inside a component belong together. I aim for loose coupling and high cohesion so that a change to one feature has a small, predictable effect on the rest of the application.",
     "example": "Online store",
     "steps": [
       "An order service needs a receipt sent.",
@@ -357,12 +646,21 @@
       "Orders",
       "Sender",
       "Receipt"
-    ]
+    ],
+    "explanation": "Suppose an order service calculates totals, connects to an email server and formats receipts. Changing the email provider now affects order code. Separating message delivery gives the order service a clearer job. A small `Sender` contract lets it request delivery without knowing the provider.",
+    "reason": "`Orders.finish` passes the word `Receipt` to its sender. The example supplies `System.out::println`, so the message appears on the console. A different sender could write to an email queue without changing how an order is completed.",
+    "followUp": "Does adding an interface always reduce coupling?",
+    "followAnswer": "Only if the interface hides details that might change. An interface that exposes provider-specific request formats still makes its callers understand that provider. Design it around the caller’s actual need.",
+    "reading": {
+      "label": "OOP interview questions",
+      "url": "https://www.geeksforgeeks.org/system-design/system-design-oops-core-principles-interview-questions/"
+    },
+    "prompt": "An online shop switches email providers. Explain how the change could leave order processing untouched."
   },
   {
     "title": "Diamond problem",
     "question": "What is the diamond problem? How does Java solve it?",
-    "answer": "Java permits one superclass. If unrelated interfaces supply conflicting defaults, the implementing class must resolve the conflict.",
+    "answer": "The diamond problem occurs when two inheritance paths supply competing implementations of the same operation. Java avoids competing superclass implementations by allowing a class to extend only one class. Unrelated interfaces can still supply conflicting default methods, and the implementing class must resolve that conflict.",
     "example": "Two shipping policies",
     "steps": [
       "Two interfaces each supply a fee method.",
@@ -375,12 +673,21 @@
       "Local + Express",
       "Override",
       "₹30"
-    ]
+    ],
+    "explanation": "Imagine two shipping policies that both calculate a fee. One offers local delivery for ₹10 and another offers express delivery for ₹30. If an order implements both policies, the compiler needs an unambiguous answer about which fee applies.",
+    "reason": "`Order` declares its own `fee()` and explicitly calls `Express.super.fee()`. That selects the express default and returns ₹30. Choosing `Local.super.fee()` would return ₹10. The implementation could also calculate its own fee from scratch.",
+    "followUp": "What if one interface extends the other?",
+    "followAnswer": "If the child interface overrides the parent’s default, the more specific inherited implementation wins. An inherited concrete superclass method also takes precedence over an interface default.",
+    "reading": {
+      "label": "Interfaces in Java",
+      "url": "https://www.geeksforgeeks.org/java/interfaces-in-java/"
+    },
+    "prompt": "Two shipping interfaces each supply a default fee. What happens at compilation, and how could an order select the express policy?"
   },
   {
     "title": "Binding and casting",
     "question": "What is static binding and dynamic binding? What are upcasting and downcasting?",
-    "answer": "Static calls use the declared type. Overridden instance calls use the runtime type. Upcasting widens a reference. A downcast checks the actual object.",
+    "answer": "Binding connects a method call to its implementation. Some decisions, including overload selection, use the types known at compile time. Overridden instance methods use the runtime object. Upcasting views a child through a parent type. Downcasting asks for a more specific view and must be valid for the actual object.",
     "example": "Animal shelter",
     "steps": [
       "A Dog is stored as an Animal reference.",
@@ -393,12 +700,21 @@
       "Animal",
       "Dog",
       "age()"
-    ]
+    ],
+    "explanation": "An animal shelter can store dogs and cats together as `Animal` references. Every animal offers `sound()`, so staff can request a sound without checking the species. A method defined only on `Dog` needs a reference the compiler knows is a dog.",
+    "reason": "`Animal a = new Dog()` is an upcast. The `instanceof Dog d` check establishes a Dog reference to the same object. The call `a.sound()` dispatches to the dog’s override, and `d.age()` returns 3. Together they print `Woof 3`.",
+    "followUp": "Does casting turn an Animal object into a Dog?",
+    "followAnswer": "No. A cast changes the type through which the existing object is viewed. A forced downcast to an incompatible type throws `ClassCastException`. A type test lets you handle that possibility first.",
+    "reading": {
+      "label": "Overriding in Java",
+      "url": "https://www.geeksforgeeks.org/java/overriding-in-java/"
+    },
+    "prompt": "Explain why an Animal reference can call a dog’s sound method but needs a type check before calling a dog-only method."
   },
   {
     "title": "Override restrictions",
     "question": "Can we override static methods, private methods or constructors?",
-    "answer": "Static methods are hidden. Private methods are not inherited. Constructors initialize their own class and cannot be overridden.",
+    "answer": "Overriding requires an inherited instance method that a subclass is allowed to specialize. A static method belongs to a class and can be hidden. A private method is unavailable for overriding. Constructors initialize their own class and are never inherited, so subclasses cannot override them either.",
     "example": "Plan names",
     "steps": [
       "Two classes declare a static name method.",
@@ -411,12 +727,21 @@
       "Basic",
       "Premium",
       "Basic.name"
-    ]
+    ],
+    "explanation": "If a child declares a static method with the same signature as its parent, the declared type used for the call determines which method Java selects. A same-named private method in a parent and a method in a child are independent declarations.",
+    "reason": "The reference `plan` has declared type `Basic` and refers to a `Premium` object. Calling the static method through `plan.name()` therefore prints `Basic`. In production code, writing `Basic.name()` makes the choice clearer and avoids suggesting runtime dispatch.",
+    "followUp": "What would happen if both name methods were instance methods?",
+    "followAnswer": "If the child supplied a valid override, the same reference would call the Premium implementation. Use `@Override` to have the compiler check that the method really overrides an inherited operation.",
+    "reading": {
+      "label": "Overriding in Java",
+      "url": "https://www.geeksforgeeks.org/java/overriding-in-java/"
+    },
+    "prompt": "A Basic reference holds a Premium object. Predict the plan name when the method is static, then when it is an instance method."
   },
   {
     "title": "Object methods",
     "question": "What are equals(), hashCode() and toString() in the Object class?",
-    "answer": "equals defines logical equality, hashCode helps hash tables locate candidates, and toString describes an object. Equal objects must have equal hash codes.",
+    "answer": "The `equals` method defines when two objects should count as equal. The `hashCode` method supplies a number used by hash-based collections to narrow the search for a key. The `toString` method gives a readable representation. Equal objects must produce the same hash code, although unrelated objects can share one.",
     "example": "Customer records",
     "steps": [
       "Create two records with the same ID.",
@@ -429,12 +754,21 @@
       "ID 5",
       "equals",
       "true"
-    ]
+    ],
+    "explanation": "Imagine looking up customers by ID in a `HashMap`. A hash helps locate the candidates. An equality check distinguishes keys inside that group. If equal customer objects return different hashes, a lookup can miss a matching key. Avoid changing a key’s equality fields while it is stored.",
+    "reason": "The record `Customer(int id)` generates these three methods from its component. Two separately created customers with ID 5 compare equal and have equal hashes. Printing the record also shows the component, giving `true true Customer[id=5]`.",
+    "followUp": "Why can’t I compare only the hash codes?",
+    "followAnswer": "Different values can produce the same hash, called a collision. Equality must still be checked. Also keep sensitive fields out of diagnostic text when designing your own `toString()`.",
+    "reading": {
+      "label": "Equality and hash codes",
+      "url": "https://www.geeksforgeeks.org/java/equals-hashcode-methods-java/"
+    },
+    "prompt": "Two customer records have the same ID. Explain how a hash-based collection finds a matching key and handles a collision."
   },
   {
     "title": "Identity vs equality",
     "question": "What is the difference between == and equals()?",
-    "answer": "For references, == checks whether both refer to the same object. equals checks the equality rule defined by the class. Primitive == compares values.",
+    "answer": "With primitive operands, `==` compares values after any required conversions. With two object references, it checks whether both refer to the same object or both are null. The `equals()` method uses the class’s equality rule. For strings, that rule compares the characters.",
     "example": "Two boarding passes",
     "steps": [
       "Create two distinct strings containing the same booking code.",
@@ -447,12 +781,21 @@
       "AB12",
       "== false",
       "equals true"
-    ]
+    ],
+    "explanation": "Two passengers can show separate printouts of the same booking code. The sheets are distinct objects, yet the printed text matches. Java’s default `Object.equals` uses identity, so a class must supply its own value-based rule when contents should determine equality.",
+    "reason": "Both calls to `new String(\"AB12\")` create separate string objects. That makes `a == b` false. The text is identical, so `a.equals(b)` returns true. String literals can be shared through interning, which sometimes hides a mistaken identity comparison.",
+    "followUp": "How should I compare two strings when either could be null?",
+    "followAnswer": "Use `Objects.equals(a, b)`. It handles two null values as equal, one null as unequal and otherwise delegates to the first object’s equality method.",
+    "reading": {
+      "label": "Equality and hash codes",
+      "url": "https://www.geeksforgeeks.org/java/equals-hashcode-methods-java/"
+    },
+    "prompt": "Two separate String objects contain AB12. Predict both comparisons and explain why testing with literals can be misleading."
   },
   {
     "title": "Immutability",
     "question": "What is an immutable class? Why is String immutable?",
-    "answer": "An immutable object cannot change after construction. Prevent uncontrolled mutation and copy mutable inputs. Immutable strings can be shared safely and remain stable map keys.",
+    "answer": "An immutable object keeps the same observable value after construction. Java strings are immutable, so several callers can safely share the same text and a string used as a map key stays stable. Operations such as replacement return a result without changing the original string.",
     "example": "Order address",
     "steps": [
       "Construct a record from a mutable list.",
@@ -465,12 +808,21 @@
       "Address",
       "Copy list",
       "Erode"
-    ]
+    ],
+    "explanation": "To design an immutable address, initialize its fields during construction, prevent uncontrolled changes and avoid exposing mutable internal data. A final field alone is insufficient if it refers to a list that outside code can edit. Defensive copying protects the object at that boundary.",
+    "reason": "The caller passes a list containing `Erode`. The record constructor uses `List.copyOf` to keep an unmodifiable list of strings. Clearing the original list changes only the caller’s copy. Reading the saved address still prints `[Erode]`.",
+    "followUp": "Is every Java record immutable all the way down?",
+    "followAnswer": "No. Record components are final references, but their targets can be mutable. If the list contained editable address objects, you would also need to protect those elements.",
+    "reading": {
+      "label": "String immutability",
+      "url": "https://www.geeksforgeeks.org/java/java-string-is-immutable-what-exactly-is-the-meaning/"
+    },
+    "prompt": "A customer changes the original list after placing an order. How do you preserve the address saved at checkout?"
   },
   {
     "title": "Shallow vs deep copy",
     "question": "What is the difference between shallow copy and deep copy?",
-    "answer": "A shallow copy shares nested references. A deep copy also duplicates the mutable parts that need independence.",
+    "answer": "A shallow copy creates a new outer object but shares references to nested objects. A deep copy duplicates the mutable parts that must change independently. The right choice depends on which changes should remain visible between the original and its copy.",
     "example": "Shopping carts",
     "steps": [
       "A cart holds a mutable quantity array.",
@@ -483,30 +835,48 @@
       "Original",
       "Shallow · 3",
       "Deep · 1"
-    ]
+    ],
+    "explanation": "Imagine saving a cart before experimenting with a different quantity. Copying only the list of items leaves both carts pointing to the same editable item. To preserve the saved quantity, copy the item as well. Immutable data such as product names can usually be shared.",
+    "reason": "The cart is a two-dimensional array. `cart.clone()` copies its outer array and shares the row. The deep version also clones the row. After the original quantity changes from 1 to 3, the shallow copy reads 3 and the deep copy still reads 1.",
+    "followUp": "Is assigning a second variable a shallow copy?",
+    "followAnswer": "No. An assignment like `b = a` copies the reference value, so both variables refer to the very same outer object. A shallow copy creates a distinct outer object before sharing its nested references.",
+    "reading": {
+      "label": "Copy constructors",
+      "url": "https://www.geeksforgeeks.org/java/copy-constructor-in-java/"
+    },
+    "prompt": "You clone a shopping cart and change one nested quantity. Which copies see the change, and what exactly was copied?"
   },
   {
     "title": "Exceptions",
     "question": "What is exception handling? What is the difference between checked and unchecked exceptions?",
-    "answer": "An exception interrupts normal execution. Checked exceptions must be caught or declared. RuntimeException and Error subclasses are unchecked.",
+    "answer": "Exception handling separates the normal path from what happens when an operation fails. Java requires checked exceptions such as `IOException` to be caught or declared. Unchecked exceptions include `RuntimeException` and its subclasses, plus errors. The compiler does not require a catch or declaration for those types.",
     "example": "Invalid order number",
     "steps": [
       "The parser expects a numeric ID.",
       "An invalid letter triggers NumberFormatException.",
-      "The nearest matching catch block offers a retry."
+      "The matching catch block prints Enter digits so the user knows how to correct the input."
     ],
     "code": "try {\n  Integer.parseInt(\"A7\");\n}\ncatch(NumberFormatException e) {\n  System.out.println(\"Enter digits\");\n}",
     "output": "Enter digits",
     "labels": [
       "Parse A7",
       "Exception",
-      "Retry"
-    ]
+      "Enter digits"
+    ],
+    "explanation": "When code throws an exception, Java looks for a matching handler in the current method and then its callers. A `catch` block can recover or translate the failure. For a file or connection, try-with-resources ensures that Java attempts to close it when control leaves the block.",
+    "reason": "The order ID `\"A7\"` contains a letter. `Integer.parseInt` throws `NumberFormatException`, so the matching handler prints `Enter digits`. The program can then ask for another input. The exception is unchecked, but handling it here makes the feedback useful.",
+    "followUp": "How do throw and throws differ?",
+    "followAnswer": "The `throw` statement raises a particular exception object. A `throws` clause in a method declaration tells callers which exceptions may escape. Declaring an exception does not handle it.",
+    "reading": {
+      "label": "Checked and unchecked exceptions",
+      "url": "https://www.geeksforgeeks.org/java/java-checked-vs-unchecked-exceptions/"
+    },
+    "prompt": "A user enters A7 where a number is required. Explain how Java finds the handler and compare that failure with a missing file."
   },
   {
     "title": "Nested classes",
     "question": "What are inner (nested) classes in Java?",
-    "answer": "A static nested class needs no enclosing instance. A non-static member class has an enclosing object. Local and anonymous classes can be defined inside methods.",
+    "answer": "A nested class is declared inside another class or scope. A non-static member class is an inner class whose instances are tied to an enclosing object. A static nested class can be created independently. Java also allows local classes inside methods and anonymous classes for one-off implementations.",
     "example": "A bank card",
     "steps": [
       "An account stores its owner’s name.",
@@ -519,12 +889,21 @@
       "Account",
       "Card",
       "Maya"
-    ]
+    ],
+    "explanation": "A card belongs to one particular account. If a card must read the account holder’s name, an inner class can use the enclosing account directly. A helper for validating card numbers may need no account object, so a static nested class is often a simpler fit.",
+    "reason": "The expression `a.new Card()` associates the new card with account `a`. Inside `Card.name()`, the field `owner` comes from that enclosing account. Since the account stores `Maya`, the card returns that same name.",
+    "followUp": "Why might a long-lived inner object affect memory usage?",
+    "followAnswer": "An inner object that refers to its enclosing instance can keep that instance reachable. A callback stored for a long time may therefore keep a large screen or document alive. Remove the callback when its job is done.",
+    "reading": {
+      "label": "Java interview questions",
+      "url": "https://www.geeksforgeeks.org/java/java-interview-questions/"
+    },
+    "prompt": "A card needs the name of its account holder. Explain why a member inner class can read it and how a static nested class would differ."
   },
   {
     "title": "Garbage collection",
     "question": "What is garbage collection in Java?",
-    "answer": "The JVM can reclaim memory from objects no longer reachable from live roots. Losing one reference is insufficient if another still reaches the object.",
+    "answer": "Garbage collection is the JVM’s automatic way of reclaiming memory from objects that a running program can no longer reach. An object becomes eligible for collection when no live path reaches it. Eligibility does not guarantee immediate cleanup or a particular collection time.",
     "example": "Photo viewer",
     "steps": [
       "Two variables refer to one image buffer.",
@@ -537,12 +916,21 @@
       "2 references",
       "1 reference",
       "Eligible"
-    ]
+    ],
+    "explanation": "The JVM can trace references from starting points called GC roots, such as live local references and fields of loaded classes. If the path from a root reaches an object through another object, it is still in use. Even a cycle can be collected when the entire cycle is unreachable.",
+    "reason": "The variables `photo` and `preview` initially point to one 1,024-byte array. Setting `photo` to null leaves `preview` usable, so its length prints as `1024`. Once no live reference remains, memory for the array may be reclaimed.",
+    "followUp": "Can Java still have a memory leak?",
+    "followAnswer": "Yes. A cache or listener list may keep references to objects the application no longer needs. They are still reachable. For resources such as files, use explicit closing or try-with-resources instead of waiting for garbage collection.",
+    "reading": {
+      "label": "JVM garbage collectors",
+      "url": "https://www.geeksforgeeks.org/java/types-of-jvm-garbage-collectors-in-java-with-implementation-details/"
+    },
+    "prompt": "Two variables refer to one photo. Clear the first, then the second. When could the JVM reclaim the array?"
   },
   {
     "title": "Packages",
     "question": "What are packages in Java? Why use them?",
-    "answer": "A package groups related types, keeps names distinct and defines a boundary for package access. Imports let source code use shorter names.",
+    "answer": "A Java package groups related types and gives them a namespace. Packages help a project organize code, prevent naming conflicts and control which classes can use internal helpers. An import simply allows a shorter name in a source file.",
     "example": "Two date types",
     "steps": [
       "Two libraries both define Date.",
@@ -555,12 +943,21 @@
       "Date",
       "util.Date",
       "sql.Date"
-    ]
+    ],
+    "explanation": "A billing project might keep public invoice services and their internal tax helpers together in one package. A helper with no access modifier is available inside that package. A similarly named class in a different package remains a separate type.",
+    "reason": "Both `java.util` and `java.sql` contain a class named `Date`. Using their fully qualified names removes the ambiguity. The example prints each full name on its own line, showing that matching simple names can identify different classes.",
+    "followUp": "Does importing a package include its subpackages?",
+    "followAnswer": "No. An import such as `java.util.*` covers accessible types in that package. It does not import types from `java.util.concurrent`. Subpackages also do not inherit package-private access.",
+    "reading": {
+      "label": "Java interview questions",
+      "url": "https://www.geeksforgeeks.org/java/java-interview-questions/"
+    },
+    "prompt": "Two libraries define Date. Show how to use both types in the same file and explain what an import changes."
   },
   {
     "title": "SOLID principles",
     "question": "What are the SOLID principles?",
-    "answer": "Single responsibility, open/closed, Liskov substitution, interface segregation and dependency inversion guide how classes change and collaborate.",
+    "answer": "SOLID is a set of five principles for designing classes that can change without breaking unrelated features. In a checkout system, I would separate pricing from receipt delivery, let the checkout accept interchangeable discount rules and keep the contract small. A new offer should require a new pricing rule with minimal changes elsewhere.",
     "example": "Pricing engine",
     "steps": [
       "Give pricing one responsibility and expose a small Discount contract.",
@@ -573,12 +970,43 @@
       "Discount",
       "New rule",
       "₹90"
-    ]
+    ],
+    "explanation": "Imagine adding a festival discount. If the checkout already contains every pricing condition, each offer changes that class. A `Discount` interface lets the checkout ask for a price without knowing which offer applies. Each rule must still honor the contract, for example by returning a valid total in the agreed currency.",
+    "reason": "The example passes a discount rule to `Checkout.total`. Checkout supplies ₹100 and the rule deducts ₹10, giving ₹90. You can replace the rule with a different calculation while leaving the checkout logic intact. The five principles below explain different parts of that design.",
+    "followUp": "Does following SOLID mean every class needs an interface?",
+    "followAnswer": "No. Add an abstraction when it protects a useful boundary or supports real variations. A stable calculation used in one place can remain a simple method. Extra layers also have a maintenance cost.",
+    "points": [
+      [
+        "S · Single responsibility",
+        "Keep price calculation and receipt delivery in separate components. A change in email formatting should leave the pricing rule alone."
+      ],
+      [
+        "O · Open/closed",
+        "Add a new festival discount by supplying a rule that implements Discount. The existing checkout algorithm stays the same."
+      ],
+      [
+        "L · Liskov substitution",
+        "Every discount must honor the same promises. If the contract guarantees a nonnegative price, a rule returning a negative price breaks it."
+      ],
+      [
+        "I · Interface segregation",
+        "A discount rule only needs to calculate a price. Avoid forcing every rule to implement receipt printing or payment collection."
+      ],
+      [
+        "D · Dependency inversion",
+        "Checkout works with the Discount contract. The caller chooses the specific pricing rule and supplies it to checkout."
+      ]
+    ],
+    "reading": {
+      "label": "SOLID principles with examples",
+      "url": "https://www.geeksforgeeks.org/system-design/solid-principle-in-programming-understand-with-real-life-examples/"
+    },
+    "prompt": "Add a festival discount without rewriting checkout. Explain each SOLID principle using that one feature."
   },
   {
     "title": "Singleton",
     "question": "What is the Singleton design pattern? How do you write it?",
-    "answer": "A singleton controls access to a single instance in a given class loader. An enum with one constant is a simple Java implementation.",
+    "answer": "A Singleton provides one shared instance of a class within a defined scope and a common way to obtain it. A Java enum with one constant is a concise way to implement it. I would consider it for truly shared configuration and avoid using it to hold unrelated mutable application state.",
     "example": "App settings",
     "steps": [
       "Class initialization creates the single enum constant.",
@@ -591,12 +1019,21 @@
       "Settings",
       "INSTANCE",
       "Same object"
-    ]
+    ],
+    "explanation": "If several screens read the same settings, they can all use `Settings.INSTANCE`. Java initializes the enum constants as part of class initialization, so callers do not have to race to construct the instance. Updating mutable data inside the instance is a separate concurrency concern.",
+    "reason": "Both `a` and `b` receive the same enum constant. The comparison `a == b` checks identity and returns `true`. The scope matters because different class loaders or separate application processes can each have their own copy.",
+    "followUp": "What makes Singletons difficult to test?",
+    "followAnswer": "When code looks up a global instance internally, tests have less control over its state and one test can affect another. You can still share a single object while passing it explicitly into the classes that need it.",
+    "reading": {
+      "label": "Design patterns in interviews",
+      "url": "https://www.geeksforgeeks.org/system-design/top-design-patterns-interview-questions/"
+    },
+    "prompt": "Two screens need the same settings instance. Explain a safe way to create it and one drawback of global access."
   },
   {
     "title": "Factory",
     "question": "What is the Factory design pattern?",
-    "answer": "A factory moves creation decisions into a method or object. Clients work with the returned type without choosing a concrete constructor.",
+    "answer": "A factory centralizes the decision about which object to create and how to initialize it. A caller supplies a requirement, such as the number of passengers, and receives a suitable result. This keeps construction rules in one place when several callers need the same decision.",
     "example": "Transport booking",
     "steps": [
       "A caller requests a ride for two people.",
@@ -609,12 +1046,21 @@
       "2 people",
       "Factory",
       "Auto"
-    ]
+    ],
+    "explanation": "Suppose both a booking screen and an airport kiosk must choose a vehicle. If the capacity threshold changes, a shared factory gives you one place to update the rule. Callers can work with the returned ride without duplicating the selection logic.",
+    "reason": "In this simple factory, `book(2)` checks whether the passenger count is at most two. It creates a `Ride` whose type is `Auto`. For three passengers it would choose `Car`. A production version should also reject invalid counts and check actual capacity.",
+    "followUp": "Is a simple factory the same as the Factory Method design pattern?",
+    "followAnswer": "The example puts a choice inside one creation method. In the classic Factory Method pattern, a creator defines a creation operation that subclasses can override to choose the product. Both help isolate construction decisions.",
+    "reading": {
+      "label": "Design patterns in interviews",
+      "url": "https://www.geeksforgeeks.org/system-design/top-design-patterns-interview-questions/"
+    },
+    "prompt": "A booking screen selects an auto or a car based on passenger count. Where would that choice live, and how is this different from Factory Method?"
   },
   {
     "title": "Observer",
     "question": "What is the Observer design pattern?",
-    "answer": "An observable object notifies registered observers when an event occurs. Subscribers can join or leave independently.",
+    "answer": "The Observer pattern lets one object notify multiple interested listeners when an event occurs. Listeners subscribe and can later unsubscribe. The publisher only needs to know how to notify a listener, so a new reaction can be added without rewriting the event-producing logic.",
     "example": "Parcel tracking",
     "steps": [
       "The customer and shop subscribe to delivery updates.",
@@ -627,12 +1073,21 @@
       "Delivery",
       "Customer",
       "Shop"
-    ]
+    ],
+    "explanation": "When a parcel is delivered, the customer needs a notification and the shop needs a status update. A tracking service can publish one delivery event. A customer listener and a shop listener each decide what to do with that event.",
+    "reason": "The example stores two callbacks and calls each one with `Delivered`. The first prints `Customer Delivered` and the second prints `Shop Delivered`. They run in list order here because the example uses a synchronous loop. Observer itself does not promise background execution.",
+    "followUp": "What if one observer throws an exception?",
+    "followAnswer": "In the example, an uncaught exception can stop the loop before later callbacks run. Decide whether to isolate failures, retry or queue notifications. Also remove subscriptions that are no longer needed.",
+    "reading": {
+      "label": "Design patterns in interviews",
+      "url": "https://www.geeksforgeeks.org/system-design/top-design-patterns-interview-questions/"
+    },
+    "prompt": "A parcel is delivered. Explain how to notify both the shop and customer, then handle a listener that fails."
   },
   {
     "title": "Composition over inheritance",
     "question": "What is 'composition over inheritance'?",
-    "answer": "Composition delegates a capability to another object. It works well when behavior varies independently of the main type.",
+    "answer": "Composition means giving an object another object to help it perform a task. I prefer it when behavior needs to vary independently, such as a car using an electric or petrol motor. Inheritance is useful when a subtype really can satisfy the parent’s contract wherever it is used.",
     "example": "Electric car",
     "steps": [
       "A car holds a Motor reference.",
@@ -645,12 +1100,21 @@
       "Car",
       "Motor",
       "Electric"
-    ]
+    ],
+    "explanation": "Making a separate subclass for every combination of body style and motor quickly creates many classes. A `Car` that contains a `Motor` can delegate driving behavior instead. A new motor can then work with existing cars as long as it meets the same contract.",
+    "reason": "The car receives a motor whose `drive()` method returns `Electric`. Calling `start()` delegates to that motor. Supplying a different motor when constructing the next car changes its behavior without editing the `Car` class.",
+    "followUp": "Can composition and inheritance work together?",
+    "followAnswer": "Yes. A car may implement a `Vehicle` interface to fit a fleet of vehicles and also contain a motor to handle movement. The interface describes the role, while the contained object performs part of the work.",
+    "reading": {
+      "label": "Association, aggregation and composition",
+      "url": "https://www.geeksforgeeks.org/java/association-composition-aggregation-java/"
+    },
+    "prompt": "A new motor must work with several car models. Compare creating more subclasses with passing a Motor into each car."
   },
   {
     "title": "Dependency injection",
     "question": "What is Dependency Injection (DI)?",
-    "answer": "A class receives its collaborators from outside. Constructor injection makes required dependencies explicit and easy to replace in tests.",
+    "answer": "Dependency injection means supplying an object with the collaborators it needs from outside. For example, a booking service needs a way to send confirmations. Its caller can provide an email sender in production and a recording sender in tests. The booking logic stays the same in both cases.",
     "example": "Booking confirmation",
     "steps": [
       "Booking needs a message sender.",
@@ -663,12 +1127,21 @@
       "Sender",
       "Booking",
       "Booked"
-    ]
+    ],
+    "explanation": "A dependency is simply something a class needs to do its job. Constructor injection makes required collaborators visible when the object is created. Setter injection can support an optional or replaceable collaborator, but the class must handle the period before one is supplied.",
+    "reason": "The `Booking` record receives a `Sender` through its constructor. The example supplies `System.out::println`. When `confirm()` calls `sender.send(\"Booked\")`, the message appears on the console. A test could supply a sender that saves the message for an assertion.",
+    "followUp": "Do I need Spring for dependency injection?",
+    "followAnswer": "No. Passing a collaborator in a constructor is already injection. A framework can automate object creation and wiring. Dependency inversion is a related design principle about depending on abstractions.",
+    "reading": {
+      "label": "SOLID principles with examples",
+      "url": "https://www.geeksforgeeks.org/system-design/solid-principle-in-programming-understand-with-real-life-examples/"
+    },
+    "prompt": "How would you test booking confirmations without actually sending an email? Explain how the service receives its sender."
   },
   {
     "title": "Tricky interview questions",
-    "question": "Tricky OOP questions with quick answers",
-    "answer": "Java always passes arguments by value. For objects the copied value is a reference. A method can mutate a shared object but cannot reassign the caller’s variable.",
+    "question": "Tricky OOP questions · Does Java pass objects by reference?",
+    "answer": "Java always passes arguments by value. For a primitive, the method receives a copy of the primitive value. For an object, it receives a copy of the reference. The method can use that copy to change the same mutable object, but assigning a different object to the parameter cannot redirect the caller’s variable.",
     "example": "Editing a shared note",
     "steps": [
       "A method receives a copy of a reference.",
@@ -681,12 +1154,79 @@
       "Hi",
       "append(!)",
       "Hi!"
-    ]
+    ],
+    "explanation": "Imagine two people holding keys to the same locker. Either person can put something inside. If one person swaps their key for a key to another locker, the other person still opens the original locker. This is why mutation and reassignment give different results.",
+    "reason": "The builder starts with `Hi`. Calling `s.append(\"!\")` changes the shared builder to `Hi!`. The assignment `s = new StringBuilder(\"New\")` changes only the method’s local parameter. The caller still points to the first builder and prints `Hi!`.",
+    "followUp": "What if the parameter were a String instead of a StringBuilder?",
+    "followAnswer": "A string cannot be modified in place. Reassigning the parameter to the concatenated result only changes the local copy. Return the new string and assign the result in the caller if that caller needs the change.",
+    "quick": [
+      [
+        "Can an abstract class have a constructor?",
+        "Yes. When a concrete child is created, the parent constructor can initialize shared fields such as a device serial number. The program still creates only one child object."
+      ],
+      [
+        "Can I instantiate an interface or an abstract class?",
+        "You cannot instantiate either directly. You can instantiate a concrete implementation, including an anonymous class that supplies the required methods."
+      ],
+      [
+        "Can an abstract class have no abstract methods?",
+        "Yes. A base class can supply all of its behavior and still forbid direct construction. Declaring it abstract signals that it is intended as a base type."
+      ],
+      [
+        "Can a class be both abstract and final?",
+        "No. An abstract class is designed to be completed or specialized by a subclass, whereas final prevents subclassing. Java rejects this combination."
+      ],
+      [
+        "Can one interface extend several interfaces?",
+        "Yes. A combined interface can extend both Readable and Writable. If they supply unrelated conflicting defaults, the combined type must resolve the conflict."
+      ],
+      [
+        "Can a constructor be private?",
+        "Yes. A private constructor lets a class control who can create its instances. A public static factory can validate inputs before calling the constructor internally."
+      ],
+      [
+        "Can the standard static main method be overloaded or overridden?",
+        "It can be overloaded with a different parameter list. It cannot be overridden because it is static. In Java 21, the conventional launcher uses public static void main(String[] args)."
+      ],
+      [
+        "Can a class be private?",
+        "A top-level class can be public or package-private. A member class inside another class can be private, which is useful for a helper that only the enclosing class uses."
+      ],
+      [
+        "What if the parent has no accessible no-argument constructor?",
+        "A child constructor must ultimately call an accessible parent constructor with the right arguments. Otherwise the implicit super() call fails to compile. An intermediate this(...) call can delegate that work."
+      ],
+      [
+        "Can a constructor call another constructor?",
+        "Yes. In Java 21, use this(...) first to choose another constructor in the same class, or super(...) first to initialize the parent part. A chain cannot loop back on itself."
+      ],
+      [
+        "Can I define the plus operator for my own Money class?",
+        "Java does not allow custom operator definitions. Use a method such as first.add(second). The language itself provides numeric addition and string concatenation."
+      ],
+      [
+        "Does passing an object automatically copy the object?",
+        "No. Java copies a reference value. Both references initially reach one object. Modifying it is visible to the caller, while assigning the parameter a different reference is local."
+      ],
+      [
+        "What is a marker interface?",
+        "It signals a property without requiring operations. Serializable is one example. Code can test the type to decide whether the object participates in a particular mechanism."
+      ],
+      [
+        "Can one Java source file contain several classes?",
+        "Yes. In ordinary javac compilation, only one top-level class in the file may be public and its name must match the file name. Other package-private top-level classes may share the file."
+      ]
+    ],
+    "reading": {
+      "label": "Java interview questions",
+      "url": "https://www.geeksforgeeks.org/java/java-interview-questions/"
+    },
+    "prompt": "A method appends an exclamation mark, then reassigns its parameter. Predict what the caller sees and explain both operations."
   },
   {
     "title": "Class, instance and reference",
     "question": "Difference between an object, a class, an instance and a reference?",
-    "answer": "A class defines a type. An object is an instance of that class. A reference variable holds a way to access an object or null.",
+    "answer": "A class defines a type. An object is a concrete entity created from that type. The word instance describes the object in relation to its class. A reference is a value that lets code reach an object. Several reference variables can lead to the same object, and a null reference leads to none.",
     "example": "Two keys to one room",
     "steps": [
       "A Room class defines the fields.",
@@ -696,27 +1236,67 @@
     "code": "class Room {\n  boolean open;\n}\nRoom a=new Room(), b=a;\na.open=true;\nSystem.out.println(b.open);",
     "output": "true",
     "labels": [
-      "Room",
-      "Two keys",
-      "Both open"
-    ]
+      "One room",
+      "Reference a",
+      "Reference b"
+    ],
+    "explanation": "Think of a room plan, one actual hotel room and two key cards. The plan corresponds to the class. The room is an object and an instance of that class. The cards act like references. Two cards can open the very same room without creating a second room.",
+    "reason": "Only one `new Room()` runs. Assigning `b = a` copies the reference. When `a.open` becomes true, reading `b.open` also gives `true` because both expressions reach the same field of one room.",
+    "followUp": "What happens if I assign a new room to b afterward?",
+    "followAnswer": "The variable `b` then refers to a different object. Its new room starts with its own default field values. The variable `a` still refers to the original open room.",
+    "reading": {
+      "label": "Java OOP concepts",
+      "url": "https://www.geeksforgeeks.org/java/four-main-object-oriented-programming-concepts-of-java/"
+    },
+    "prompt": "Use one hotel room and two keys to explain class, object, instance and reference. What changes when one key is replaced?"
   },
   {
     "title": "Parking lot design",
     "question": "How would you design a Parking Lot (or any system) using OOP?",
-    "answer": "Identify entities, give each a responsibility, connect them with relationships and walk through entry and exit. Keep pricing replaceable.",
+    "answer": "I would first clarify the vehicle types, parking rules and billing policy. Then I would model a lot containing floors and spots, a ticket recording each parking session and a pricing policy calculating the fee. The key rule is that one spot can belong to only one active session at a time.",
     "example": "Parking garage",
     "steps": [
-      "The gate asks the lot for an available spot.",
-      "The spot records the vehicle and rejects a second booking.",
-      "At exit the gate charges for elapsed time and frees the spot."
+      "TN01 finds an empty spot. The spot records the plate and returns true.",
+      "TN02 requests the same spot while TN01 is still parked. The method returns false.",
+      "Calling leave() clears the plate. Another vehicle can now use the spot."
     ],
-    "code": "class Spot {\n  String plate;\n  boolean park(String p) {\n    if(plate!=null)return false;\n    plate=p;\n    return true;\n  }\n  void leave() {\n    plate=null;\n  }\n}\nSpot spot=new Spot();\nSystem.out.println(spot.park(\"TN01\"));\nSystem.out.println(spot.park(\"TN02\"));\nspot.leave();",
+    "code": "class Spot {\n  String plate;\n  boolean park(String p) {\n    if (p == null || p.isBlank() || plate != null) return false;\n    plate=p;\n    return true;\n  }\n  void leave() {\n    plate=null;\n  }\n}\nSpot spot=new Spot();\nSystem.out.println(spot.park(\"TN01\"));\nSystem.out.println(spot.park(\"TN02\"));\nspot.leave();",
     "output": "true\nfalse",
     "labels": [
-      "Entry",
-      "Reserve spot",
-      "Exit"
-    ]
+      "TN01 · true",
+      "TN02 · false",
+      "Spot free"
+    ],
+    "explanation": "Consider two entry gates trying to claim the last spot. A separate availability check followed by an update is unsafe because both gates could see the spot as free. Reserve it in one atomic operation. Record a ticket only for a successful reservation and handle a failed ticket creation without leaving an unused spot occupied.",
+    "reason": "The small Java example isolates one rule for a single-threaded caller. `TN01` claims the spot and gets `true`. `TN02` gets `false` because the spot is occupied. Calling `leave()` frees it. In a complete service, the ticket tracks arrival time and the pricing policy calculates the charge at exit.",
+    "followUp": "How would you handle two gates in different application servers?",
+    "followAnswer": "Use a shared database transaction. Update the selected spot only if it is still free and check whether exactly one row changed. Create the active ticket in that transaction. A losing request can retry with another spot. A Java lock in one server cannot coordinate both servers.",
+    "points": [
+      [
+        "ParkingLot",
+        "Find a compatible spot and coordinate entry and exit. A floor groups nearby spots."
+      ],
+      [
+        "ParkingSpot",
+        "Keep the spot’s type and occupancy. Reject attempts to reserve an occupied spot."
+      ],
+      [
+        "Ticket",
+        "Record the vehicle, spot, entry time and status. Close a ticket only once."
+      ],
+      [
+        "PricingPolicy",
+        "Compute the charge using the entry time, exit time and vehicle type. Change rates without changing the spot."
+      ],
+      [
+        "Entry and exit",
+        "Reserve and issue a ticket together. At exit, settle the fee and release the space once. Handle a full lot and repeated requests explicitly."
+      ]
+    ],
+    "reading": {
+      "label": "Approaching object-oriented design questions",
+      "url": "https://www.geeksforgeeks.org/interview-experiences/steps-to-approach-object-oriented-design-questions-in-interview/"
+    },
+    "prompt": "Two gates see the last free spot at the same time. Start with the classes, then explain how you would prevent a double booking."
   }
 ]
