@@ -180,13 +180,17 @@ export const NC_HEAP_TRIE_BT: ProblemDefinition[] = [
       const tasks = arrOfStr(input.tasks, ["A", "A", "A", "B", "B", "B"]);
       const n = numVal(input.n, 2);
       const cnt = new Map<string, number>();
-      for (const c of tasks) cnt.set(c, (cnt.get(c) ?? 0) + 1);
+      const sb = new StepBuilder();
+      for (let i = 0; i < tasks.length; i++) {
+        const c = tasks[i];
+        cnt.set(c, (cnt.get(c) ?? 0) + 1);
+        sb.add({ operation: `Count '${c}' → ${cnt.get(c)}`, javaLines: [5], pythonLines: [3], variables: { i, task: c, count: cnt.get(c) }, pointers: { i }, dataStructures: { array: tasks, arrayLabel: "tasks", map: Object.fromEntries(cnt), mapTitle: "task freqs", heap: Array.from(cnt.values()).sort((a, b) => b - a), heapTitle: "max-heap freqs" }, highlights: [{ target: "array", key: i, color: "blue" }], explanation: `Incremented frequency of '${c}' to ${cnt.get(c)}.`, isIterationBoundary: true, dryRun: { maxF: Math.max(...cnt.values()), tie: 1, formula: `cnt[${c}]=${cnt.get(c)}` } });
+      }
       const maxF = Math.max(...cnt.values());
       const tie = Array.from(cnt.values()).filter((v) => v === maxF).length;
       const frame = (maxF - 1) * (n + 1) + tie;
       const ans = Math.max(tasks.length, frame);
-      const sb = new StepBuilder();
-      sb.add({ operation: `Count tasks (maxF=${maxF}, tie=${tie})`, javaLines: [5, 8], pythonLines: [3, 4, 5], variables: { maxF, tie, n }, dataStructures: { map: Object.fromEntries(cnt), mapTitle: "task freqs", heap: Array.from(cnt.values()).sort((a, b) => b - a), heapTitle: "max-heap freqs" }, explanation: `Peak frequency is ${maxF} shared by ${tie} task(s).`, dryRun: { maxF, tie, formula: `(${maxF}-1)*(${n}+1)+${tie}=${frame}` } });
+      sb.add({ operation: `Frame size = ${frame}`, javaLines: [8], pythonLines: [4, 5], variables: { maxF, tie, n, frame }, dataStructures: { map: Object.fromEntries(cnt), mapTitle: "task freqs", heap: Array.from(cnt.values()).sort((a, b) => b - a), heapTitle: "max-heap freqs" }, explanation: `(${maxF} − 1) × (${n} + 1) + ${tie} = ${frame} slots.`, dryRun: { maxF, tie, formula: `(${maxF}-1)*(${n}+1)+${tie}=${frame}` } });
       sb.add({ operation: `Return ${ans}`, javaLines: [10], pythonLines: [6], variables: { result: ans, frame, totalTasks: tasks.length }, dataStructures: { map: Object.fromEntries(cnt) }, explanation: `max(${tasks.length}, ${frame}) = ${ans} intervals.`, output: ans, isOutputStep: true });
       return sb.build();
     },

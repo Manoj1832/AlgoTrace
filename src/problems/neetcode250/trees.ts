@@ -483,20 +483,29 @@ export const NC_TREES: ProblemDefinition[] = [
       const t = [...treeArr(input.tree, [5, 3, 6, 2, 4, null, 7])];
       const key = numVal(input.key, 3);
       const sb = new StepBuilder();
-      const idx = t.indexOf(key);
-      if (idx !== -1) {
-        sb.add({ operation: `Found key ${key}`, javaLines: [6], pythonLines: [6], variables: { key, idx }, dataStructures: { tree: [...t] }, highlights: [{ target: "node", key: idx, color: "red", label: "del" }], explanation: `Located node ${key}; replace with successor.`, dryRun: { action: "found", key } });
-        const rIdx = 2 * idx + 2;
+      let cur = 0;
+      while (cur < t.length && t[cur] !== null && t[cur] !== key) {
+        const goLeft = key < t[cur]!;
+        sb.add({ operation: `Compare ${key} vs ${t[cur]}`, javaLines: goLeft ? [4] : [5], pythonLines: goLeft ? [4] : [5], variables: { curVal: t[cur], key }, dataStructures: { tree: [...t] }, highlights: [{ target: "node", key: cur, color: "blue" }], explanation: `${key} ${goLeft ? "<" : ">"} ${t[cur]} → go ${goLeft ? "left" : "right"}.`, isIterationBoundary: true, dryRun: { action: goLeft ? "left" : "right", key: t[cur]! } });
+        cur = goLeft ? 2 * cur + 1 : 2 * cur + 2;
+      }
+      if (cur < t.length && t[cur] === key) {
+        sb.add({ operation: `Found key ${key}`, javaLines: [6], pythonLines: [6], variables: { key, idx: cur }, dataStructures: { tree: [...t] }, highlights: [{ target: "node", key: cur, color: "red", label: "del" }], explanation: `Located node ${key}; inspect children.`, dryRun: { action: "found", key } });
+        const rIdx = 2 * cur + 2;
         if (rIdx < t.length && t[rIdx] !== null) {
           let s = rIdx;
-          while (2 * s + 1 < t.length && t[2 * s + 1] !== null) s = 2 * s + 1;
-          t[idx] = t[s];
+          while (2 * s + 1 < t.length && t[2 * s + 1] !== null) {
+            sb.add({ operation: `Walk to successor (${t[s]})`, javaLines: [9, 10], pythonLines: [9, 10], variables: { succCandidate: t[s] }, dataStructures: { tree: [...t] }, highlights: [{ target: "node", key: cur, color: "red" }, { target: "node", key: s, color: "yellow" }], explanation: `Go left from ${t[s]} to find min in right subtree.`, dryRun: { action: "succ", key: t[s]! } });
+            s = 2 * s + 1;
+          }
+          sb.add({ operation: `Replace ${t[cur]} with ${t[s]}`, javaLines: [11, 12], pythonLines: [11, 12], variables: { replaced: t[cur], successor: t[s] }, dataStructures: { tree: [...t] }, highlights: [{ target: "node", key: cur, color: "orange" }, { target: "node", key: s, color: "green", label: "succ" }], explanation: `Inorder successor is ${t[s]}; copy to node and delete leaf ${t[s]}.`, dryRun: { action: "swap", key: t[s]! } });
+          t[cur] = t[s];
           t[s] = null;
         } else {
-          t[idx] = null;
+          t[cur] = null;
         }
       }
-      sb.add({ operation: `Return updated BST`, javaLines: [14], pythonLines: [13], variables: { result: t }, dataStructures: { tree: [...t] }, explanation: `Deleted ${key} cleanly.`, output: t, isOutputStep: true, dryRun: { action: "done", key } });
+      sb.add({ operation: "Return updated BST", javaLines: [14], pythonLines: [13], variables: { result: t }, dataStructures: { tree: [...t] }, explanation: `Deleted ${key} cleanly.`, output: t, isOutputStep: true, dryRun: { action: "done", key } });
       return sb.build();
     },
   }),

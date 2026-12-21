@@ -454,23 +454,36 @@ export const NC_GRAPHS: ProblemDefinition[] = [
           area++;
           cells.push({ target: "cell", key: `${r},${c}`, color: "green" });
           stack.push([r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]);
+          sb.add({
+            operation: `Visit (${r},${c}) · area=${area}`,
+            javaLines: [13, 14],
+            pythonLines: [6, 7],
+            variables: { r, c, area, best: Math.max(best, area) },
+            dataStructures: { grid: grid.map((row) => [...row]), gridTitle: `island area=${area}`, stack: stack.slice(0, 6).map(([rr, cc]) => `(${rr},${cc})`), stackTitle: "DFS stack" },
+            highlights: [...cells.slice(0, -1), { target: "cell", key: `${r},${c}`, color: "blue", label: String(area) }],
+            explanation: `Sank land cell (${r},${c}) — current island area is ${area}.`,
+            isIterationBoundary: true,
+            dryRun: { start: `(${sr},${sc})`, area, best: Math.max(best, area) },
+          });
         }
         return { area, cells };
       };
+      if (grid.every((row) => row.every((v) => v === 0))) {
+        sb.add({ operation: "Scan grid (all water)", javaLines: [4, 5], pythonLines: [8], variables: { best: 0 }, dataStructures: { grid: grid.map((r) => [...r]), gridTitle: "all water" }, explanation: "No land cells (1) found in grid.", dryRun: { start: "none", area: 0, best: 0 } });
+      }
       for (let r = 0; r < R; r++) {
         for (let c = 0; c < C; c++) {
           if (grid[r][c] === 1) {
             const { area, cells } = flood(r, c);
             best = Math.max(best, area);
             sb.add({
-              operation: `Island at (${r},${c}): area=${area}`,
-              javaLines: [6, 13, 14],
-              pythonLines: [6, 7, 8],
+              operation: `Finished island (${r},${c}): area=${area}`,
+              javaLines: [6],
+              pythonLines: [8],
               variables: { r, c, area, best },
               dataStructures: { grid: grid.map((row) => [...row]), gridTitle: `sunk island · best=${best}` },
               highlights: cells,
-              explanation: `Flood filled ${area} connected cells starting from (${r},${c}). Best = ${best}.`,
-              isIterationBoundary: true,
+              explanation: `Island starting at (${r},${c}) has total area ${area}. Best = ${best}.`,
               dryRun: { start: `(${r},${c})`, area, best },
             });
           }
@@ -819,19 +832,47 @@ export const NC_GRAPHS: ProblemDefinition[] = [
       const h = parseJson<number[][]>(input.heights, [[1, 2, 2, 3, 5], [3, 2, 3, 4, 4], [2, 4, 5, 3, 1], [6, 7, 1, 4, 5], [5, 1, 1, 2, 4]]);
       const m = h.length;
       const n = h[0].length;
-      const climb = (starts: [number, number][]) => {
+      const sb = new StepBuilder();
+      const climbWave = (label: string, color: "blue" | "purple", starts: [number, number][]) => {
         const vis = new Set(starts.map(([r, c]) => `${r},${c}`));
-        const stack = [...starts];
-        while (stack.length > 0) {
-          const [r, c] = stack.pop()!;
-          for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            const nr = r + dr;
-            const nc = c + dc;
-            const key = `${nr},${nc}`;
-            if (nr >= 0 && nc >= 0 && nr < m && nc < n && !vis.has(key) && h[nr][nc] >= h[r][c]) {
-              vis.add(key);
-              stack.push([nr, nc]);
+        let wave = [...starts];
+        let step = 0;
+        sb.add({
+          operation: `${label}: border seed (${vis.size})`,
+          javaLines: [5, 6],
+          pythonLines: [5, 6],
+          variables: { ocean: label, wave: step, count: vis.size },
+          dataStructures: { grid: h.map((r) => [...r]), gridTitle: `${label} wave ${step}` },
+          highlights: [...vis].map((k) => ({ target: "cell", key: k, color })),
+          explanation: `Seed ${label} border with ${vis.size} cell(s).`,
+          dryRun: { ocean: label, count: vis.size },
+        });
+        while (wave.length > 0) {
+          const next: [number, number][] = [];
+          for (const [r, c] of wave) {
+            for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const nr = r + dr, nc = c + dc;
+              const key = `${nr},${nc}`;
+              if (nr >= 0 && nc >= 0 && nr < m && nc < n && !vis.has(key) && h[nr][nc] >= h[r][c]) {
+                vis.add(key);
+                next.push([nr, nc]);
+              }
             }
+          }
+          wave = next;
+          step++;
+          if (wave.length > 0) {
+            sb.add({
+              operation: `${label}: wave ${step} (+${wave.length})`,
+              javaLines: [18, 19],
+              pythonLines: [11, 12],
+              variables: { ocean: label, wave: step, added: wave.length, count: vis.size },
+              dataStructures: { grid: h.map((r) => [...r]), gridTitle: `${label} reachable=${vis.size}` },
+              highlights: [...vis].map((k) => ({ target: "cell", key: k, color })),
+              explanation: `Climbed uphill to ${wave.length} new cell(s) in wave ${step}.`,
+              isIterationBoundary: true,
+              dryRun: { ocean: label, count: vis.size },
+            });
           }
         }
         return vis;
@@ -846,31 +887,10 @@ export const NC_GRAPHS: ProblemDefinition[] = [
         pacStarts.push([0, c]);
         atlStarts.push([m - 1, c]);
       }
-      const pac = climb(pacStarts);
-      const atl = climb(atlStarts);
+      const pac = climbWave("Pacific", "blue", pacStarts);
+      const atl = climbWave("Atlantic", "purple", atlStarts);
       const res: number[][] = [];
       for (let r = 0; r < m; r++) for (let c = 0; c < n; c++) if (pac.has(`${r},${c}`) && atl.has(`${r},${c}`)) res.push([r, c]);
-      const sb = new StepBuilder();
-      sb.add({
-        operation: "Climb from Pacific",
-        javaLines: [5, 6],
-        pythonLines: [14],
-        variables: { pacificCount: pac.size },
-        dataStructures: { grid: h.map((r) => [...r]), gridTitle: "Pacific reachable" },
-        highlights: [...pac].map((k) => ({ target: "cell", key: k, color: "blue" })),
-        explanation: `${pac.size} cells can reach the Pacific (top/left border).`,
-        dryRun: { ocean: "Pacific", count: pac.size },
-      });
-      sb.add({
-        operation: "Climb from Atlantic",
-        javaLines: [5, 6],
-        pythonLines: [15],
-        variables: { atlanticCount: atl.size },
-        dataStructures: { grid: h.map((r) => [...r]), gridTitle: "Atlantic reachable" },
-        highlights: [...atl].map((k) => ({ target: "cell", key: k, color: "purple" })),
-        explanation: `${atl.size} cells can reach the Atlantic (bottom/right border).`,
-        dryRun: { ocean: "Atlantic", count: atl.size },
-      });
       sb.add({
         operation: `Intersect (${res.length} cells)`,
         javaLines: [10, 11],
@@ -1183,36 +1203,79 @@ export const NC_GRAPHS: ProblemDefinition[] = [
       const pre = parseJson<[number, number][]>(input.pre, [[1, 2], [1, 0], [2, 0]]);
       const queries = parseJson<[number, number][]>(input.queries, [[1, 0], [1, 2]]);
       const reach = Array.from({ length: n }, () => new Array<boolean>(n).fill(false));
-      for (const [u, v] of pre) reach[u][v] = true;
+      const nodes = makeNodes(n);
+      const edges = pre.map(([from, to]) => ({ from, to, directed: true }));
+      const toGrid = () => reach.map((row) => row.map((v) => (v ? 1 : 0)));
+      const sb = new StepBuilder();
+      for (const [u, v] of pre) {
+        reach[u][v] = true;
+        sb.add({
+          operation: `Direct edge ${u} → ${v}`,
+          javaLines: [4],
+          pythonLines: [4],
+          variables: { u, v },
+          dataStructures: { graph: { nodes, edges }, grid: toGrid(), gridTitle: "reach[u][v]" },
+          highlights: [{ target: "cell", key: `${u},${v}`, color: "blue", label: "1" }, { target: "node", key: u, color: "yellow" }, { target: "node", key: v, color: "green" }],
+          explanation: `Mark direct prerequisite: ${u} before ${v}.`,
+          dryRun: { query: `edge ${u}→${v}`, reachable: "true" },
+        });
+      }
+      if (pre.length === 0) {
+        sb.add({
+          operation: "No direct edges",
+          javaLines: [3, 4],
+          pythonLines: [3, 4],
+          variables: { edges: 0 },
+          dataStructures: { graph: { nodes, edges }, grid: toGrid(), gridTitle: "reach[u][v]" },
+          explanation: "Start with an all-false reachability matrix.",
+          dryRun: { query: "init", reachable: "false" },
+        });
+      }
       for (let k = 0; k < n; k++) {
         for (let i = 0; i < n; i++) {
           for (let j = 0; j < n; j++) {
-            if (reach[i][k] && reach[k][j]) reach[i][j] = true;
+            if (reach[i][k] && reach[k][j] && !reach[i][j]) {
+              reach[i][j] = true;
+              sb.add({
+                operation: `Via ${k}: ${i} → ${j}`,
+                javaLines: [5, 6, 7, 8],
+                pythonLines: [5, 6, 7, 8],
+                variables: { k, i, j },
+                dataStructures: { graph: { nodes, edges }, grid: toGrid(), gridTitle: `via intermediate ${k}` },
+                highlights: [{ target: "cell", key: `${i},${j}`, color: "orange", label: "new" }, { target: "cell", key: `${i},${k}`, color: "yellow" }, { target: "cell", key: `${k},${j}`, color: "yellow" }],
+                explanation: `Since ${i} → ${k} and ${k} → ${j}, mark ${i} → ${j}.`,
+                isIterationBoundary: true,
+                dryRun: { query: `${i}→${k}→${j}`, reachable: "true" },
+              });
+            }
           }
         }
       }
-      const grid = reach.map((row) => row.map((v) => (v ? 1 : 0)));
-      const ans = queries.map(([u, v]) => reach[u][v]);
-      const sb = new StepBuilder();
+      const ans: boolean[] = [];
+      for (const [u, v] of queries) {
+        const hit = reach[u][v];
+        ans.push(hit);
+        sb.add({
+          operation: `Query (${u}, ${v}) → ${hit}`,
+          javaLines: [10],
+          pythonLines: [9],
+          variables: { u, v, hit },
+          dataStructures: { graph: { nodes, edges }, grid: toGrid(), gridTitle: "reach[u][v]", ans: [...ans] },
+          highlights: [{ target: "cell", key: `${u},${v}`, color: hit ? "green" : "red", label: hit ? "T" : "F" }],
+          explanation: `reach[${u}][${v}] is ${hit}.`,
+          isIterationBoundary: true,
+          dryRun: { query: `(${u},${v})`, reachable: String(hit) },
+        });
+      }
       sb.add({
-        operation: "Transitive closure computed",
-        javaLines: [5, 6, 7, 8],
-        pythonLines: [5, 6, 7, 8],
-        variables: { n, edges: pre.length },
-        dataStructures: { graph: { nodes: makeNodes(n), edges: pre.map(([from, to]) => ({ from, to, directed: true })) }, grid, gridTitle: "reach[u][v]" },
-        explanation: "Filled all direct and indirect prerequisite links.",
-        dryRun: { query: "closure", reachable: "ready" },
-      });
-      sb.add({
-        operation: "Answer queries",
-        javaLines: [10, 11],
+        operation: "Return answers",
+        javaLines: [11],
         pythonLines: [9],
         variables: { result: ans },
-        dataStructures: { graph: { nodes: makeNodes(n), edges: pre.map(([from, to]) => ({ from, to, directed: true })) }, grid, gridTitle: "reach[u][v]", ans },
-        explanation: `Answered ${queries.length} prerequisite queries.`,
+        dataStructures: { graph: { nodes, edges }, grid: toGrid(), gridTitle: "reach[u][v]", ans },
+        explanation: `Answered all ${queries.length} prerequisite queries.`,
         output: ans,
         isOutputStep: true,
-        dryRun: { query: JSON.stringify(queries), reachable: JSON.stringify(ans) },
       });
       return sb.build();
     },
@@ -2585,33 +2648,69 @@ export const NC_GRAPHS: ProblemDefinition[] = [
       const k = numVal(input.k, 3);
       const rc = parseJson<[number, number][]>(input.rowCond, [[1, 2], [3, 2]]);
       const cc = parseJson<[number, number][]>(input.colCond, [[2, 1], [3, 2]]);
-      const topo = (cond: [number, number][]) => {
+      const sb = new StepBuilder();
+      const nodes = Array.from({ length: k }, (_, i) => ({ id: i + 1, label: String(i + 1) }));
+      const runTopo = (label: string, cond: [number, number][]) => {
         const adj = Array.from({ length: k + 1 }, () => [] as number[]);
         const deg = new Array(k + 1).fill(0);
         for (const [u, v] of cond) { adj[u].push(v); deg[v]++; }
         const q: number[] = [];
         for (let i = 1; i <= k; i++) if (deg[i] === 0) q.push(i);
         const out: number[] = [];
+        const edges = cond.map(([from, to]) => ({ from, to, directed: true }));
+        sb.add({
+          operation: `${label}: seed zero-indegree`,
+          javaLines: [17, 18],
+          pythonLines: [7],
+          variables: { phase: label, indegree: deg.slice(1) },
+          dataStructures: { graph: { nodes, edges }, graphTitle: `${label} constraints`, queue: [...q], queueTitle: "queue" },
+          explanation: `${label} initial nodes with indegree 0: [${q.join(", ")}].`,
+          dryRun: { phase: label, order: `seed [${q.join(",")}]` },
+        });
         while (q.length > 0) {
           const u = q.shift()!;
           out.push(u);
           for (const v of adj[u]) if (--deg[v] === 0) q.push(v);
+          sb.add({
+            operation: `${label}: pop ${u}`,
+            javaLines: [20, 21],
+            pythonLines: [10, 11, 12, 13],
+            variables: { phase: label, popped: u, order: [...out] },
+            dataStructures: { graph: { nodes, edges }, graphTitle: `${label} topo`, queue: [...q], array: [...out], arrayLabel: `${label}Order` },
+            highlights: [{ target: "node", key: u, color: "green", label: `#${out.length}` }],
+            explanation: `Popped ${u}; order is now [${out.join(", ")}].`,
+            isIterationBoundary: true,
+            dryRun: { phase: label, order: `[${out.join(",")}]` },
+          });
         }
         return out.length === k ? out : [];
       };
-      const ro = topo(rc);
-      const co = topo(cc);
-      const sb = new StepBuilder();
+      const ro = runTopo("row", rc);
+      const co = runTopo("col", cc);
       if (!ro.length || !co.length) {
-        sb.add({ operation: "Cycle detected", javaLines: [4], pythonLines: [16], variables: { ro, co }, dataStructures: { array: ro, arrayLabel: "rowOrder" }, explanation: "At least one constraint graph contains a cycle → return [].", output: [], isOutputStep: true });
+        sb.add({ operation: "Cycle detected", javaLines: [4], pythonLines: [16], variables: { ro, co }, dataStructures: { array: ro, arrayLabel: "rowOrder", queue: co, queueTitle: "colOrder" }, explanation: "At least one constraint graph contains a cycle → return [].", output: [], isOutputStep: true, dryRun: { phase: "error", order: "cycle" } });
         return sb.build();
       }
       const mat = Array.from({ length: k }, () => new Array(k).fill(0));
       const colPos = new Map<number, number>();
       co.forEach((v, c) => colPos.set(v, c));
-      ro.forEach((v, r) => { mat[r][colPos.get(v)!] = v; });
-      sb.add({ operation: "Row & Col Topo Orders", javaLines: [3], pythonLines: [15], variables: { rowOrder: ro, colOrder: co }, dataStructures: { array: ro, arrayLabel: "rowOrder", queue: co, queueTitle: "colOrder" }, explanation: `Row order: [${ro.join(",")}], Col order: [${co.join(",")}].`, dryRun: { phase: "topo", order: `${ro} | ${co}` } });
-      sb.add({ operation: "Fill Matrix", javaLines: [8, 9], pythonLines: [19, 20], variables: { result: mat }, dataStructures: { grid: mat, gridTitle: "placed matrix" }, highlights: ro.map((v, r) => ({ target: "cell", key: `${r},${colPos.get(v)!}`, color: "green" })), explanation: "Placed each 1..k at its unique (row, col) intersection.", output: mat, isOutputStep: true, dryRun: { phase: "place", order: "done" } });
+      for (let r = 0; r < k; r++) {
+        const v = ro[r];
+        const c = colPos.get(v)!;
+        mat[r][c] = v;
+        sb.add({
+          operation: `Place ${v} at (${r}, ${c})`,
+          javaLines: [8],
+          pythonLines: [19],
+          variables: { value: v, row: r, col: c },
+          dataStructures: { grid: mat.map((row) => [...row]), gridTitle: `placed ${r + 1}/${k}`, array: ro, arrayLabel: "rowOrder" },
+          highlights: [{ target: "cell", key: `${r},${c}`, color: "green", label: String(v) }],
+          explanation: `Value ${v} sits at row ${r} and column ${c}.`,
+          isIterationBoundary: true,
+          dryRun: { phase: "place", order: `${v}@(${r},${c})` },
+        });
+      }
+      sb.add({ operation: "Return matrix", javaLines: [9], pythonLines: [20], variables: { result: mat }, dataStructures: { grid: mat.map((row) => [...row]), gridTitle: "final matrix" }, highlights: ro.map((v, r) => ({ target: "cell", key: `${r},${colPos.get(v)!}`, color: "green" })), explanation: "All row and column constraints satisfied.", output: mat, isOutputStep: true, dryRun: { phase: "done", order: "complete" } });
       return sb.build();
     },
   }),

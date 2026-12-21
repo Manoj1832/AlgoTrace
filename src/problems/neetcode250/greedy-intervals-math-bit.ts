@@ -1044,13 +1044,21 @@ export const NC_GREEDY_INTERVALS_MATH_BIT: ProblemDefinition[] = [
       const s1 = strVal(input.str1, "ABCABC"), s2 = strVal(input.str2, "ABC");
       const same = s1 + s2 === s2 + s1;
       const sb = new StepBuilder();
+      sb.add({ operation: `Compare s1+s2 vs s2+s1`, javaLines: [3], pythonLines: [3], variables: { s1s2: s1 + s2, s2s1: s2 + s1, same }, dataStructures: { array: [s1 + s2, s2 + s1], arrayLabel: "concatenation" }, highlights: [{ target: "array", key: 0, color: same ? "green" : "red" }, { target: "array", key: 1, color: same ? "green" : "red" }], explanation: same ? `"${s1 + s2}" == "${s2 + s1}" — shared period exists.` : `"${s1 + s2}" != "${s2 + s1}" — no common divisor.`, dryRun: { check: "concat", result: String(same) } });
       if (!same) {
-        sb.add({ operation: "s1+s2 != s2+s1", javaLines: [3], pythonLines: [3], variables: { same }, dataStructures: { array: [s1, s2] }, explanation: "Strings do not share a repeating base period → ''.", output: "", isOutputStep: true });
+        sb.add({ operation: 'Return ""', javaLines: [3], pythonLines: [3], variables: { result: "" }, dataStructures: { array: [s1, s2] }, explanation: "Strings do not share a repeating base period → ''.", output: "", isOutputStep: true, dryRun: { check: "return", result: '""' } });
         return sb.build();
       }
-      const g = gcd(s1.length, s2.length);
+      let a = s1.length, b = s2.length;
+      while (b !== 0) {
+        const rem = a % b;
+        sb.add({ operation: `gcd(${a}, ${b}) → gcd(${b}, ${rem})`, javaLines: [4, 7, 8], pythonLines: [4], variables: { a, b, rem }, dataStructures: { array: s1.split(""), arrayLabel: "str1" }, explanation: `Euclidean step: ${a} % ${b} = ${rem}.`, isIterationBoundary: true, dryRun: { check: `gcd(${a},${b})`, result: String(rem) } });
+        a = b;
+        b = rem;
+      }
+      const g = a;
       const ans = s1.slice(0, g);
-      sb.add({ operation: `gcd(${s1.length}, ${s2.length}) = ${g}`, javaLines: [4, 5], pythonLines: [4], variables: { g, ans }, dataStructures: { array: s1.split(""), windowRange: [0, g - 1], ans }, explanation: `Shared repeating unit of length ${g} is "${ans}".`, output: ans, isOutputStep: true, dryRun: { check: "concat ok", result: ans } });
+      sb.add({ operation: `Slice s1[0..${g}) = "${ans}"`, javaLines: [5], pythonLines: [4], variables: { g, result: ans }, dataStructures: { array: s1.split(""), windowRange: [0, g - 1], ans }, explanation: `Shared repeating unit of length ${g} is "${ans}".`, output: ans, isOutputStep: true, dryRun: { check: "slice", result: ans } });
       return sb.build();
     },
   }),

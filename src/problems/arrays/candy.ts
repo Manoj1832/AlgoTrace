@@ -74,35 +74,60 @@ export const candyProblem: ProblemDefinition = {
         const c = Array(n).fill(1);
         const sb = new StepBuilder();
 
-        for (let i = 1; i < n; i++) {
-          if (ratings[i] > ratings[i - 1]) c[i] = c[i - 1] + 1;
-        }
         sb.add({
-          operation: "Pass 1 (left → right)",
-          javaLines: [7],
-          pythonLines: [6],
-          variables: { total: c.reduce((a, b) => a + b, 0) },
-          dataStructures: { array: [...c], arrayLabel: "candies after L→R" },
-          explanation: `Satisfied left neighbors: [${c.join(", ")}].`,
-          isIterationBoundary: true,
-          dryRun: { pass: "L→R", i: "1..n-1", candies: JSON.stringify(c) },
+          operation: "Init candies = [1, 1, ...]",
+          javaLines: [4, 5],
+          pythonLines: [4],
+          variables: { ratings, candies: [...c] },
+          dataStructures: { array: [...c], arrayLabel: "candies (init)" },
+          explanation: "Every child starts with at least 1 candy.",
+          dryRun: { pass: "init", i: "-", candies: JSON.stringify(c) },
         });
+        for (let i = 1; i < n; i++) {
+          const bump = ratings[i] > ratings[i - 1];
+          if (bump) c[i] = c[i - 1] + 1;
+          sb.add({
+            operation: `L→R i=${i}: ${ratings[i]} ${bump ? ">" : "≤"} ${ratings[i - 1]}`,
+            javaLines: [7],
+            pythonLines: [6],
+            variables: { i, rating: ratings[i], prevRating: ratings[i - 1], candy: c[i] },
+            pointers: { i },
+            dataStructures: { array: [...c], arrayLabel: "candies (L→R)" },
+            highlights: [{ target: "array", key: i, color: bump ? "orange" : "blue" }],
+            explanation: bump ? `Higher rating than left → set candies[${i}] = ${c[i]}.` : `Not higher than left → keep ${c[i]}.`,
+            isIterationBoundary: true,
+            dryRun: { pass: "L→R", i: String(i), candies: JSON.stringify(c) },
+          });
+        }
 
         for (let i = n - 2; i >= 0; i--) {
+          const bump = ratings[i] > ratings[i + 1] && c[i + 1] + 1 > c[i];
           if (ratings[i] > ratings[i + 1]) c[i] = Math.max(c[i], c[i + 1] + 1);
+          sb.add({
+            operation: `R→L i=${i}: ${ratings[i]} vs ${ratings[i + 1]}`,
+            javaLines: [9],
+            pythonLines: [8],
+            variables: { i, rating: ratings[i], nextRating: ratings[i + 1], candy: c[i] },
+            pointers: { i },
+            dataStructures: { array: [...c], arrayLabel: "candies (R→L)" },
+            highlights: [{ target: "array", key: i, color: bump ? "green" : "blue" }],
+            explanation: bump ? `Higher than right → bump candies[${i}] to ${c[i]}.` : `Already satisfies right neighbor (${c[i]}).`,
+            isIterationBoundary: true,
+            dryRun: { pass: "R→L", i: String(i), candies: JSON.stringify(c) },
+          });
         }
         const sum = c.reduce((a, b) => a + b, 0);
         sb.add({
-          operation: "Pass 2 (right → left)",
-          javaLines: [9],
-          pythonLines: [8],
+          operation: `Return sum = ${sum}`,
+          javaLines: [11],
+          pythonLines: [9],
           variables: { result: sum },
           dataStructures: { array: [...c], arrayLabel: "final candies" },
           highlights: c.map((_, i) => ({ target: "array" as const, key: i, color: "green" as const })),
           explanation: `Final allocation [${c.join(", ")}], total = ${sum}.`,
           output: sum,
           isOutputStep: true,
-          dryRun: { pass: "R→L", i: "n-2..0", candies: JSON.stringify(c) },
+          dryRun: { pass: "done", i: "-", candies: JSON.stringify(c) },
         });
         return sb.build();
       },

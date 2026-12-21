@@ -89,14 +89,38 @@ export const rotateListProblem: ProblemDefinition = {
         }
 
         sb.add({
-          operation: `Ring & cut at index ${cut}`,
-          javaLines: [7, 9, 10],
-          pythonLines: [6, 8, 9],
+          operation: `Measure len=${len}, k%len=${k}`,
+          javaLines: [4, 5, 7],
+          pythonLines: [4, 5, 6],
+          variables: { len, rawK, k },
+          pointers: { tail: len - 1 },
+          dataStructures: { nodes: [...vals], listTitle: "Locate Tail" },
+          highlights: [{ target: "node", key: len - 1, color: "blue", label: "tail" }],
+          explanation: `Length is ${len}; effective right shift is ${rawK} % ${len} = ${k}.`,
+          dryRun: { len, "k%len": k, cut: "-" },
+        });
+
+        sb.add({
+          operation: "Link tail.next = head (ring)",
+          javaLines: [9],
+          pythonLines: [8],
           variables: { len, k, cut },
-          pointers: { newHead: cut },
+          pointers: { head: 0, tail: len - 1 },
           dataStructures: { nodes: [...vals], cyclePos: 0, listTitle: "Temporary Ring" },
-          highlights: [{ target: "node", key: cut, color: "purple", label: "cut" }],
-          explanation: `k % len = ${k}. Break ring before index ${cut} (${vals[cut]}).`,
+          highlights: [{ target: "node", key: len - 1, color: "orange", label: "→head" }],
+          explanation: `Connected tail (${vals[len - 1]}) back to head (${vals[0]}) to form a cycle.`,
+          dryRun: { len, "k%len": k, cut },
+        });
+
+        sb.add({
+          operation: `Cut before index ${cut}`,
+          javaLines: [10, 11],
+          pythonLines: [9, 10],
+          variables: { len, k, cut, newHeadVal: vals[cut] },
+          pointers: { newTail: cut - 1, newHead: cut },
+          dataStructures: { nodes: [...vals], cyclePos: 0, listTitle: "Find Cut Point" },
+          highlights: [{ target: "node", key: cut - 1, color: "red", label: "break" }, { target: "node", key: cut, color: "green", label: "newHead" }],
+          explanation: `Walk ${cut} step(s): break after index ${cut - 1} (${vals[cut - 1]}).`,
           isIterationBoundary: true,
           dryRun: { len, "k%len": k, cut },
         });
@@ -104,8 +128,8 @@ export const rotateListProblem: ProblemDefinition = {
         const rotated = [...vals.slice(cut), ...vals.slice(0, cut)];
         sb.add({
           operation: "Return rotated list",
-          javaLines: [11, 12, 13],
-          pythonLines: [10, 11, 12],
+          javaLines: [12, 13],
+          pythonLines: [11, 12],
           variables: { result: rotated },
           dataStructures: { nodes: rotated, listTitle: "Rotated List" },
           explanation: `Rotated right by ${k}: [${rotated.join(" → ")}].`,

@@ -217,18 +217,33 @@ export const NC_DP: ProblemDefinition[] = [
         sb.add({ operation: `Return ${nums[0]}`, javaLines: [3], pythonLines: [3], variables: { result: nums[0] }, dataStructures: { array: nums }, explanation: "Only one house exists.", output: nums[0], isOutputStep: true });
         return sb.build();
       }
-      const run = (arr: number[]) => {
+      const run = (label: string, arr: number[]) => {
         let p2 = 0, p1 = 0;
         const trace: number[] = [];
-        for (const x of arr) { const c = Math.max(p1, p2 + x); p2 = p1; p1 = c; trace.push(c); }
-        return { best: p1, trace };
+        for (let i = 0; i < arr.length; i++) {
+          const x = arr[i];
+          const c = Math.max(p1, p2 + x);
+          trace.push(c);
+          sb.add({
+            operation: `${label} h[${i}]=${x} → ${c}`,
+            javaLines: [9, 10],
+            pythonLines: [5],
+            variables: { pass: label, i, val: x, skip: p1, rob: p2 + x, best: c },
+            dataStructures: { array: nums, arrayLabel: "houses", dp: [...trace], dpLabel: `${label} dp[]`, formula: `max(${p1}, ${p2}+${x}) = ${c}` },
+            highlights: [{ target: "dp", key: i, color: c === p2 + x ? "green" : "blue" }],
+            explanation: `${label}: skip (${p1}) vs rob (${p2}+${x}) → ${c}.`,
+            isIterationBoundary: true,
+            dryRun: { pass: label, range: `idx ${i}`, best: c },
+          });
+          p2 = p1;
+          p1 = c;
+        }
+        return p1;
       };
-      const r1 = run(nums.slice(0, -1));
-      const r2 = run(nums.slice(1));
-      sb.add({ operation: `Skip last → ${r1.best}`, javaLines: [4, 9], pythonLines: [6, 8], variables: { bestA: r1.best }, dataStructures: { array: nums, arrayLabel: "houses", dp: r1.trace, dpLabel: "rob[0..n-2]" }, explanation: `Excluding last house yields max ${r1.best}.`, dryRun: { pass: "A", range: `0..${nums.length - 2}`, best: r1.best } });
-      sb.add({ operation: `Skip first → ${r2.best}`, javaLines: [4, 9], pythonLines: [6, 8], variables: { bestB: r2.best }, dataStructures: { array: nums, arrayLabel: "houses", dp: r2.trace, dpLabel: "rob[1..n-1]" }, explanation: `Excluding first house yields max ${r2.best}.`, dryRun: { pass: "B", range: `1..${nums.length - 1}`, best: r2.best } });
-      const ans = Math.max(r1.best, r2.best);
-      sb.add({ operation: `Return max(${r1.best},${r2.best})=${ans}`, javaLines: [4], pythonLines: [8], variables: { result: ans }, dataStructures: { array: nums, dp: [r1.best, r2.best], dpLabel: "candidates" }, highlights: [{ target: "dp", key: r1.best >= r2.best ? 0 : 1, color: "green" }], explanation: `Best circular haul is ${ans}.`, output: ans, isOutputStep: true });
+      const bestA = run("A[0..n-2]", nums.slice(0, -1));
+      const bestB = run("B[1..n-1]", nums.slice(1));
+      const ans = Math.max(bestA, bestB);
+      sb.add({ operation: `Return max(${bestA},${bestB})=${ans}`, javaLines: [4], pythonLines: [8], variables: { result: ans, bestA, bestB }, dataStructures: { array: nums, dp: [bestA, bestB], dpLabel: "candidates" }, highlights: [{ target: "dp", key: bestA >= bestB ? 0 : 1, color: "green" }], explanation: `Best circular haul is ${ans}.`, output: ans, isOutputStep: true, dryRun: { pass: "ans", range: "max(A,B)", best: ans } });
       return sb.build();
     },
   }),
@@ -1720,15 +1735,40 @@ export const NC_DP: ProblemDefinition[] = [
       const m = s.length, n = p.length;
       const dp = Array.from({ length: m + 1 }, () => new Array<boolean>(n + 1).fill(false));
       dp[0][0] = true;
-      for (let j = 2; j <= n; j++) if (p[j - 1] === "*") dp[0][j] = dp[0][j - 2];
       const fmt = () => dp.map((r) => r.map((v) => (v ? "T" : "·")));
       const sb = new StepBuilder();
+      sb.add({
+        operation: "Init dp[0][0] = true",
+        javaLines: [5],
+        pythonLines: [5],
+        variables: { i: 0, j: 0, val: true },
+        dataStructures: { grid: fmt(), gridTitle: `init ("${s}" vs "${p}")` },
+        highlights: [{ target: "cell", key: "0,0", color: "green", label: "T" }],
+        explanation: "Empty string always matches empty pattern.",
+        dryRun: { i: 0, row: dp[0].map((v) => (v ? "T" : ".")).join("") },
+      });
+      for (let j = 2; j <= n; j++) {
+        if (p[j - 1] === "*") {
+          dp[0][j] = dp[0][j - 2];
+          sb.add({ operation: `Empty match "${p.slice(0, j)}" → ${dp[0][j]}`, javaLines: [6, 7], pythonLines: [6, 7], variables: { i: 0, j, val: dp[0][j] }, dataStructures: { grid: fmt(), gridTitle: `init row 0 ("${p}")` }, highlights: [{ target: "cell", key: `0,${j}`, color: dp[0][j] ? "green" : "red" }], explanation: `'${p[j - 2]}*' can match empty string: ${dp[0][j]}.`, dryRun: { i: 0, row: dp[0].map((v) => (v ? "T" : ".")).join("") } });
+        }
+      }
       for (let i = 1; i <= m; i++) {
         for (let j = 1; j <= n; j++) {
           if (p[j - 1] === "*") dp[i][j] = dp[i][j - 2] || ((p[j - 2] === "." || p[j - 2] === s[i - 1]) && dp[i - 1][j]);
           else dp[i][j] = (p[j - 1] === "." || p[j - 1] === s[i - 1]) && dp[i - 1][j - 1];
+          sb.add({
+            operation: `dp[${i}][${j}]: '${s[i - 1]}' vs '${p[j - 1]}' → ${dp[i][j] ? "T" : "F"}`,
+            javaLines: p[j - 1] === "*" ? [11, 12] : [15],
+            pythonLines: p[j - 1] === "*" ? [11] : [13],
+            variables: { i, j, ch: s[i - 1], pat: p[j - 1], match: dp[i][j] },
+            dataStructures: { grid: fmt(), gridTitle: `regex "${s}" vs "${p}"` },
+            highlights: [{ target: "cell", key: `${i},${j}`, color: dp[i][j] ? "green" : "red" }],
+            explanation: p[j - 1] === "*" ? `Star '${p[j - 2]}*': skip (${dp[i][j - 2]}) or extend (${dp[i - 1][j]}).` : `Single match '${s[i - 1]}' vs '${p[j - 1]}' → ${dp[i][j]}.`,
+            isIterationBoundary: true,
+            dryRun: { i, row: dp[i].map((v) => (v ? "T" : ".")).join("") },
+          });
         }
-        sb.add({ operation: `Match s[0..${i - 1}] ("${s.slice(0, i)}")`, javaLines: [11, 12, 15], pythonLines: [11, 13], variables: { i, char: s[i - 1], match: dp[i][n] }, dataStructures: { grid: fmt(), gridTitle: `regex "${s}" vs "${p}"` }, highlights: [{ target: "cell", key: `${i},${n}`, color: dp[i][n] ? "green" : "red" }], explanation: `Prefix "${s.slice(0, i)}" matches "${p}": ${dp[i][n]}.`, isIterationBoundary: true, dryRun: { i, row: dp[i].map((v) => (v ? "T" : ".")).join("") } });
       }
       sb.add({ operation: `Return ${dp[m][n]}`, javaLines: [18], pythonLines: [14], variables: { result: dp[m][n] }, dataStructures: { grid: fmt() }, highlights: [{ target: "cell", key: `${m},${n}`, color: dp[m][n] ? "green" : "red" }], explanation: `Regex match result: ${dp[m][n]}.`, output: dp[m][n], isOutputStep: true });
       return sb.build();

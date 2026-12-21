@@ -105,12 +105,37 @@ export const surroundedRegionsProblem: ProblemDefinition = {
         const flipped: { target: "cell"; key: string; color: "orange" }[] = [];
         for (let r = 0; r < m; r++) {
           for (let c = 0; c < n; c++) {
-            if (b[r][c] === "O") { b[r][c] = "X"; flipped.push({ target: "cell", key: `${r},${c}`, color: "orange" }); }
-            else if (b[r][c] === "T") b[r][c] = "O";
+            if (b[r][c] === "O") {
+              b[r][c] = "X";
+              flipped.push({ target: "cell", key: `${r},${c}`, color: "orange" });
+              sb.add({
+                operation: `Capture (${r},${c}): 'O' → 'X'`,
+                javaLines: [8],
+                pythonLines: [12],
+                variables: { r, c, captured: flipped.length },
+                dataStructures: { grid: clone(), gridTitle: "Phase 2: Capture Surrounded 'O'" },
+                highlights: [{ target: "cell", key: `${r},${c}`, color: "orange", label: "X" }],
+                explanation: `(${r},${c}) cannot reach border — flip 'O' to 'X'.`,
+                isIterationBoundary: true,
+                dryRun: { phase: "capture", cell: `(${r},${c})`, action: "O→X" },
+              });
+            } else if (b[r][c] === "T") {
+              b[r][c] = "O";
+              sb.add({
+                operation: `Restore (${r},${c}): 'T' → 'O'`,
+                javaLines: [8],
+                pythonLines: [12],
+                variables: { r, c },
+                dataStructures: { grid: clone(), gridTitle: "Phase 2: Restore Safe 'T'" },
+                highlights: [{ target: "cell", key: `${r},${c}`, color: "green", label: "O" }],
+                explanation: `(${r},${c}) was protected — restore 'T' back to 'O'.`,
+                dryRun: { phase: "restore", cell: `(${r},${c})`, action: "T→O" },
+              });
+            }
           }
         }
         sb.add({
-          operation: "Capture & restore",
+          operation: "Return updated board",
           javaLines: [8],
           pythonLines: [12],
           variables: { captured: flipped.length, result: clone() },
@@ -119,7 +144,7 @@ export const surroundedRegionsProblem: ProblemDefinition = {
           explanation: `Captured ${flipped.length} surrounded 'O' cell(s) and restored safe 'T' → 'O'.`,
           output: clone(),
           isOutputStep: true,
-          dryRun: { phase: "commit", cell: "all", action: `flip ${flipped.length}` },
+          dryRun: { phase: "done", cell: "all", action: `flip ${flipped.length}` },
         });
         return sb.build();
       },

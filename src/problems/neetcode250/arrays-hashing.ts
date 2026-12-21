@@ -996,17 +996,19 @@ export const NC_ARRAYS_HASHING: ProblemDefinition[] = [
       for (let r = 0; r < m; r++) {
         for (let c = 0; c < n; c++) {
           pre[r + 1][c + 1] = mat[r][c] + pre[r][c + 1] + pre[r + 1][c] - pre[r][c];
+          sb.add({
+            operation: `pre[${r + 1}][${c + 1}] = ${pre[r + 1][c + 1]}`,
+            javaLines: [8],
+            pythonLines: [7],
+            variables: { r, c, cell: mat[r][c], val: pre[r + 1][c + 1] },
+            dataStructures: { grid: pre.map((row) => [...row]), gridTitle: "building prefix grid" },
+            highlights: [{ target: "cell", key: `${r + 1},${c + 1}`, color: "blue", label: String(pre[r + 1][c + 1]) }],
+            explanation: `${mat[r][c]} + top(${pre[r][c + 1]}) + left(${pre[r + 1][c]}) − diag(${pre[r][c]}) = ${pre[r + 1][c + 1]}.`,
+            isIterationBoundary: true,
+            dryRun: { formula: `pre[${r + 1}][${c + 1}]`, value: pre[r + 1][c + 1] },
+          });
         }
       }
-      sb.add({
-        operation: "Build prefix sum grid",
-        javaLines: [8],
-        pythonLines: [7],
-        variables: { m, n },
-        dataStructures: { grid: pre.map((row) => [...row]), gridTitle: "prefix grid" },
-        explanation: "Computed padded 2D prefix sums using inclusion-exclusion.",
-        dryRun: { formula: "pre[r+1][c+1]", value: pre[m][n] },
-      });
       const ans = pre[r2 + 1][c2 + 1] - pre[r1][c2 + 1] - pre[r2 + 1][c1] + pre[r1][c1];
       sb.add({
         operation: `sumRegion(${r1},${c1},${r2},${c2}) = ${ans}`,

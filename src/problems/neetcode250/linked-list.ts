@@ -107,17 +107,23 @@ export const NC_LINKED_LIST: ProblemDefinition[] = [
     dryRunColumns: ["phase", "list"],
     simulate: (input) => {
       const vals = arrOfNum(input.head, [1, 2, 3, 4, 5]);
-      const mid = Math.ceil(vals.length / 2);
+      const sb = new StepBuilder();
+      let s = 0, f = 0;
+      while (f + 2 < vals.length) {
+        s++; f += 2;
+        sb.add({ operation: `Find mid: slow=${s}, fast=${f}`, javaLines: [4, 5], pythonLines: [5, 6], variables: { slow: s, fast: f }, pointers: { slow: s, fast: f }, dataStructures: { nodes: [...vals], listTitle: "finding midpoint" }, highlights: [{ target: "node", key: s, color: "blue", label: "slow" }, { target: "node", key: f, color: "purple", label: "fast" }], explanation: `Move slow to index ${s} and fast to index ${f}.`, isIterationBoundary: true, dryRun: { phase: "mid", list: `s=${s},f=${f}` } });
+      }
+      const mid = s + 1;
       const first = vals.slice(0, mid);
       const second = vals.slice(mid).reverse();
-      const sb = new StepBuilder();
-      sb.add({ operation: "Split & reverse 2nd half", javaLines: [4, 5, 6], pythonLines: [5, 7, 9], variables: { first, second }, dataStructures: { nodes: first, listTitle: "first half", extraLists: [{ title: "reversed 2nd half", nodes: second }] }, explanation: `Split at mid=${mid} and reversed [${second.join(", ")}].`, dryRun: { phase: "split+rev", list: `${first}|${second}` } });
+      sb.add({ operation: "Reverse 2nd half", javaLines: [6, 7], pythonLines: [7, 8, 9], variables: { first, second }, dataStructures: { nodes: first, listTitle: "first half", extraLists: [{ title: "reversed 2nd half", nodes: second }] }, explanation: `Split after index ${s} and reversed [${second.join(", ")}].`, dryRun: { phase: "reverse", list: `${first}|${second}` } });
       const out: number[] = [];
       for (let i = 0; i < first.length; i++) {
         out.push(first[i]);
         if (i < second.length) out.push(second[i]);
+        sb.add({ operation: `Zip pair ${i}`, javaLines: [9, 10, 11], pythonLines: [12, 13, 14], variables: { pair: i, partial: [...out] }, dataStructures: { nodes: [...out], listTitle: "merged output", extraLists: [{ title: "remaining", nodes: [...first.slice(i + 1), ...second.slice(i + 1)] }] }, highlights: [{ target: "node", key: out.length - 1, color: "green" }], explanation: `Interleaved into [${out.join(" → ")}].`, isIterationBoundary: true, dryRun: { phase: "zip", list: JSON.stringify(out) } });
       }
-      sb.add({ operation: "Interleave halves", javaLines: [9, 10, 11], pythonLines: [12, 13, 14], variables: { result: out }, dataStructures: { nodes: out, listTitle: "reordered" }, explanation: `Interleaved into [${out.join(" → ")}].`, output: out, isOutputStep: true, dryRun: { phase: "zip", list: JSON.stringify(out) } });
+      sb.add({ operation: "Done", javaLines: [11], pythonLines: [14], variables: { result: out }, dataStructures: { nodes: out, listTitle: "reordered" }, explanation: `Reordered list: [${out.join(" → ")}].`, output: out, isOutputStep: true, dryRun: { phase: "done", list: JSON.stringify(out) } });
       return sb.build();
     },
   }),

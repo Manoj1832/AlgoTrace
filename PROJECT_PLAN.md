@@ -1,82 +1,50 @@
-# DSA Visualizer — Top Interview 150: Project Plan
+# AlgoTrace — Project Plan (Top Interview 150 & NeetCode 250)
 
 ## Objective
-Build a complete, offline-capable interactive DSA learning platform covering all **150 official problems** from LeetCode's Top Interview 150 study plan with synchronized step-by-step algorithm simulations, Java & Python 3 implementations, custom inputs, dry-run tables, and interview prep tooling.
+Build a complete, offline-capable interactive DSA learning platform covering **298 unique LeetCode problems** across **25 categories** — all **150 official problems** from LeetCode's Top Interview 150 study plan plus all **148 unique additions** from NeetCode 250 (102 overlaps deduplicated) — with synchronized step-by-step simulations, Java & Python 3 solutions, custom inputs, dry-run tables, a LeetCode-style question viewer, and interview prep tooling.
 
 ## Architecture & Tech Stack
-- **Framework:** Next.js App Router + TypeScript
-- **Styling:** Tailwind CSS (neutral dark/light themes inspired by Linear, LeetCode, VS Code, Visualgo)
+- **Framework:** Next.js 16 (App Router, Turbopack) + React 19 + TypeScript
+- **Styling & UI:** Tailwind CSS v4 + Astryx (`@astryxdesign/core`) + `react-resizable-panels` (light/dark themes)
 - **Motion & Icons:** Framer Motion (respecting `prefers-reduced-motion`), Lucide React
-- **Code Highlighting:** Shiki (with Java & Python 3 grammars, bundled client-side for offline use)
-- **Visualization:** Purpose-built SVG components (Array, Pointer, SlidingWindow, HashMap, Stack, Queue/Deque, LinkedList, Tree, Graph, Matrix, Heap, Trie, RecursionTree, CallStack, DP, Bit)
-- **State & Persistence:** Zustand + `localStorage` (progress, bookmarks, revision status, personal notes, language preference, theme, export/import JSON)
-- **Testing:** Vitest (unit + simulation verification + randomized differential tests where applicable), Playwright (browser verification), local `javac 21`/`java 25` and `python3 3.14` execution verification
+- **Code Highlighting:** Shiki (Java & Python 3 grammars)
+- **Visualization:** Purpose-built SVG & DOM components (Array, Pointer, SlidingWindow, HashMap, Stack, Queue/Deque, LinkedList, Tree, Graph, Matrix, Heap, IntervalTimeline, Staircase, HouseRow, RecursionTree, DP, StringTrace)
+- **State & Persistence:** Zustand + `localStorage` (progress, bookmarks, revision status, personal notes, language preference, theme, panel layouts, export/import JSON)
+- **Data Tables & Virtualization:** `@tanstack/react-table` v9 + `@tanstack/react-virtual`
+- **Testing & CI/CD:** Vitest 4 (engine, regression, string trace, output & depth suites + Python 3 `ast.parse` check), Oxlint, ESLint 10, Turborepo, GitHub Actions, Vercel
 
 ## Simulation Engine Design
-Deterministic, pure-function step generator per problem & approach:
-```ts
-export interface SimulationStep {
-  id: number;
-  operation: string;
-  javaLines: number[];
-  pythonLines: number[];
-  variables: Record<string, unknown>;
-  pointers: Record<string, number | string>;
-  dataStructures: Record<string, unknown>;
-  highlights: Highlight[];
-  explanation: string;
-  condition?: string;
-  conditionResult?: boolean;
-  output?: unknown;
-  callStack?: StackFrame[];
-  isIterationBoundary?: boolean;
-  isOutputStep?: boolean;
-  changedKeys?: string[];
-  dryRun?: Record<string, string | number>;
-}
-```
-- Immutable step snapshots with bounded step caps to protect 8 GB RAM / AMD Ryzen 3 7320U laptops.
-- Lazy-loaded per-problem modules (`import()`) so only the active problem and visualizer load at runtime.
-- Equivalent logical step indices across Java and Python 3 switching.
+- **Trace Engine v2** (`src/engine/core/TraceEngine.ts` + `src/engine/core/stepViewFilter.ts`): immutable snapshots, strict read/write invariants, cancellable playback scheduler, and `Essential` / `Full` / `Output` playback views over one event stream.
+- **String Trace Engine** (`src/engine/simulation/stringPrograms.mjs`): instrumented Java/Python-paired string algorithms verified against an oracle and native `javac`/`python3` marker ordering.
+- **Lazy-loaded problem modules** (`src/problems/registry.ts`): Top Interview 150 handcrafted modules load individually; NeetCode 250 additions live in 9 lazy-loaded modules under `src/problems/neetcode250/`.
+- **Color system:** Blue (current), Green (result/success), Red (removed/invalid), Yellow (comparing), Purple (pointer/recursion), Orange (modified), Grey (unvisited/inactive) — always paired with labels/markers.
 
-## Color System (Consistent Across All 150 Problems)
-- **Blue:** Current element (`#3b82f6`)
-- **Green:** Correct result / maximum / success (`#22c55e`)
-- **Red:** Removed element / invalid condition (`#ef4444`)
-- **Yellow:** Comparing elements (`#eab308`)
-- **Purple:** Pointer or recursive call (`#a855f7`)
-- **Orange:** Modified value (`#f97316`)
-- **Grey:** Unvisited or inactive element (`#6b7280`)
-Always paired with text labels and pointer markers (never color alone).
-
-## Official Top Interview 150 Category Counts (Total: 150)
-1. Array / String (24)
-2. Two Pointers (5)
-3. Sliding Window (4)
+## Category Counts (25 Categories = 298 Unique Problems)
+1. Array / String (36)
+2. Two Pointers (10)
+3. Sliding Window (8)
 4. Matrix (5)
 5. Hashmap (9)
-6. Intervals (4)
-7. Stack (5)
-8. Linked List (11)
-9. Binary Tree General (14)
+6. Intervals (9)
+7. Stack (15)
+8. Linked List (16)
+9. Binary Tree General (27)
 10. Binary Tree BFS (4)
 11. Binary Search Tree (3)
-12. Graph General (6)
+12. Graph General (20)
 13. Graph BFS (3)
-14. Trie (3)
-15. Backtracking (7)
-16. Divide and Conquer (4)
+14. Trie (4)
+15. Backtracking (17)
+16. Divide & Conquer (4)
 17. Kadane's Algorithm (2)
-18. Binary Search (7)
-19. Heap (4)
-20. Bit Manipulation (6)
-21. Math (6)
-22. 1D Dynamic Programming (5)
-23. Multidimensional Dynamic Programming (9)
+18. Binary Search (15)
+19. Heap (13)
+20. Bit Manipulation (11)
+21. Math (12)
+22. 1D Dynamic Programming (16)
+23. Multidimensional DP (21)
+24. Advanced Graphs (10)
+25. Greedy (8)
 
-## Phased Execution
-- **Phase 1:** Scaffold Next.js app, design tokens, catalog of all 150 official problem entries (metadata only, strictly marked pending until fully implemented & tested), simulation engine, reusable SVG visualizers, 3-panel resizable workspace.
-- **Phase 2:** Implement 10 representative problems end-to-end (1, 121, 20, 209, 141, 104, 200, 22, 35, 70) + verify UI, tests, Java & Python compilation/execution.
-- **Phase 3:** Scale remaining 140 problems category by category in batches of 10, updating `PROGRESS.md` after every batch.
-- **Phase 4:** Full testing, optimization, accessibility & mobile responsive polish.
-- **Phase 5:** Final audit against all 150 official problems.
+## Status
+All 298 unique problems are implemented, tested via Vitest and CI checks, and deployed to production at https://algotrace-eta.vercel.app. See [PROGRESS.md](PROGRESS.md) for current verification metrics and open polish items.
