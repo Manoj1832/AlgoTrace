@@ -1,4 +1,5 @@
 "use client";
+import { SpeakButton } from "./SpeakButton";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -313,14 +314,20 @@ export function NetworkLesson({ lesson }: { lesson: Lesson }) {
             </button>
           </section>
         ) : (
-          <p className={paragraph}>{lesson.answer}</p>
+          <p className={paragraph}>
+              {lesson.answer}
+              <SpeakButton label="answer" text={lesson.answer} />
+            </p>
         )}
       </section>
       {(!practice || revealed) && (
         <>
           <section className="space-y-2">
             <h2 className="font-bold">How it works</h2>
-            <p className={paragraph}>{lesson.how}</p>
+            <p className={paragraph}>
+              {lesson.how}
+              <SpeakButton label="explanation" text={lesson.how} />
+            </p>
           </section>
           <Steps lesson={lesson} />
           <section className="space-y-2">

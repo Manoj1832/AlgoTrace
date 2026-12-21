@@ -47,6 +47,7 @@ import { InputTraceBar } from "@/components/visualizers/InputTraceBar";
 import { PlaybackControls } from "@/components/simulation/PlaybackControls";
 import { DryRunTable } from "@/components/simulation/DryRunTable";
 import { CustomInputModal } from "@/components/simulation/CustomInputModal";
+import { readRoute, writeRoute } from "@/utils/route";
 import { QuestionModal } from "@/components/simulation/QuestionModal";
 
 type CenterTab = "dry-run" | "intuition" | "complexity" | "edge-cases" | "interview" | "notes";
@@ -85,7 +86,10 @@ function HorizontalGrip() {
 }
 
 export function Workspace() {
-  const [section, setSection] = useState("DSA");
+  const [section, setSection] = useState(() => {
+    const s = readRoute()?.section;
+    return s === "cs" ? "CS Fundamentals" : s === "design" ? "System Design" : "DSA";
+  });
   const dsa = section === "DSA";
   const {
     language,
@@ -106,7 +110,10 @@ export function Workspace() {
     visitProblem,
   } = useAppStore();
 
-  const [activeId, setActiveId] = useState<number>(lastVisitedId || 167);
+  const [activeId, setActiveId] = useState<number>(() => {
+    const linked = readRoute()?.problem;
+    return CATALOG.some((c) => c.id === linked) ? linked! : lastVisitedId || 167;
+  });
   const [problem, setProblem] = useState<ProblemDefinition | null>(null);
   const [loadedId, setLoadedId] = useState<number | null>(null);
   const [activeApproachId, setActiveApproachId] = useState<string>("");
@@ -124,6 +131,20 @@ export function Workspace() {
   const [elapsedSec, setElapsedSec] = useState(0);
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const loading = loadedId !== activeId;
+
+  useEffect(() => {
+    if (section === "DSA") writeRoute(`dsa/${activeId}`);
+    else if (section === "System Design") writeRoute("design");
+  }, [section, activeId]);
+
+  // A hand-edited or pasted hash loads that page.
+  useEffect(() => {
+    const onHash = () => {
+      if (readRoute()) window.location.reload();
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   useEffect(() => {
     if (!drawerOpen) return;
