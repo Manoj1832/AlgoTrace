@@ -1,21 +1,5 @@
 import type { ProblemDefinition } from "@/engine/types";
-import { StepBuilder } from "@/engine/simulation/helpers";
-
-const JAVA = `class Solution {
-    public String reverseWords(String s) {
-        String[] words = s.trim().split("\\s+");
-        StringBuilder sb = new StringBuilder();
-        for (int i = words.length - 1; i >= 0; i--) {
-            sb.append(words[i]);
-            if (i > 0) sb.append(' ');
-        }
-        return sb.toString();
-    }
-}`;
-
-const PYTHON = `class Solution:
-    def reverseWords(self, s: str) -> str:
-        return " ".join(reversed(s.split()))`;
+import { stringApproach, validateStrings } from "@/engine/simulation/strings";
 
 export const reverseWordsProblem: ProblemDefinition = {
   id: 151,
@@ -23,7 +7,7 @@ export const reverseWordsProblem: ProblemDefinition = {
   title: "Reverse Words in a String",
   difficulty: "Medium",
   category: "array-string",
-  pattern: "Token Split & Reverse",
+  pattern: "Backward Word Scan",
   visualizer: "array",
   leetcodeUrl: "https://leetcode.com/problems/reverse-words-in-a-string/",
   references: [
@@ -34,57 +18,28 @@ export const reverseWordsProblem: ProblemDefinition = {
   ],
   explanation: {
     problem: "Reverse the order of words in s, collapsing multiple spaces into single spaces with no leading/trailing spaces.",
-    intuition: ["Trim and split s on whitespace runs.", "Iterate words in reverse order.", "Join with a single space."],
-    whyItWorks: "Tokenizing automatically strips leading, trailing, and repeated spaces.",
+    intuition: ["Scan from the right and skip spaces.", "Mark the end of each word and walk to its start.", "Join with a single space."],
+    whyItWorks: "Reading complete words from right to left reverses their order while preserving their spelling.",
     commonMistake: ["Splitting on single ' ' keeps empty strings for consecutive spaces."],
     edgeCases: ["'  hello world  ' → 'world hello'"],
     followUps: [{ question: "In-place O(1) space?", answer: "Compact spaces, reverse whole char array, then reverse each word individually." }],
-    hints: ["Split on whitespace, reverse token list, join with ' '."],
+    hints: ["Skip spaces and append each word between its two boundaries."],
   },
   inputFields: [{ key: "s", label: "s", type: "string", placeholder: "the sky is blue" }],
-  validateInput: (input) => (typeof input.s === "string" && input.s.trim().length > 0 ? null : "Enter non-empty text."),
+  validateInput: (input) => validateStrings(151, input),
   examples: [
     { name: "Standard", inputLabel: '"the sky is blue"', input: { s: "the sky is blue" }, expectedOutput: "blue is sky the" },
     { name: "Extra Spaces", inputLabel: '"  hello world  "', input: { s: "  hello world  " }, expectedOutput: "world hello" },
   ],
   approaches: [
-    {
+    stringApproach(151, {
       id: "split-reverse",
-      name: "Split & Reverse",
+      name: "Backward Word Scan",
       isOptimal: true,
       timeComplexity: "O(n)",
       spaceComplexity: "O(n)",
-      intuition: ["Tokenize words, walk backward, join with single space."],
-      steps: ["Trim & split on \\s+.", "Append words from end to start.", "Return joined string."],
-      javaCode: JAVA,
-      pythonCode: PYTHON,
-      dryRunColumns: ["i", "word", "out"],
-      simulate: (input) => {
-        const s = typeof input.s === "string" ? input.s : "the sky is blue";
-        const words = s.trim().split(/\s+/);
-        const out: string[] = [];
-        const sb = new StepBuilder();
-
-        for (let i = words.length - 1; i >= 0; i--) {
-          out.push(words[i]);
-          sb.add({
-            operation: `Append "${words[i]}"`,
-            javaLines: [6],
-            pythonLines: [3],
-            variables: { i, word: words[i] },
-            pointers: { i },
-            dataStructures: { array: words, arrayLabel: "words", ans: out.join(" ") },
-            highlights: [{ target: "array", key: i, color: "green", label: "add" }],
-            explanation: `Reversed order: appended "${words[i]}" → "${out.join(" ")}".`,
-            isIterationBoundary: true,
-            dryRun: { i, word: words[i], out: out.join(" ") },
-          });
-        }
-
-        const result = out.join(" ");
-        sb.add({ operation: `Return "${result}"`, javaLines: [9], pythonLines: [3], variables: { result }, dataStructures: { array: words, arrayLabel: "words", ans: result }, explanation: `Reversed words: "${result}".`, output: result, isOutputStep: true });
-        return sb.build();
-      },
-    },
+      intuition: ["Scan from the right to find the last word first."],
+      steps: ["Skip spaces.", "Find the word's left edge.", "Append a separator if needed, then copy the word."],
+    }),
   ],
 };

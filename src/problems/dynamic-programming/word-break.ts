@@ -55,7 +55,7 @@ export const wordBreakProblem: ProblemDefinition = {
   },
   inputFields: [
     { key: "s", label: "s", type: "string", placeholder: "leetcode" },
-    { key: "wordDict", label: "wordDict (JSON)", type: "string", placeholder: '["leet","code"]' },
+    { key: "wordDict", label: "wordDict (JSON)", type: "string-array", placeholder: '["leet","code"]' },
   ],
   validateInput: (input) => (typeof input.s === "string" && Array.isArray(input.wordDict) ? null : "Provide string s and wordDict array."),
   examples: [

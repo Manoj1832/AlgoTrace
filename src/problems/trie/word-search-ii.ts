@@ -89,7 +89,7 @@ export const wordSearchIIProblem: ProblemDefinition = {
   },
   inputFields: [
     { key: "board", label: "board (JSON 2D)", type: "string", placeholder: '[["o","a","a","n"],["e","t","a","e"],["i","h","k","r"],["i","f","l","v"]]' },
-    { key: "words", label: "words (JSON)", type: "string", placeholder: '["oath","pea","eat","rain"]' },
+    { key: "words", label: "words (JSON)", type: "string-array", placeholder: '["oath","pea","eat","rain"]' },
   ],
   validateInput: (input) => (Array.isArray(input.board) && Array.isArray(input.words) ? null : "Provide board and words."),
   examples: [

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Play, X } from "lucide-react";
 import type { InputFieldSpec } from "@/engine/types";
+import { parseStringArray } from "@/utils/parseStringArray";
 import { parseCharMatrix, parseNumberArray, parseTreeArray } from "@/utils/cn";
 
 interface CustomInputModalProps {
@@ -61,6 +62,13 @@ export function CustomInputModal({
         const arr = parseNumberArray(raw);
         if (arr === null) {
           setError(`${f.label}: enter comma-separated integers like [2, 7, 11, 15]`);
+          return;
+        }
+        parsed[f.key] = arr;
+      } else if (f.type === "string-array") {
+        const arr = parseStringArray(raw);
+        if (arr === null) {
+          setError(f.label + ' must be a JSON array of strings like ["ab", "cd"].');
           return;
         }
         parsed[f.key] = arr;

@@ -93,6 +93,7 @@ export interface RecursionNode {
 }
 
 export interface SimulationStep {
+  stringFrame?: import("../simulation/stringPrograms.mjs").StringFrame;
   id: number;
   operation: string;
   javaLines: number[];

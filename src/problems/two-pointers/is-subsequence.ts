@@ -1,27 +1,5 @@
 import type { ProblemDefinition } from "@/engine/types";
-import { StepBuilder } from "@/engine/simulation/helpers";
-
-const JAVA = `class Solution {
-    public boolean isSubsequence(String s, String t) {
-        int i = 0, j = 0;
-        while (i < s.length() && j < t.length()) {
-            if (s.charAt(i) == t.charAt(j)) {
-                i++;
-            }
-            j++;
-        }
-        return i == s.length();
-    }
-}`;
-
-const PYTHON = `class Solution:
-    def isSubsequence(self, s: str, t: str) -> bool:
-        i = j = 0
-        while i < len(s) and j < len(t):
-            if s[i] == t[j]:
-                i += 1
-            j += 1
-        return i == len(s)`;
+import { stringApproach, validateStrings } from "@/engine/simulation/strings";
 
 export const isSubsequenceProblem: ProblemDefinition = {
   id: 392,
@@ -55,14 +33,14 @@ export const isSubsequenceProblem: ProblemDefinition = {
     { key: "s", label: "s (subsequence)", type: "string", placeholder: "abc" },
     { key: "t", label: "t (target string)", type: "string", placeholder: "ahbgdc" },
   ],
-  validateInput: (input) => (typeof input.s === "string" && typeof input.t === "string" ? null : "Enter valid strings s and t."),
+  validateInput: (input) => validateStrings(392, input),
   examples: [
     { name: "Match", inputLabel: 's="abc", t="ahbgdc"', input: { s: "abc", t: "ahbgdc" }, expectedOutput: true },
     { name: "No Match", inputLabel: 's="axc", t="ahbgdc"', input: { s: "axc", t: "ahbgdc" }, expectedOutput: false },
     { name: "Empty s", inputLabel: 's="", t="abc"', input: { s: "", t: "abc" }, expectedOutput: true },
   ],
   approaches: [
-    {
+    stringApproach(392, {
       id: "two-pointers",
       name: "Two Pointers",
       isOptimal: true,
@@ -70,62 +48,6 @@ export const isSubsequenceProblem: ProblemDefinition = {
       spaceComplexity: "O(1)",
       intuition: ["Match s[i] greedily against t[j]."],
       steps: ["Initialize i = 0, j = 0.", "Loop while both are in bounds.", "Advance i on match; always advance j.", "Return i == len(s)."],
-      javaCode: JAVA,
-      pythonCode: PYTHON,
-      dryRunColumns: ["i", "j", "s[i]", "t[j]", "match"],
-      simulate: (input) => {
-        const s = typeof input.s === "string" ? input.s : "abc";
-        const t = typeof input.t === "string" ? input.t : "ahbgdc";
-        const sb = new StepBuilder();
-        let i = 0;
-        let j = 0;
-
-        sb.add({
-          operation: "Initialize",
-          javaLines: [3],
-          pythonLines: [3],
-          variables: { i, j, matched: 0, targetLen: s.length },
-          pointers: { i, j },
-          dataStructures: { array: Array.from(t), arrayLabel: "t" },
-          explanation: `Scan t to match "${s}" in order.`,
-          dryRun: { i, j, "s[i]": s[i] ?? "-", "t[j]": t[j] ?? "-", match: "-" },
-        });
-
-        while (i < s.length && j < t.length) {
-          const hit = s[i] === t[j];
-          sb.add({
-            operation: hit ? `Match '${s[i]}'` : `Skip '${t[j]}'`,
-            javaLines: hit ? [5, 6, 8] : [5, 8],
-            pythonLines: hit ? [5, 6, 7] : [5, 7],
-            variables: { i, j, sChar: s[i], tChar: t[j], matched: hit ? i + 1 : i },
-            pointers: { i, j },
-            dataStructures: { array: Array.from(t), arrayLabel: "t" },
-            highlights: [{ target: "array", key: j, color: hit ? "green" : "yellow", label: hit ? "match" : "skip" }],
-            condition: `'${s[i]}' == '${t[j]}'`,
-            conditionResult: hit,
-            explanation: hit ? `'${s[i]}' matches t[${j}] — advance both i and j.` : `'${t[j]}' != '${s[i]}' — advance only j.`,
-            isIterationBoundary: true,
-            dryRun: { i, j, "s[i]": s[i], "t[j]": t[j], match: hit ? "YES" : "no" },
-          });
-          if (hit) i++;
-          j++;
-        }
-
-        const ok = i === s.length;
-        sb.add({
-          operation: `Return ${ok}`,
-          javaLines: [10],
-          pythonLines: [8],
-          variables: { i, targetLen: s.length, result: ok },
-          pointers: { i, j },
-          dataStructures: { array: Array.from(t), arrayLabel: "t" },
-          explanation: ok ? `Matched all ${s.length} character(s) of "${s}" — return true.` : `Stopped at i = ${i} < ${s.length} — return false.`,
-          output: ok,
-          isOutputStep: true,
-          dryRun: { i, j, "s[i]": "-", "t[j]": "-", match: String(ok) },
-        });
-        return sb.build();
-      },
-    },
+    }),
   ],
 };

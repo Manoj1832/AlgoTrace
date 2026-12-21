@@ -11,6 +11,10 @@ export function classifyStepKind(
   isFirst: boolean,
   isLast: boolean
 ): Kind {
+  if (step.stringFrame) {
+    const { kind } = step.stringFrame;
+    return kind === "move" ? "write" : kind;
+  }
   if (isLast || step.isOutputStep || step.output !== undefined) return "finish";
   if (isFirst) return "init";
 

@@ -38,6 +38,7 @@ import { cn } from "@/utils/cn";
 import { Sidebar } from "./Sidebar";
 import { CodePanel } from "@/components/editor/CodePanel";
 import { VisualizerHost } from "@/components/visualizers/VisualizerHost";
+import { StringVisualizer } from "@/components/visualizers/StringVisualizer";
 import { InputTraceBar } from "@/components/visualizers/InputTraceBar";
 import { PlaybackControls } from "@/components/simulation/PlaybackControls";
 import { DryRunTable } from "@/components/simulation/DryRunTable";
@@ -188,9 +189,12 @@ export function Workspace() {
     vGroupRef.current?.setLayout({ viz: 72, bottom: 28 });
   };
 
-  const handleToggleBottom = () => {
+  const handleToggleBottom = (button: HTMLButtonElement) => {
     const panel = bottomPanelRef.current;
-    if (!panel) return;
+    if (!panel || button.closest("[data-mobile-workspace]")) {
+      setBottomCollapsed((collapsed) => !collapsed);
+      return;
+    }
     if (bottomCollapsed) {
       panel.expand();
       setBottomCollapsed(false);
@@ -219,12 +223,12 @@ export function Workspace() {
     return problem.examples[exampleIdx]?.input ?? problem.examples[0]?.input ?? {};
   }, [problem, customInput, exampleIdx]);
 
-  const steps = useMemo(() => {
-    if (!activeApproach) return [];
+  const { steps, traceError } = useMemo(() => {
+    if (!activeApproach) return { steps: [], traceError: null };
     try {
-      return activeApproach.simulate(activeInput);
-    } catch {
-      return [];
+      return { steps: activeApproach.simulate(activeInput), traceError: null };
+    } catch (error) {
+      return { steps: [], traceError: error instanceof Error ? error.message : "Check the input and try again." };
     }
   }, [activeApproach, activeInput]);
 
@@ -256,7 +260,12 @@ export function Workspace() {
       : playback.currentStep.pythonLines
     : [];
 
-  const dryRunRows = steps.filter((s) => s.dryRun);
+  const frame = playback.currentStep?.stringFrame;
+  // Keep the live event at the top of the short history pane without exposing future answers.
+  const dryRunRows = useMemo(
+    () => frame ? steps.slice(0, playback.stepIndex + 1).reverse() : steps.filter((s) => s.dryRun),
+    [frame, steps, playback.stepIndex]
+  );
   const noteText = notes[activeId] ?? "";
 
   const leftVizContent = loading ? (
@@ -361,15 +370,17 @@ export function Workspace() {
             </div>
           )}
 
-          {/* Compact always-visible Given Input strip (with live pointer highlight) */}
-          <InputTraceBar input={activeInput} step={playback.currentStep} />
-
-          {/* SVG Visualizer Stage */}
-          {playback.currentStep && (
-            <VisualizerHost
-              type={problem.visualizer}
-              step={playback.currentStep}
-            />
+          {traceError ? (
+            <p role="alert" className="rounded-md bg-(--hl-red-bg) p-3 text-sm">{traceError}</p>
+          ) : frame ? (
+            <StringVisualizer frame={frame} />
+          ) : (
+            <>
+              <InputTraceBar input={activeInput} step={playback.currentStep} />
+              {playback.currentStep && (
+                <VisualizerHost type={problem.visualizer} step={playback.currentStep} />
+              )}
+            </>
           )}
 
           {/* Condition + Explanation Banner (ARIA live region for step changes) */}
@@ -488,7 +499,7 @@ export function Workspace() {
 
         <button
           type="button"
-          onClick={handleToggleBottom}
+          onClick={(event) => handleToggleBottom(event.currentTarget)}
           className="ml-2 rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
           title={bottomCollapsed ? "Expand panel" : "Collapse panel"}
           aria-label={bottomCollapsed ? "Expand bottom panel" : "Collapse bottom panel"}
@@ -884,13 +895,16 @@ export function Workspace() {
         </div>
 
         {/* Mobile Stacked View */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:hidden">
+        <div data-mobile-workspace className="flex min-h-0 flex-1 flex-col overflow-hidden lg:hidden">
           {mobileTab === "visualize" && (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <div className="min-h-0 flex-[3] overflow-hidden">{leftVizContent}</div>
-              <div className="min-h-0 flex-[2] overflow-hidden border-t border-[var(--border-subtle)]">
+              <section className={cn("min-h-0 overflow-hidden", frame ? "flex-4" : "flex-[3]")}>
+                {leftVizContent}
+              </section>
+              <section className={cn("min-h-0 overflow-hidden border-t border-(--border-subtle)",
+                bottomCollapsed ? "h-10 shrink-0" : frame ? "flex-1" : "flex-[2]")}>
                 {bottomTabsPanel}
-              </div>
+              </section>
             </div>
           )}
           {mobileTab === "code" && problem && activeApproach && (

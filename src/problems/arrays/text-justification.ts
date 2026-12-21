@@ -75,10 +75,14 @@ export const textJustificationProblem: ProblemDefinition = {
     hints: ["Use divmod(spaces, gaps) for interior lines and ljust for the last line."],
   },
   inputFields: [
-    { key: "words", label: "words (JSON)", type: "string", placeholder: '["This","is","an","example","of","text","justification."]' },
+    { key: "words", label: "words (JSON)", type: "string-array", placeholder: '["This","is","an","example","of","text","justification."]' },
     { key: "maxWidth", label: "maxWidth", type: "number", placeholder: "16" },
   ],
-  validateInput: (input) => (Array.isArray(input.words) && Number(input.maxWidth) > 0 ? null : "Provide words and maxWidth > 0."),
+  validateInput: ({words, maxWidth}) =>
+    Array.isArray(words) && words.length > 0 && typeof maxWidth === "number" &&
+    Number.isInteger(maxWidth) && maxWidth > 0 && maxWidth <= 100 &&
+    words.every((word) => typeof word === "string" && word.length > 0 && word.length <= maxWidth)
+      ? null : "Use a width from 1 to 100 and nonempty words that fit on a line.",
   examples: [
     {
       name: "Width 16",
