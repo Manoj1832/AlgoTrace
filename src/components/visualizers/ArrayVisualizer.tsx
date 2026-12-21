@@ -4,6 +4,7 @@ import { DiagramViewport, fitText } from "./DiagramViewport";
 
 import type { Highlight } from "@/engine/types";
 import { getHighlightColorVar } from "@/engine/simulation/helpers";
+import { searchRange } from "@/engine/simulation/diff";
 
 interface ArrayVisualizerProps {
   values: (number | string)[];
@@ -46,6 +47,8 @@ export function ArrayVisualizer({
     }
   }
 
+  const range = searchRange(pointers, values.length, highlights, target);
+
   const digits = values.reduce<number>((max, v) => Math.max(max, String(v).length), 0);
   const cellW = Math.max(
     values.length > 7 || target === "chars" || label === "input" ? 32 : 40,
@@ -64,6 +67,12 @@ export function ArrayVisualizer({
     [...hlMap.keys()].at(-1);
 
   return (
+    <>
+    {range && (
+      <p className="text-center font-mono text-[11px] font-semibold text-(--accent)">
+        search space [{range.lo}..{range.hi}] · {range.hi - range.lo + 1} of {values.length}
+      </p>
+    )}
     <DiagramViewport focus={focus}>
       <svg
         width={totalW}
@@ -102,7 +111,11 @@ export function ArrayVisualizer({
           const isMuted = hl?.color === "grey";
 
           return (
-            <g key={i} data-diagram-focus={i === focus || undefined}>
+            <g
+              key={i}
+              data-diagram-focus={i === focus || undefined}
+              opacity={range && (i < range.lo || i > range.hi) ? 0.28 : 1}
+            >
               <title>
                 {[label + "[" + i + "] = " + String(val), hl?.label, ptrs?.join(", ")]
                   .filter(Boolean)
@@ -197,5 +210,6 @@ export function ArrayVisualizer({
         })}
       </svg>
     </DiagramViewport>
+    </>
   );
 }
