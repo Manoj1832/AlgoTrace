@@ -74,43 +74,96 @@ export const minPathSumProblem: ProblemDefinition = {
       simulate: (input) => {
         const grid = (Array.isArray(input.grid) ? input.grid : [[1, 3, 1], [1, 5, 1], [4, 2, 1]]) as number[][];
         const m = grid.length, n = grid[0].length;
-        const dp = Array.from({ length: m }, () => Array(n).fill(0));
+        const dp: (number | string)[][] = Array.from({ length: m }, () => Array(n).fill("·"));
         const sb = new StepBuilder();
 
         for (let r = 0; r < m; r++) {
           for (let c = 0; c < n; c++) {
+            const arrows: { from: [number, number]; to: [number, number]; color: "green" | "yellow"; label: string; dashed?: boolean }[] = [];
+            const dpChoices: { label: string; value: string; status: "chosen" | "skipped" | "blocked" | "added"; detail?: string }[] = [];
+            const highlights: { target: string; key: string; color: "blue" | "green" | "yellow"; label?: string }[] = [
+              { target: "inputCell", key: `${r},${c}`, color: "blue", label: `+${grid[r][c]}` },
+            ];
             let dir = "start";
-            if (r === 0 && c === 0) dp[r][c] = grid[0][0];
-            else if (r === 0) { dp[r][c] = dp[0][c - 1] + grid[0][c]; dir = "→"; }
-            else if (c === 0) { dp[r][c] = dp[r - 1][0] + grid[r][0]; dir = "↓"; }
-            else {
-              const fromTop = dp[r - 1][c];
-              const fromLeft = dp[r][c - 1];
-              dp[r][c] = Math.min(fromTop, fromLeft) + grid[r][c];
-              dir = fromTop <= fromLeft ? "↓" : "→";
+            let formula = `dp[0][0] = ${grid[0][0]}`;
+
+            if (r === 0 && c === 0) {
+              dp[r][c] = grid[0][0];
+              dpChoices.push({ label: "Start", value: String(grid[0][0]), status: "chosen", detail: "seed cell" });
+            } else if (r === 0) {
+              const left = Number(dp[0][c - 1]);
+              dp[r][c] = left + grid[0][c];
+              dir = "→";
+              formula = `${left} + ${grid[0][c]} = ${dp[r][c]}`;
+              arrows.push({ from: [0, c - 1], to: [0, c], color: "green", label: `+${grid[0][c]}` });
+              highlights.push({ target: "cell", key: `0,${c - 1}`, color: "green" });
+              dpChoices.push({ label: "Top ↑", value: "—", status: "blocked", detail: "row 0" });
+              dpChoices.push({ label: "Left ←", value: `${left}+${grid[0][c]}=${dp[r][c]}`, status: "chosen" });
+            } else if (c === 0) {
+              const top = Number(dp[r - 1][0]);
+              dp[r][c] = top + grid[r][0];
+              dir = "↓";
+              formula = `${top} + ${grid[r][0]} = ${dp[r][c]}`;
+              arrows.push({ from: [r - 1, 0], to: [r, 0], color: "green", label: `+${grid[r][0]}` });
+              highlights.push({ target: "cell", key: `${r - 1},0`, color: "green" });
+              dpChoices.push({ label: "Top ↑", value: `${top}+${grid[r][0]}=${dp[r][c]}`, status: "chosen" });
+              dpChoices.push({ label: "Left ←", value: "—", status: "blocked", detail: "col 0" });
+            } else {
+              const fromTop = Number(dp[r - 1][c]);
+              const fromLeft = Number(dp[r][c - 1]);
+              const pickTop = fromTop <= fromLeft;
+              dp[r][c] = (pickTop ? fromTop : fromLeft) + grid[r][c];
+              dir = pickTop ? "↓" : "→";
+              formula = `min(${fromTop},${fromLeft}) + ${grid[r][c]} = ${dp[r][c]}`;
+              arrows.push({ from: [r - 1, c], to: [r, c], color: pickTop ? "green" : "yellow", label: pickTop ? `+${grid[r][c]}` : "skip", dashed: !pickTop });
+              arrows.push({ from: [r, c - 1], to: [r, c], color: pickTop ? "yellow" : "green", label: pickTop ? "skip" : `+${grid[r][c]}`, dashed: pickTop });
+              highlights.push({ target: "cell", key: `${r - 1},${c}`, color: pickTop ? "green" : "yellow" });
+              highlights.push({ target: "cell", key: `${r},${c - 1}`, color: pickTop ? "yellow" : "green" });
+              dpChoices.push({ label: "From Top ↓", value: `${fromTop}+${grid[r][c]}=${fromTop + grid[r][c]}`, status: pickTop ? "chosen" : "skipped", detail: pickTop ? `${fromTop} ≤ ${fromLeft}` : `${fromTop} > ${fromLeft}` });
+              dpChoices.push({ label: "From Left →", value: `${fromLeft}+${grid[r][c]}=${fromLeft + grid[r][c]}`, status: pickTop ? "skipped" : "chosen", detail: pickTop ? `${fromLeft} > ${fromTop}` : `${fromLeft} < ${fromTop}` });
             }
+            highlights.push({ target: "cell", key: `${r},${c}`, color: "blue", label: dir });
+
             sb.add({
               operation: `dp[${r}][${c}] = ${dp[r][c]} (${dir})`,
               javaLines: [r === 0 && c === 0 ? 7 : r === 0 ? 8 : c === 0 ? 9 : 10],
               pythonLines: [r === 0 && c === 0 ? 7 : r === 0 ? 8 : c === 0 ? 9 : 10],
               variables: { r, c, cost: grid[r][c], val: dp[r][c], dir },
-              dataStructures: { grid: dp.map((row) => [...row]), gridTitle: "Cumulative DP Sum" },
-              highlights: [{ target: "cell", key: `${r},${c}`, color: "blue", label: dir }],
-              explanation: `dp[${r}][${c}] = ${dp[r][c]} (entered ${dir}, cost ${grid[r][c]}).`,
+              pointers: { r, c },
+              dataStructures: {
+                inputGrid: grid.map((row) => [...row]),
+                inputGridTitle: "Input Cost Grid",
+                grid: dp.map((row) => [...row]),
+                gridTitle: "DP Min Sum",
+                arrows,
+                formula,
+                dpChoices,
+              },
+              highlights,
+              explanation: `dp[${r}][${c}] = ${formula} (${dir}).`,
               isIterationBoundary: true,
-              dryRun: { cell: `(${r},${c})`, from: dir, dp: dp[r][c] },
+              dryRun: { cell: `(${r},${c})`, from: dir, dp: Number(dp[r][c]) },
             });
           }
         }
 
-        const ans = dp[m - 1][n - 1];
+        const ans = Number(dp[m - 1][n - 1]);
         sb.add({
           operation: `Return ${ans}`,
           javaLines: [13],
           pythonLines: [11],
           variables: { result: ans },
-          dataStructures: { grid: dp, gridTitle: "Final DP Matrix" },
-          highlights: [{ target: "cell", key: `${m - 1},${n - 1}`, color: "green", label: String(ans) }],
+          dataStructures: {
+            inputGrid: grid.map((row) => [...row]),
+            inputGridTitle: "Input Cost Grid",
+            grid: dp.map((row) => [...row]),
+            gridTitle: "Final DP Matrix",
+            formula: `answer = ${ans}`,
+          },
+          highlights: [
+            { target: "inputCell", key: `${m - 1},${n - 1}`, color: "green" },
+            { target: "cell", key: `${m - 1},${n - 1}`, color: "green", label: String(ans) },
+          ],
           explanation: `Minimum path sum to (${m - 1}, ${n - 1}) is ${ans}.`,
           output: ans,
           isOutputStep: true,

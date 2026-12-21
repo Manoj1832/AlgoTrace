@@ -910,17 +910,45 @@ export const NC_DP: ProblemDefinition[] = [
       const n = Math.min(8, Math.max(1, numVal(input.n, 4)));
       const dp: number[][] = Array.from({ length: m }, (_, r) => Array.from({ length: n }, (_, c) => (r === 0 || c === 0 ? 1 : 0)));
       const sb = new StepBuilder();
+      sb.add({
+        operation: "Seed row 0 & col 0 = 1",
+        javaLines: [4, 5],
+        pythonLines: [3],
+        variables: { m, n },
+        dataStructures: { grid: dp.map((row) => [...row]), gridTitle: "Paths Base Table", formula: "edge cells = 1" },
+        explanation: "Only 1 straight path exists along top row or left column.",
+        dryRun: { cell: "borders", sum: 1 },
+      });
       for (let r = 1; r < m; r++) {
         for (let c = 1; c < n; c++) {
-          dp[r][c] = dp[r - 1][c] + dp[r][c - 1];
+          const top = dp[r - 1][c];
+          const left = dp[r][c - 1];
+          dp[r][c] = top + left;
           sb.add({
-            operation: `dp[${r}][${c}] = ${dp[r - 1][c]}+${dp[r][c - 1]}`,
+            operation: `dp[${r}][${c}] = ${top}+${left}`,
             javaLines: [8],
             pythonLines: [6],
-            variables: { r, c, val: dp[r][c] },
-            dataStructures: { grid: dp.map((row) => [...row]), gridTitle: "paths table" },
-            highlights: [{ target: "cell", key: `${r},${c}`, color: "blue" }],
-            explanation: `Paths into (${r},${c}) = ${dp[r - 1][c]} (top) + ${dp[r][c - 1]} (left) = ${dp[r][c]}.`,
+            variables: { r, c, top, left, val: dp[r][c] },
+            pointers: { r, c },
+            dataStructures: {
+              grid: dp.map((row) => [...row]),
+              gridTitle: "paths table",
+              arrows: [
+                { from: [r - 1, c], to: [r, c], color: "blue", label: `+${top}` },
+                { from: [r, c - 1], to: [r, c], color: "blue", label: `+${left}` },
+              ],
+              formula: `${top} + ${left} = ${dp[r][c]}`,
+              dpChoices: [
+                { label: "From Top ↓", value: `+${top}`, status: "added" },
+                { label: "From Left →", value: `+${left}`, status: "added" },
+              ],
+            },
+            highlights: [
+              { target: "cell", key: `${r - 1},${c}`, color: "yellow" },
+              { target: "cell", key: `${r},${c - 1}`, color: "yellow" },
+              { target: "cell", key: `${r},${c}`, color: "blue", label: String(dp[r][c]) },
+            ],
+            explanation: `Add both ways into (${r},${c}): ${top} (top) + ${left} (left) = ${dp[r][c]}.`,
             isIterationBoundary: true,
             dryRun: { cell: `(${r},${c})`, sum: dp[r][c] },
           });
@@ -985,26 +1013,53 @@ export const NC_DP: ProblemDefinition[] = [
       const a = strVal(input.text1, "abcde");
       const b = strVal(input.text2, "ace");
       const m = a.length, n = b.length;
+      const rowLabels = ['""', ...a.split("")];
+      const colLabels = ['""', ...b.split("")];
       const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
       const sb = new StepBuilder();
       for (let i = 1; i <= m; i++) {
         for (let j = 1; j <= n; j++) {
           const match = a[i - 1] === b[j - 1];
-          dp[i][j] = match ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+          const diag = dp[i - 1][j - 1];
+          const top = dp[i - 1][j];
+          const left = dp[i][j - 1];
+          dp[i][j] = match ? diag + 1 : Math.max(top, left);
+          const pickTop = top >= left;
+          const arrows = match
+            ? [{ from: [i - 1, j - 1] as [number, number], to: [i, j] as [number, number], color: "green" as const, label: "+1" }]
+            : [
+                { from: [i - 1, j] as [number, number], to: [i, j] as [number, number], color: (pickTop ? "green" : "yellow") as "green" | "yellow", label: pickTop ? "max" : "skip", dashed: !pickTop },
+                { from: [i, j - 1] as [number, number], to: [i, j] as [number, number], color: (pickTop ? "yellow" : "green") as "green" | "yellow", label: pickTop ? "skip" : "max", dashed: pickTop },
+              ];
+          const dpChoices = match
+            ? [{ label: `Match '${a[i - 1]}' ↘`, value: `${diag}+1=${diag + 1}`, status: "chosen" as const }]
+            : [
+                { label: `Skip '${a[i - 1]}' ↓`, value: String(top), status: (pickTop ? "chosen" : "skipped") as "chosen" | "skipped" },
+                { label: `Skip '${b[j - 1]}' →`, value: String(left), status: (pickTop ? "skipped" : "chosen") as "chosen" | "skipped" },
+              ];
           sb.add({
             operation: `${a[i - 1]} vs ${b[j - 1]} → ${dp[i][j]}`,
             javaLines: [7, 8, 9],
             pythonLines: [7, 8],
             variables: { i, j, match, val: dp[i][j] },
-            dataStructures: { grid: dp.map((r) => [...r]), gridTitle: `LCS("${a}", "${b}")` },
+            pointers: { i: i - 1, j: j - 1 },
+            dataStructures: {
+              grid: dp.map((r) => [...r]),
+              gridTitle: `LCS("${a}", "${b}")`,
+              rowLabels,
+              colLabels,
+              arrows,
+              formula: match ? `diag(${diag}) + 1 = ${dp[i][j]}` : `max(top=${top}, left=${left}) = ${dp[i][j]}`,
+              dpChoices,
+            },
             highlights: [{ target: "cell", key: `${i},${j}`, color: match ? "green" : "blue" }],
-            explanation: match ? `Match '${a[i - 1]}'! Diagonal + 1 = ${dp[i][j]}.` : `Mismatch: max(${dp[i - 1][j]}, ${dp[i][j - 1]}) = ${dp[i][j]}.`,
+            explanation: match ? `Match '${a[i - 1]}'! Diagonal + 1 = ${dp[i][j]}.` : `Mismatch: max(skip '${a[i - 1]}'=${top}, skip '${b[j - 1]}'=${left}) = ${dp[i][j]}.`,
             isIterationBoundary: true,
             dryRun: { pair: `${a[i - 1]}/${b[j - 1]}`, match: String(match), dp: dp[i][j] },
           });
         }
       }
-      sb.add({ operation: `Return ${dp[m][n]}`, javaLines: [10], pythonLines: [9], variables: { result: dp[m][n] }, dataStructures: { grid: dp.map((r) => [...r]), gridTitle: "LCS complete" }, highlights: [{ target: "cell", key: `${m},${n}`, color: "green" }], explanation: `LCS length is ${dp[m][n]}.`, output: dp[m][n], isOutputStep: true });
+      sb.add({ operation: `Return ${dp[m][n]}`, javaLines: [10], pythonLines: [9], variables: { result: dp[m][n] }, dataStructures: { grid: dp.map((r) => [...r]), gridTitle: "LCS complete", rowLabels, colLabels }, highlights: [{ target: "cell", key: `${m},${n}`, color: "green" }], explanation: `LCS length is ${dp[m][n]}.`, output: dp[m][n], isOutputStep: true });
       return sb.build();
     },
   }),
@@ -1063,14 +1118,28 @@ export const NC_DP: ProblemDefinition[] = [
       dp[0] = true;
       const sb = new StepBuilder();
       for (const x of stones) {
-        for (let s = half; s >= x; s--) dp[s] = dp[s] || dp[s - x];
+        const prevBest = dp.lastIndexOf(true);
+        const newlyAdded: number[] = [];
+        for (let s = half; s >= x; s--) {
+          if (!dp[s] && dp[s - x]) newlyAdded.push(s);
+          dp[s] = dp[s] || dp[s - x];
+        }
         const bestS = dp.lastIndexOf(true);
         sb.add({
           operation: `Add stone ${x}`,
           javaLines: [7],
           pythonLines: [8],
           variables: { stone: x, bestS, diff: total - 2 * bestS },
-          dataStructures: { array: stones, arrayLabel: "stones", dp: dp.slice(0, Math.min(dp.length, 20)).map((v) => (v ? "T" : "·")) },
+          dataStructures: {
+            array: stones,
+            arrayLabel: "stones",
+            dp: dp.slice(0, Math.min(dp.length, 20)).map((v) => (v ? "T" : "·")),
+            dpLabel: `reachable ≤ ${half}`,
+            dpChoices: [
+              { label: `Skip ${x}`, value: `best=${prevBest}`, status: "skipped", detail: "keep old sums" },
+              { label: `Take +${x}`, value: newlyAdded.length > 0 ? `+${newlyAdded.length} new` : "none new", status: newlyAdded.length > 0 ? "added" : "skipped", detail: `best=${bestS}` },
+            ],
+          },
           explanation: `Closest sum ≤ ${half} is ${bestS} (gap ${total - 2 * bestS}).`,
           isIterationBoundary: true,
           dryRun: { stone: x, bestS },
@@ -1132,17 +1201,30 @@ export const NC_DP: ProblemDefinition[] = [
       const sb = new StepBuilder();
       for (let i = 1; i < prices.length; i++) {
         const p = prices[i];
+        const prevHold = hold;
         const prevSold = sold;
-        sold = hold + p;
-        hold = Math.max(hold, rest - p);
-        rest = Math.max(rest, prevSold);
+        const prevRest = rest;
+        const buyNow = prevRest - p;
+        sold = prevHold + p;
+        hold = Math.max(prevHold, buyNow);
+        rest = Math.max(prevRest, prevSold);
         sb.add({
           operation: `Day ${i}: p=${p}`,
           javaLines: [6, 7, 8],
           pythonLines: [5],
           variables: { day: i, price: p, hold, sold, rest },
           pointers: { i },
-          dataStructures: { array: prices, arrayLabel: "prices", dp: [hold, sold, rest], dpLabel: "hold|sold|rest" },
+          dataStructures: {
+            array: prices,
+            arrayLabel: "prices",
+            dp: [hold, sold, rest],
+            dpLabel: "hold|sold|rest",
+            dpChoices: [
+              { label: `Hold (keep ${prevHold})`, value: String(hold), status: hold === prevHold ? "skipped" : "chosen", detail: `vs buy ${buyNow}` },
+              { label: `Sell (${prevHold}+${p})`, value: String(sold), status: "chosen" },
+              { label: `Rest/Cooldown`, value: String(rest), status: rest === prevSold ? "chosen" : "skipped", detail: `max(${prevRest},${prevSold})` },
+            ],
+          },
           explanation: `After day ${i} (price ${p}): hold=${hold}, sold=${sold}, rest=${rest}.`,
           isIterationBoundary: true,
           dryRun: { day: i, p, hold, sold, rest },
@@ -1205,21 +1287,47 @@ export const NC_DP: ProblemDefinition[] = [
       const coins = arrOfNum(input.coins, [1, 2, 5]);
       const dp = new Array(amount + 1).fill(0);
       dp[0] = 1;
+      const mat: number[][] = [Array.from(dp)];
+      const rowLabels = ["0"];
       const sb = new StepBuilder();
-      for (const c of coins) {
+      for (let ci = 0; ci < coins.length; ci++) {
+        const c = coins[ci];
+        rowLabels.push(`+${c}`);
+        const prevRow = [...dp];
         for (let a = c; a <= amount; a++) dp[a] += dp[a - c];
+        mat.push([...dp]);
+        const sample = amount;
+        const skipWays = prevRow[sample];
+        const addWays = sample >= c ? dp[sample - c] : 0;
         sb.add({
           operation: `Add coin ${c}`,
           javaLines: [5, 6, 7],
           pythonLines: [5, 6, 7],
-          variables: { coin: c, waysAtAmount: dp[amount] },
-          dataStructures: { array: coins, arrayLabel: "coins", dp: [...dp], dpLabel: "ways[]" },
-          explanation: `After allowing coin ${c}, dp[${amount}] = ${dp[amount]}.`,
+          variables: { coin: c, skipWays, addWays, waysAtAmount: dp[amount] },
+          dataStructures: {
+            array: coins,
+            arrayLabel: "coins",
+            grid: mat.map((r) => [...r]),
+            gridTitle: "Coin × Amount Ways",
+            rowLabels: [...rowLabels],
+            dp: [...dp],
+            dpLabel: "rolling dp[]",
+            arrows: sample >= c ? [
+              { from: [ci, sample], to: [ci + 1, sample], color: "yellow", label: "skip", dashed: true },
+              { from: [ci + 1, sample - c], to: [ci + 1, sample], color: "blue", label: `+${addWays}` },
+            ] : [{ from: [ci, sample], to: [ci + 1, sample], color: "yellow", label: "skip" }],
+            dpChoices: [
+              { label: `Skip coin ${c}`, value: String(skipWays), status: "added" },
+              { label: `Use coin ${c}`, value: sample >= c ? `+dp[${sample - c}]=${addWays}` : "n/a", status: sample >= c ? "added" : "blocked" },
+            ],
+          },
+          highlights: [{ target: "cell", key: `${ci + 1},${sample}`, color: "green" }],
+          explanation: `Coin ${c}: ways[${amount}] = skip(${skipWays}) + use(${addWays}) = ${dp[amount]}.`,
           isIterationBoundary: true,
           dryRun: { coin: c, dp: JSON.stringify(dp) },
         });
       }
-      sb.add({ operation: `Return ${dp[amount]}`, javaLines: [8], pythonLines: [8], variables: { result: dp[amount] }, dataStructures: { dp: [...dp] }, highlights: [{ target: "dp", key: amount, color: "green" }], explanation: `${dp[amount]} unique coin combination(s).`, output: dp[amount], isOutputStep: true });
+      sb.add({ operation: `Return ${dp[amount]}`, javaLines: [8], pythonLines: [8], variables: { result: dp[amount] }, dataStructures: { dp: [...dp], grid: mat, rowLabels }, highlights: [{ target: "dp", key: amount, color: "green" }], explanation: `${dp[amount]} unique coin combination(s).`, output: dp[amount], isOutputStep: true });
       return sb.build();
     },
   }),
@@ -1285,20 +1393,44 @@ export const NC_DP: ProblemDefinition[] = [
       const P = (total + target) / 2;
       const dp = new Array(P + 1).fill(0);
       dp[0] = 1;
-      for (const x of nums) {
+      const mat: number[][] = [[...dp]];
+      const rowLabels = ["0"];
+      for (let i = 0; i < nums.length; i++) {
+        const x = nums[i];
+        rowLabels.push(`±${x}`);
+        const prev = [...dp];
         for (let s = P; s >= x; s--) dp[s] += dp[s - x];
+        mat.push([...dp]);
+        const skipVal = prev[P];
+        const addVal = P >= x ? prev[P - x] : 0;
         sb.add({
           operation: `Process x=${x}`,
           javaLines: [8],
           pythonLines: [9],
           variables: { x, P, ways: dp[P] },
-          dataStructures: { array: nums, dp: [...dp], dpLabel: `target P=${P}` },
-          explanation: `Updated ways backward using ${x}. dp[${P}]=${dp[P]}.`,
+          dataStructures: {
+            array: nums,
+            grid: mat.map((r) => [...r]),
+            gridTitle: `Subset Ways (P=${P})`,
+            rowLabels: [...rowLabels],
+            dp: [...dp],
+            dpLabel: `target P=${P}`,
+            arrows: P >= x ? [
+              { from: [i, P], to: [i + 1, P], color: "yellow", label: "−x", dashed: true },
+              { from: [i, P - x], to: [i + 1, P], color: "blue", label: `+x` },
+            ] : [{ from: [i, P], to: [i + 1, P], color: "yellow", label: "−x" }],
+            dpChoices: [
+              { label: `Skip (−${x})`, value: String(skipVal), status: "added" },
+              { label: `Take (+${x})`, value: P >= x ? String(addVal) : "n/a", status: P >= x ? "added" : "blocked" },
+            ],
+          },
+          highlights: [{ target: "cell", key: `${i + 1},${P}`, color: "green" }],
+          explanation: `Updated backward with ${x}: dp[${P}] = skip(${skipVal}) + add(${addVal}) = ${dp[P]}.`,
           isIterationBoundary: true,
           dryRun: { num: x, "dp[P]": dp[P] },
         });
       }
-      sb.add({ operation: `Return ${dp[P]}`, javaLines: [9], pythonLines: [10], variables: { result: dp[P] }, dataStructures: { dp: [...dp] }, highlights: [{ target: "dp", key: P, color: "green" }], explanation: `${dp[P]} valid sign assignment(s).`, output: dp[P], isOutputStep: true });
+      sb.add({ operation: `Return ${dp[P]}`, javaLines: [9], pythonLines: [10], variables: { result: dp[P] }, dataStructures: { dp: [...dp], grid: mat, rowLabels }, highlights: [{ target: "dp", key: P, color: "green" }], explanation: `${dp[P]} valid sign assignment(s).`, output: dp[P], isOutputStep: true });
       return sb.build();
     },
   }),
@@ -1357,8 +1489,35 @@ export const NC_DP: ProblemDefinition[] = [
       for (let len = 2; len <= n; len++) {
         for (let l = 0; l + len - 1 < n; l++) {
           const r = l + len - 1;
-          dp[l][r] = Math.max(piles[l] - dp[l + 1][r], piles[r] - dp[l][r - 1]);
-          sb.add({ operation: `dp[${l}][${r}] = ${dp[l][r]}`, javaLines: [9], pythonLines: [9], variables: { l, r, lead: dp[l][r] }, dataStructures: { grid: dp.map((row) => [...row]), gridTitle: "advantage DP" }, highlights: [{ target: "cell", key: `${l},${r}`, color: "blue" }], explanation: `Best lead on [${l}..${r}] is ${dp[l][r]}.`, isIterationBoundary: true, dryRun: { range: `[${l}..${r}]`, lead: dp[l][r] } });
+          const takeL = piles[l] - dp[l + 1][r];
+          const takeR = piles[r] - dp[l][r - 1];
+          const pickL = takeL >= takeR;
+          dp[l][r] = Math.max(takeL, takeR);
+          sb.add({
+            operation: `dp[${l}][${r}] = ${dp[l][r]}`,
+            javaLines: [9],
+            pythonLines: [9],
+            variables: { l, r, takeL, takeR, lead: dp[l][r] },
+            dataStructures: {
+              array: piles,
+              arrayLabel: "piles",
+              grid: dp.map((row) => [...row]),
+              gridTitle: "advantage DP",
+              arrows: [
+                { from: [l + 1, r], to: [l, r], color: pickL ? "green" : "yellow", label: pickL ? `L:${piles[l]}` : "skip", dashed: !pickL },
+                { from: [l, r - 1], to: [l, r], color: pickL ? "yellow" : "green", label: pickL ? "skip" : `R:${piles[r]}`, dashed: pickL },
+              ],
+              formula: `max(${piles[l]}-${dp[l + 1][r]}, ${piles[r]}-${dp[l][r - 1]}) = ${dp[l][r]}`,
+              dpChoices: [
+                { label: `Take Left (${piles[l]})`, value: String(takeL), status: pickL ? "chosen" : "skipped" },
+                { label: `Take Right (${piles[r]})`, value: String(takeR), status: pickL ? "skipped" : "chosen" },
+              ],
+            },
+            highlights: [{ target: "cell", key: `${l},${r}`, color: "blue" }],
+            explanation: `Best lead on [${l}..${r}] is ${dp[l][r]} (pick ${pickL ? "left" : "right"}).`,
+            isIterationBoundary: true,
+            dryRun: { range: `[${l}..${r}]`, lead: dp[l][r] },
+          });
         }
       }
       const ans = dp[0][n - 1] > 0;
@@ -1425,12 +1584,47 @@ export const NC_DP: ProblemDefinition[] = [
       for (let i = n - 1; i >= 0; i--) suf[i] = suf[i + 1] + piles[i];
       const dp = Array.from({ length: n + 1 }, () => new Array(n + 1).fill(0));
       const sb = new StepBuilder();
+      const cols = Math.min(n + 1, 6);
       for (let i = n - 1; i >= 0; i--) {
+        const choicesM1: { label: string; value: string; status: "chosen" | "skipped" | "blocked" | "added"; detail?: string }[] = [];
         for (let m = 1; m <= n; m++) {
-          if (i + 2 * m >= n) dp[i][m] = suf[i];
-          else for (let x = 1; x <= 2 * m; x++) dp[i][m] = Math.max(dp[i][m], suf[i] - dp[i + x][Math.min(n, Math.max(m, x))]);
+          if (i + 2 * m >= n) {
+            dp[i][m] = suf[i];
+            if (m === 1) choicesM1.push({ label: "Take all", value: String(suf[i]), status: "chosen", detail: `i+2M≥n` });
+          } else {
+            let bestX = 1;
+            const cands: { x: number; val: number }[] = [];
+            for (let x = 1; x <= 2 * m; x++) {
+              const val = suf[i] - dp[i + x][Math.min(n, Math.max(m, x))];
+              cands.push({ x, val });
+              if (val > dp[i][m]) { dp[i][m] = val; bestX = x; }
+            }
+            if (m === 1) {
+              for (const c of cands) {
+                choicesM1.push({ label: `Take X=${c.x}`, value: String(c.val), status: c.x === bestX ? "chosen" : "skipped", detail: `suf-dp[${i + c.x}][${Math.max(1, c.x)}]` });
+              }
+            }
+          }
         }
-        sb.add({ operation: `Row i=${i}`, javaLines: [9, 12], pythonLines: [9, 11], variables: { i, suf: suf[i], dpM1: dp[i][1] }, dataStructures: { grid: dp.slice(0, n).map((r) => r.slice(1, Math.min(n + 1, 6))), gridTitle: "dp[i][m]" }, highlights: [{ target: "cell", key: `${i},0`, color: "blue" }], explanation: `Computed best stones from pile ${i} (suffix=${suf[i]}).`, isIterationBoundary: true, dryRun: { i, "m=1": dp[i][1], "m=2": dp[i][2] ?? dp[i][1] } });
+        sb.add({
+          operation: `Row i=${i}`,
+          javaLines: [9, 12],
+          pythonLines: [9, 11],
+          variables: { i, suf: suf[i], dpM1: dp[i][1] },
+          dataStructures: {
+            array: piles,
+            arrayLabel: "piles",
+            grid: dp.slice(0, n).map((r) => r.slice(1, cols)),
+            gridTitle: "dp[i][M]",
+            colLabels: Array.from({ length: cols - 1 }, (_, k) => `M=${k + 1}`),
+            arrows: i + 1 < n ? [{ from: [i + 1, 0], to: [i, 0], color: "blue", label: "M=1" }] : [],
+            dpChoices: choicesM1,
+          },
+          highlights: [{ target: "cell", key: `${i},0`, color: "blue", label: String(dp[i][1]) }],
+          explanation: `Best stones from pile ${i} (suffix=${suf[i]}): dp[${i}][1] = ${dp[i][1]}.`,
+          isIterationBoundary: true,
+          dryRun: { i, "m=1": dp[i][1], "m=2": dp[i][2] ?? dp[i][1] },
+        });
       }
       sb.add({ operation: `Return ${dp[0][1]}`, javaLines: [15], pythonLines: [12], variables: { result: dp[0][1] }, dataStructures: { grid: dp.slice(0, n).map((r) => r.slice(1, Math.min(n + 1, 6))) }, highlights: [{ target: "cell", key: "0,0", color: "green" }], explanation: `Alice collects at most ${dp[0][1]} stones.`, output: dp[0][1], isOutputStep: true });
       return sb.build();
@@ -1515,10 +1709,46 @@ export const NC_DP: ProblemDefinition[] = [
         for (let c = 0; c < n; c++) {
           const v = dfs(r, c);
           best = Math.max(best, v);
-          sb.add({ operation: `memo[${r}][${c}] = ${v}`, javaLines: [8, 19], pythonLines: [11, 12], variables: { r, c, memo: v, best }, dataStructures: { grid: memo.map((row) => [...row]), gridTitle: "memoized lengths" }, highlights: [{ target: "cell", key: `${r},${c}`, color: v === best ? "green" : "blue" }], explanation: `Longest increasing path from (${r},${c}) (val ${mat[r][c]}) is ${v}.`, isIterationBoundary: true, dryRun: { cell: `(${r},${c})`, val: mat[r][c], memo: v } });
+          const arrows: { from: [number, number]; to: [number, number]; color: "green" | "yellow"; label?: string; dashed?: boolean }[] = [];
+          const dpChoices: { label: string; value: string; status: "chosen" | "skipped" | "blocked" | "added"; detail?: string }[] = [];
+          for (const [label, dr, dc] of [["↓", 1, 0], ["↑", -1, 0], ["→", 0, 1], ["←", 0, -1]] as [string, number, number][]) {
+            const nr = r + dr, nc = c + dc;
+            if (nr < 0 || nc < 0 || nr >= m || nc >= n) continue;
+            const inc = mat[nr][nc] > mat[r][c];
+            if (inc) {
+              const isBest = 1 + memo[nr][nc] === v;
+              arrows.push({ from: [nr, nc], to: [r, c], color: isBest ? "green" : "yellow", label: isBest ? `+1` : undefined, dashed: !isBest });
+              dpChoices.push({ label: `${label} (${mat[nr][nc]})`, value: `1+${memo[nr][nc]}=${1 + memo[nr][nc]}`, status: isBest ? "chosen" : "skipped" });
+            } else {
+              dpChoices.push({ label: `${label} (${mat[nr][nc]})`, value: "skip", status: "blocked", detail: `≤${mat[r][c]}` });
+            }
+          }
+          sb.add({
+            operation: `memo[${r}][${c}] = ${v}`,
+            javaLines: [8, 19],
+            pythonLines: [11, 12],
+            variables: { r, c, val: mat[r][c], memo: v, best },
+            pointers: { r, c },
+            dataStructures: {
+              inputGrid: mat.map((row) => [...row]),
+              inputGridTitle: "Input Matrix",
+              grid: memo.map((row) => [...row]),
+              gridTitle: "memoized lengths",
+              arrows,
+              formula: `best from (${r},${c}) = ${v}`,
+              dpChoices,
+            },
+            highlights: [
+              { target: "inputCell", key: `${r},${c}`, color: "blue" },
+              { target: "cell", key: `${r},${c}`, color: v === best ? "green" : "blue", label: String(v) },
+            ],
+            explanation: `Longest increasing path from (${r},${c}) (val ${mat[r][c]}) is ${v}.`,
+            isIterationBoundary: true,
+            dryRun: { cell: `(${r},${c})`, val: mat[r][c], memo: v },
+          });
         }
       }
-      sb.add({ operation: `Return ${best}`, javaLines: [9], pythonLines: [12], variables: { result: best }, dataStructures: { grid: memo.map((row) => [...row]), gridTitle: "final memo" }, explanation: `Longest increasing path length is ${best}.`, output: best, isOutputStep: true });
+      sb.add({ operation: `Return ${best}`, javaLines: [9], pythonLines: [12], variables: { result: best }, dataStructures: { inputGrid: mat.map((row) => [...row]), inputGridTitle: "Input Matrix", grid: memo.map((row) => [...row]), gridTitle: "final memo" }, explanation: `Longest increasing path length is ${best}.`, output: best, isOutputStep: true });
       return sb.build();
     },
   }),
@@ -1578,16 +1808,55 @@ export const NC_DP: ProblemDefinition[] = [
       const s = strVal(input.s, "rabbbit");
       const t = strVal(input.t, "rabbit");
       const m = s.length, n = t.length;
+      const rowLabels = ['""', ...s.split("")];
+      const colLabels = ['""', ...t.split("")];
       const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
       for (let i = 0; i <= m; i++) dp[i][0] = 1;
       const sb = new StepBuilder();
       for (let i = 1; i <= m; i++) {
         for (let j = 1; j <= n; j++) {
-          dp[i][j] = dp[i - 1][j] + (s[i - 1] === t[j - 1] ? dp[i - 1][j - 1] : 0);
+          const skip = dp[i - 1][j];
+          const match = s[i - 1] === t[j - 1];
+          const take = match ? dp[i - 1][j - 1] : 0;
+          dp[i][j] = skip + take;
+          const arrows = match
+            ? [
+                { from: [i - 1, j] as [number, number], to: [i, j] as [number, number], color: "yellow" as const, label: `skip:${skip}` },
+                { from: [i - 1, j - 1] as [number, number], to: [i, j] as [number, number], color: "green" as const, label: `add:${take}` },
+              ]
+            : [{ from: [i - 1, j] as [number, number], to: [i, j] as [number, number], color: "yellow" as const, label: `skip` }];
+          const dpChoices = match
+            ? [
+                { label: `Skip s[${i - 1}] ↓`, value: `+${skip}`, status: "added" as const },
+                { label: `Match '${s[i - 1]}' ↘`, value: `+${take}`, status: "added" as const },
+              ]
+            : [
+                { label: `Skip s[${i - 1}] ↓`, value: String(skip), status: "chosen" as const },
+                { label: `Match '${s[i - 1]}'≠'${t[j - 1]}'`, value: "0", status: "blocked" as const },
+              ];
+          sb.add({
+            operation: `(${i},${j}) '${s[i - 1]}' vs '${t[j - 1]}' → ${dp[i][j]}`,
+            javaLines: [8, 9],
+            pythonLines: [8, 9],
+            variables: { i, j, skip, take, ways: dp[i][j] },
+            pointers: { i: i - 1, j: j - 1 },
+            dataStructures: {
+              grid: dp.map((r) => [...r]),
+              gridTitle: `Distinct Subseq ("${s}" / "${t}")`,
+              rowLabels,
+              colLabels,
+              arrows,
+              formula: match ? `${skip} + ${take} = ${dp[i][j]}` : `skip = ${skip}`,
+              dpChoices,
+            },
+            highlights: [{ target: "cell", key: `${i},${j}`, color: match ? "green" : "blue" }],
+            explanation: match ? `Match '${s[i - 1]}': add skip(${skip}) + match(${take}) = ${dp[i][j]}.` : `Mismatch: skip '${s[i - 1]}' → ${skip}.`,
+            isIterationBoundary: true,
+            dryRun: { i, row: `(${i},${j})=${dp[i][j]}` },
+          });
         }
-        sb.add({ operation: `Row i=${i} ('${s[i - 1]}')`, javaLines: [8, 9], pythonLines: [8, 9], variables: { i, char: s[i - 1], ways: dp[i][n] }, dataStructures: { grid: dp.map((r) => [...r]), gridTitle: `dp for "${s}" / "${t}"` }, highlights: [{ target: "cell", key: `${i},${n}`, color: "blue" }], explanation: `Prefix "${s.slice(0, i)}" forms "${t}" in ${dp[i][n]} way(s).`, isIterationBoundary: true, dryRun: { i, row: JSON.stringify(dp[i]) } });
       }
-      sb.add({ operation: `Return ${dp[m][n]}`, javaLines: [11], pythonLines: [10], variables: { result: dp[m][n] }, dataStructures: { grid: dp.map((r) => [...r]) }, highlights: [{ target: "cell", key: `${m},${n}`, color: "green" }], explanation: `Total distinct subsequences: ${dp[m][n]}.`, output: dp[m][n], isOutputStep: true });
+      sb.add({ operation: `Return ${dp[m][n]}`, javaLines: [11], pythonLines: [10], variables: { result: dp[m][n] }, dataStructures: { grid: dp.map((r) => [...r]), rowLabels, colLabels }, highlights: [{ target: "cell", key: `${m},${n}`, color: "green" }], explanation: `Total distinct subsequences: ${dp[m][n]}.`, output: dp[m][n], isOutputStep: true });
       return sb.build();
     },
   }),
@@ -1654,11 +1923,38 @@ export const NC_DP: ProblemDefinition[] = [
         for (let l = 0; l + len < m; l++) {
           const r = l + len;
           let bestK = l + 1;
+          const dpChoices: { label: string; value: string; status: "chosen" | "skipped" | "blocked" | "added"; detail?: string }[] = [];
+          const candVals: { k: number; val: number; detail: string }[] = [];
           for (let k = l + 1; k < r; k++) {
             const val = dp[l][k] + a[l] * a[k] * a[r] + dp[k][r];
+            candVals.push({ k, val, detail: `${dp[l][k]}+${a[l]}·${a[k]}·${a[r]}+${dp[k][r]}` });
             if (val > dp[l][r]) { dp[l][r] = val; bestK = k; }
           }
-          sb.add({ operation: `(${l},${r}) best k=${bestK}`, javaLines: [12], pythonLines: [10], variables: { l, r, bestK, coins: dp[l][r] }, dataStructures: { array: a, arrayLabel: "padded", grid: dp.map((row) => [...row]), gridTitle: "interval coins" }, highlights: [{ target: "cell", key: `${l},${r}`, color: "blue" }], explanation: `Interval (${l},${r}) peaks at ${dp[l][r]} by bursting index ${bestK} (${a[bestK]}) last.`, isIterationBoundary: true, dryRun: { interval: `(${l},${r})`, bestK, coins: dp[l][r] } });
+          for (const cv of candVals) {
+            dpChoices.push({ label: `Last k=${cv.k} (${a[cv.k]})`, value: String(cv.val), status: cv.k === bestK ? "chosen" : "skipped", detail: cv.detail });
+          }
+          sb.add({
+            operation: `(${l},${r}) best k=${bestK}`,
+            javaLines: [12],
+            pythonLines: [10],
+            variables: { l, r, bestK, coins: dp[l][r] },
+            dataStructures: {
+              array: a,
+              arrayLabel: "padded",
+              grid: dp.map((row) => [...row]),
+              gridTitle: "interval coins",
+              arrows: [
+                { from: [l, bestK], to: [l, r], color: "green", label: "left" },
+                { from: [bestK, r], to: [l, r], color: "green", label: "right" },
+              ],
+              formula: `best k=${bestK} → ${dp[l][r]}`,
+              dpChoices,
+            },
+            highlights: [{ target: "cell", key: `${l},${r}`, color: "blue" }],
+            explanation: `Interval (${l},${r}) peaks at ${dp[l][r]} by bursting index ${bestK} (${a[bestK]}) last.`,
+            isIterationBoundary: true,
+            dryRun: { interval: `(${l},${r})`, bestK, coins: dp[l][r] },
+          });
         }
       }
       sb.add({ operation: `Return ${dp[0][m - 1]}`, javaLines: [14], pythonLines: [11], variables: { result: dp[0][m - 1] }, dataStructures: { grid: dp.map((r) => [...r]) }, highlights: [{ target: "cell", key: `0,${m - 1}`, color: "green" }], explanation: `Maximum coins: ${dp[0][m - 1]}.`, output: dp[0][m - 1], isOutputStep: true });
@@ -1733,6 +2029,8 @@ export const NC_DP: ProblemDefinition[] = [
       const s = strVal(input.s, "ab");
       const p = strVal(input.p, ".*");
       const m = s.length, n = p.length;
+      const rowLabels = ['""', ...s.split("")];
+      const colLabels = ['""', ...p.split("")];
       const dp = Array.from({ length: m + 1 }, () => new Array<boolean>(n + 1).fill(false));
       dp[0][0] = true;
       const fmt = () => dp.map((r) => r.map((v) => (v ? "T" : "·")));
@@ -1742,7 +2040,7 @@ export const NC_DP: ProblemDefinition[] = [
         javaLines: [5],
         pythonLines: [5],
         variables: { i: 0, j: 0, val: true },
-        dataStructures: { grid: fmt(), gridTitle: `init ("${s}" vs "${p}")` },
+        dataStructures: { grid: fmt(), gridTitle: `init ("${s}" vs "${p}")`, rowLabels, colLabels },
         highlights: [{ target: "cell", key: "0,0", color: "green", label: "T" }],
         explanation: "Empty string always matches empty pattern.",
         dryRun: { i: 0, row: dp[0].map((v) => (v ? "T" : ".")).join("") },
@@ -1750,27 +2048,68 @@ export const NC_DP: ProblemDefinition[] = [
       for (let j = 2; j <= n; j++) {
         if (p[j - 1] === "*") {
           dp[0][j] = dp[0][j - 2];
-          sb.add({ operation: `Empty match "${p.slice(0, j)}" → ${dp[0][j]}`, javaLines: [6, 7], pythonLines: [6, 7], variables: { i: 0, j, val: dp[0][j] }, dataStructures: { grid: fmt(), gridTitle: `init row 0 ("${p}")` }, highlights: [{ target: "cell", key: `0,${j}`, color: dp[0][j] ? "green" : "red" }], explanation: `'${p[j - 2]}*' can match empty string: ${dp[0][j]}.`, dryRun: { i: 0, row: dp[0].map((v) => (v ? "T" : ".")).join("") } });
+          sb.add({
+            operation: `Empty match "${p.slice(0, j)}" → ${dp[0][j]}`,
+            javaLines: [6, 7],
+            pythonLines: [6, 7],
+            variables: { i: 0, j, val: dp[0][j] },
+            dataStructures: {
+              grid: fmt(),
+              gridTitle: `init row 0 ("${p}")`,
+              rowLabels,
+              colLabels,
+              arrows: [{ from: [0, j - 2], to: [0, j], color: dp[0][j] ? "green" : "yellow", label: "skip*", dashed: !dp[0][j] }],
+              dpChoices: [{ label: `Skip '${p[j - 2]}*'`, value: String(dp[0][j]), status: dp[0][j] ? "chosen" : "skipped" }],
+            },
+            highlights: [{ target: "cell", key: `0,${j}`, color: dp[0][j] ? "green" : "red" }],
+            explanation: `'${p[j - 2]}*' can match empty string: ${dp[0][j]}.`,
+            dryRun: { i: 0, row: dp[0].map((v) => (v ? "T" : ".")).join("") },
+          });
         }
       }
       for (let i = 1; i <= m; i++) {
         for (let j = 1; j <= n; j++) {
-          if (p[j - 1] === "*") dp[i][j] = dp[i][j - 2] || ((p[j - 2] === "." || p[j - 2] === s[i - 1]) && dp[i - 1][j]);
-          else dp[i][j] = (p[j - 1] === "." || p[j - 1] === s[i - 1]) && dp[i - 1][j - 1];
+          const isStar = p[j - 1] === "*";
+          const arrows: { from: [number, number]; to: [number, number]; color: "green" | "yellow"; label: string; dashed?: boolean }[] = [];
+          const dpChoices: { label: string; value: string; status: "chosen" | "skipped" | "blocked" | "added"; detail?: string }[] = [];
+          if (isStar) {
+            const skipStar = dp[i][j - 2];
+            const charOk = p[j - 2] === "." || p[j - 2] === s[i - 1];
+            const extendStar = charOk && dp[i - 1][j];
+            dp[i][j] = skipStar || extendStar;
+            arrows.push({ from: [i, j - 2], to: [i, j], color: skipStar ? "green" : "yellow", label: "0x", dashed: !skipStar });
+            arrows.push({ from: [i - 1, j], to: [i, j], color: extendStar ? "green" : "yellow", label: "1+x", dashed: !extendStar });
+            dpChoices.push({ label: `Skip '${p[j - 2]}*' (0×)`, value: String(skipStar), status: skipStar ? "chosen" : "skipped" });
+            dpChoices.push({ label: `Extend '${p[j - 2]}*' (1+×)`, value: String(extendStar), status: extendStar ? "chosen" : charOk ? "skipped" : "blocked", detail: charOk ? `prev=${dp[i - 1][j]}` : `≠'${s[i - 1]}'` });
+          } else {
+            const charOk = p[j - 1] === "." || p[j - 1] === s[i - 1];
+            const prev = dp[i - 1][j - 1];
+            dp[i][j] = charOk && prev;
+            arrows.push({ from: [i - 1, j - 1], to: [i, j], color: dp[i][j] ? "green" : "yellow", label: charOk ? "match" : "≠", dashed: !dp[i][j] });
+            dpChoices.push({ label: `Match '${s[i - 1]}' vs '${p[j - 1]}'`, value: String(dp[i][j]), status: dp[i][j] ? "chosen" : charOk ? "skipped" : "blocked" });
+          }
           sb.add({
             operation: `dp[${i}][${j}]: '${s[i - 1]}' vs '${p[j - 1]}' → ${dp[i][j] ? "T" : "F"}`,
-            javaLines: p[j - 1] === "*" ? [11, 12] : [15],
-            pythonLines: p[j - 1] === "*" ? [11] : [13],
+            javaLines: isStar ? [11, 12] : [15],
+            pythonLines: isStar ? [11] : [13],
             variables: { i, j, ch: s[i - 1], pat: p[j - 1], match: dp[i][j] },
-            dataStructures: { grid: fmt(), gridTitle: `regex "${s}" vs "${p}"` },
+            pointers: { i: i - 1, j: j - 1 },
+            dataStructures: {
+              grid: fmt(),
+              gridTitle: `regex "${s}" vs "${p}"`,
+              rowLabels,
+              colLabels,
+              arrows,
+              dpChoices,
+            },
             highlights: [{ target: "cell", key: `${i},${j}`, color: dp[i][j] ? "green" : "red" }],
-            explanation: p[j - 1] === "*" ? `Star '${p[j - 2]}*': skip (${dp[i][j - 2]}) or extend (${dp[i - 1][j]}).` : `Single match '${s[i - 1]}' vs '${p[j - 1]}' → ${dp[i][j]}.`,
+            explanation: isStar ? `Star '${p[j - 2]}*': skip (${dp[i][j - 2]}) or extend (${dp[i - 1][j]}).` : `Single match '${s[i - 1]}' vs '${p[j - 1]}' → ${dp[i][j]}.`,
             isIterationBoundary: true,
             dryRun: { i, row: dp[i].map((v) => (v ? "T" : ".")).join("") },
           });
         }
       }
-      sb.add({ operation: `Return ${dp[m][n]}`, javaLines: [18], pythonLines: [14], variables: { result: dp[m][n] }, dataStructures: { grid: fmt() }, highlights: [{ target: "cell", key: `${m},${n}`, color: dp[m][n] ? "green" : "red" }], explanation: `Regex match result: ${dp[m][n]}.`, output: dp[m][n], isOutputStep: true });
+      sb.add({ operation: `Return ${dp[m][n]}`, javaLines: [18], pythonLines: [14], variables: { result: dp[m][n] }, dataStructures: { grid: fmt(), rowLabels, colLabels }, highlights: [{ target: "cell", key: `${m},${n}`, color: dp[m][n] ? "green" : "red" }], explanation: `Regex match result: ${dp[m][n]}.`, output: dp[m][n], isOutputStep: true });
       return sb.build();
     },
   }),

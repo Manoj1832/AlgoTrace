@@ -94,9 +94,13 @@ export const stockIVProblem: ProblemDefinition = {
 
         for (let i = 0; i < prices.length; i++) {
           const p = prices[i];
+          const dpChoices: { label: string; value: string; status: "chosen" | "skipped" | "blocked" | "added"; detail?: string }[] = [];
           for (let t = 1; t <= effK; t++) {
+            const pb = buy[t], ps = sell[t];
             buy[t] = Math.max(buy[t], sell[t - 1] - p);
             sell[t] = Math.max(sell[t], buy[t] + p);
+            dpChoices.push({ label: `Trade ${t} buy`, value: String(buy[t]), status: buy[t] !== pb ? "chosen" : "skipped" });
+            dpChoices.push({ label: `Trade ${t} sell`, value: String(sell[t]), status: sell[t] !== ps ? "chosen" : "skipped" });
           }
           sb.add({
             operation: `Day ${i}: p=${p} → sell[${effK}]=${sell[effK]}`,
@@ -104,7 +108,14 @@ export const stockIVProblem: ProblemDefinition = {
             pythonLines: [10, 11],
             variables: { i, p, best: sell[effK] },
             pointers: { i },
-            dataStructures: { dp: sell.slice(1), dpLabel: "sell[1..k]", formula: `max profit = ${sell[effK]}` },
+            dataStructures: {
+              array: prices,
+              arrayLabel: "prices",
+              dp: sell.slice(1),
+              dpLabel: "sell[1..k]",
+              formula: `max profit = ${sell[effK]}`,
+              dpChoices,
+            },
             explanation: `Processed price ${p}. Best profits: [${sell.slice(1).join(", ")}].`,
             isIterationBoundary: true,
             dryRun: { day: i, p, "sell[]": JSON.stringify(sell.slice(1)) },

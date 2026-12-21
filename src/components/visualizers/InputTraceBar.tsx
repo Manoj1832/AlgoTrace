@@ -21,6 +21,21 @@ function isPrimitiveArray(val: unknown): val is (number | string | boolean | nul
   );
 }
 
+function isCompactMatrix(val: unknown): val is (number | string)[][] {
+  return (
+    Array.isArray(val) &&
+    val.length > 0 &&
+    val.length <= 6 &&
+    val.every(
+      (row) =>
+        Array.isArray(row) &&
+        row.length > 0 &&
+        row.length <= 6 &&
+        row.every((c) => typeof c === "number" || typeof c === "string")
+    )
+  );
+}
+
 function isTraceableString(val: unknown): val is string {
   return typeof val === "string" && val.length > 0 && val.length <= 20;
 }
@@ -118,7 +133,39 @@ export function InputTraceBar({ input, step }: InputTraceBarProps) {
             );
           }
 
-          // Compact scalar / matrix / long array representation
+          if (isCompactMatrix(val)) {
+            const activeR = typeof pointers.r === "number" ? pointers.r : typeof pointers.i === "number" ? pointers.i : -1;
+            const activeC = typeof pointers.c === "number" ? pointers.c : typeof pointers.j === "number" ? pointers.j : -1;
+            return (
+              <div key={key} className="inline-flex items-start gap-1.5 font-mono">
+                <span className="pt-0.5 text-[var(--text-secondary)]">{key} =</span>
+                <div className="inline-flex flex-col gap-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
+                  {val.map((row, r) => (
+                    <div key={r} className="flex items-center gap-0.5">
+                      {row.map((cell, c) => {
+                        const hit = r === activeR && c === activeC;
+                        return (
+                          <span
+                            key={c}
+                            className={`inline-flex h-4 min-w-[18px] items-center justify-center rounded px-1 text-[10px] tabular-nums ${
+                              hit
+                                ? "bg-[var(--hl-blue-bg)] font-bold text-[var(--accent)] ring-1 ring-[var(--accent)]"
+                                : "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                            }`}
+                            title={`${key}[${r}][${c}] = ${String(cell)}`}
+                          >
+                            {String(cell)}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          }
+
+          // Compact scalar / long array representation
           const formatted = (() => {
             if (typeof val === "string") return `"${val.length > 24 ? `${val.slice(0, 24)}…` : val}"`;
             if (Array.isArray(val)) {

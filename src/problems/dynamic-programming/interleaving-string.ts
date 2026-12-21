@@ -86,26 +86,55 @@ export const interleavingStringProblem: ProblemDefinition = {
           sb.add({ operation: "Length mismatch → false", javaLines: [4], pythonLines: [4], variables: { result: false }, dataStructures: { grid: [["F"]], gridTitle: "Length mismatch" }, explanation: `${m} + ${n} != ${s3.length} — return false.`, output: false, isOutputStep: true });
           return sb.build();
         }
+        const rowLabels = ['""', ...s1.split("")];
+        const colLabels = ['""', ...s2.split("")];
         const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(false));
+        const seen = Array.from({ length: m + 1 }, () => Array(n + 1).fill(false));
         dp[0][0] = true;
-        const fmt = () => dp.map((r) => r.map((v) => (v ? "T" : ".")));
+        seen[0][0] = true;
+        const fmt = () => dp.map((r, ri) => r.map((v, ci) => (!seen[ri][ci] ? "·" : v ? "T" : "F")));
 
         for (let i = 0; i <= m; i++) {
           for (let j = 0; j <= n; j++) {
-            if (i > 0 && s1[i - 1] === s3[i + j - 1]) dp[i][j] = dp[i][j] || dp[i - 1][j];
-            if (j > 0 && s2[j - 1] === s3[i + j - 1]) dp[i][j] = dp[i][j] || dp[i][j - 1];
+            if (i === 0 && j === 0) continue;
+            seen[i][j] = true;
+            const targetCh = s3[i + j - 1];
+            const fromTopOk = i > 0 && s1[i - 1] === targetCh && dp[i - 1][j];
+            const fromLeftOk = j > 0 && s2[j - 1] === targetCh && dp[i][j - 1];
+            dp[i][j] = fromTopOk || fromLeftOk;
+            const arrows: { from: [number, number]; to: [number, number]; color: "green" | "yellow"; label: string; dashed?: boolean }[] = [];
+            const dpChoices: { label: string; value: string; status: "chosen" | "skipped" | "blocked" | "added"; detail?: string }[] = [];
+            if (i > 0) {
+              const charOk = s1[i - 1] === targetCh;
+              arrows.push({ from: [i - 1, j], to: [i, j], color: fromTopOk ? "green" : "yellow", label: fromTopOk ? "s1" : "skip", dashed: !fromTopOk });
+              dpChoices.push({ label: `Take s1[${i - 1}]='${s1[i - 1]}'`, value: fromTopOk ? "T" : "F", status: fromTopOk ? "chosen" : charOk ? "skipped" : "blocked", detail: charOk ? `prev=${dp[i - 1][j]}` : `≠'${targetCh}'` });
+            }
+            if (j > 0) {
+              const charOk = s2[j - 1] === targetCh;
+              arrows.push({ from: [i, j - 1], to: [i, j], color: fromLeftOk ? "green" : "yellow", label: fromLeftOk ? "s2" : "skip", dashed: !fromLeftOk });
+              dpChoices.push({ label: `Take s2[${j - 1}]='${s2[j - 1]}'`, value: fromLeftOk ? "T" : "F", status: fromLeftOk ? "chosen" : charOk ? "skipped" : "blocked", detail: charOk ? `prev=${dp[i][j - 1]}` : `≠'${targetCh}'` });
+            }
+            sb.add({
+              operation: `(${i},${j}) need '${targetCh}' → ${dp[i][j] ? "T" : "F"}`,
+              javaLines: [9, 10],
+              pythonLines: [9, 10],
+              variables: { i, j, need: targetCh, ok: dp[i][j] },
+              pointers: { i: Math.max(0, i - 1), j: Math.max(0, j - 1) },
+              dataStructures: {
+                grid: fmt(),
+                gridTitle: `Interleave s3[${i + j - 1}]='${targetCh}'`,
+                rowLabels,
+                colLabels,
+                arrows,
+                formula: `s1→${fromTopOk} || s2→${fromLeftOk}`,
+                dpChoices,
+              },
+              highlights: [{ target: "cell", key: `${i},${j}`, color: dp[i][j] ? "green" : "red", label: dp[i][j] ? "T" : "F" }],
+              explanation: dp[i][j] ? `Matched '${targetCh}' via ${fromTopOk ? "s1 (top)" : "s2 (left)"}.` : `Neither s1 nor s2 reaches '${targetCh}'.`,
+              isIterationBoundary: true,
+              dryRun: { row: i, dpRow: dp[i].map((v) => (v ? "T" : ".")).join("") },
+            });
           }
-          sb.add({
-            operation: `Fill row i=${i}`,
-            javaLines: [9, 10],
-            pythonLines: [9, 10],
-            variables: { i },
-            dataStructures: { grid: fmt(), gridTitle: `Prefix s1[0..${i})` },
-            highlights: [{ target: "cell", key: `${i},${n}`, color: "blue" }],
-            explanation: `Computed interleaving matches for row i=${i}.`,
-            isIterationBoundary: true,
-            dryRun: { row: i, dpRow: dp[i].map((v) => (v ? "T" : ".")).join("") },
-          });
         }
 
         const ans = dp[m][n];
@@ -114,7 +143,7 @@ export const interleavingStringProblem: ProblemDefinition = {
           javaLines: [13],
           pythonLines: [11],
           variables: { result: ans },
-          dataStructures: { grid: fmt(), gridTitle: "Final DP" },
+          dataStructures: { grid: fmt(), gridTitle: "Final DP", rowLabels, colLabels },
           highlights: [{ target: "cell", key: `${m},${n}`, color: ans ? "green" : "red", label: ans ? "T" : "F" }],
           explanation: ans ? `"${s3}" is a valid interleaving.` : `"${s3}" cannot be interleaved from "${s1}" and "${s2}".`,
           output: ans,

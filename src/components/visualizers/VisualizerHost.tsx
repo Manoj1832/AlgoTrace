@@ -8,7 +8,7 @@ import { StackVisualizer } from "./StackVisualizer";
 import { QueueVisualizer } from "./QueueVisualizer";
 import { LinkedListVisualizer } from "./LinkedListVisualizer";
 import { TreeVisualizer } from "./TreeVisualizer";
-import { MatrixVisualizer } from "./MatrixVisualizer";
+import { MatrixVisualizer, type DPChoice, type MatrixArrow } from "./MatrixVisualizer";
 import { GraphVisualizer, type GraphEdge, type GraphNode } from "./GraphVisualizer";
 import { HeapVisualizer } from "./HeapVisualizer";
 import { CircularRouteVisualizer } from "./CircularRouteVisualizer";
@@ -178,12 +178,77 @@ export function VisualizerHost({ type, step }: VisualizerHostProps) {
         />
       )}
 
-      {(type === "matrix" || type === "graph") && Array.isArray(ds.grid) && (
-        <MatrixVisualizer
-          grid={ds.grid as (string | number)[][]}
-          highlights={step.highlights}
-          title={typeof ds.gridTitle === "string" ? ds.gridTitle : "Grid"}
-        />
+      {(type === "matrix" || type === "graph" || type === "dp") && Array.isArray(ds.grid) && (
+        <div
+          className={
+            Array.isArray(ds.inputGrid)
+              ? "grid grid-cols-1 items-start gap-2 md:grid-cols-2"
+              : ""
+          }
+        >
+          {Array.isArray(ds.inputGrid) && (
+            <MatrixVisualizer
+              grid={ds.inputGrid as (string | number)[][]}
+              highlights={step.highlights}
+              highlightTarget="inputCell"
+              title={typeof ds.inputGridTitle === "string" ? ds.inputGridTitle : "Input Matrix"}
+              rowLabels={Array.isArray(ds.inputRowLabels) ? (ds.inputRowLabels as string[]) : undefined}
+              colLabels={Array.isArray(ds.inputColLabels) ? (ds.inputColLabels as string[]) : undefined}
+            />
+          )}
+          <MatrixVisualizer
+            grid={ds.grid as (string | number)[][]}
+            highlights={step.highlights}
+            title={typeof ds.gridTitle === "string" ? ds.gridTitle : "Grid"}
+            arrows={Array.isArray(ds.arrows) ? (ds.arrows as MatrixArrow[]) : []}
+            rowLabels={Array.isArray(ds.rowLabels) ? (ds.rowLabels as string[]) : undefined}
+            colLabels={Array.isArray(ds.colLabels) ? (ds.colLabels as string[]) : undefined}
+            formula={typeof ds.formula === "string" ? ds.formula : undefined}
+          />
+        </div>
+      )}
+
+      {Array.isArray(ds.dpChoices) && (ds.dpChoices as DPChoice[]).length > 0 && (
+        <div
+          className="flex flex-wrap items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2"
+          aria-label="DP transition choices"
+        >
+          <span className="mr-1 shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            Options
+          </span>
+          {(ds.dpChoices as DPChoice[]).map((ch, idx) => {
+            const cls =
+              ch.status === "chosen"
+                ? "border-[var(--hl-green)] bg-[var(--hl-green-bg)] text-[var(--hl-green)]"
+                : ch.status === "added"
+                  ? "border-[var(--hl-blue)] bg-[var(--hl-blue-bg)] text-[var(--accent)]"
+                  : ch.status === "blocked"
+                    ? "border-[var(--hl-red)] bg-[var(--hl-red-bg)] text-[var(--hl-red)]"
+                    : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)]";
+            const badgeText =
+              ch.status === "chosen"
+                ? "CHOSEN"
+                : ch.status === "added"
+                  ? "ADD"
+                  : ch.status === "blocked"
+                    ? "SKIP/BLOCK"
+                    : "SKIP";
+            return (
+              <div
+                key={idx}
+                className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 font-mono text-[11px] ${cls}`}
+                title={ch.detail}
+              >
+                <span className="text-[9px] font-bold tracking-wide opacity-90">{badgeText}</span>
+                <span className="font-semibold text-[var(--text-primary)]">{ch.label}</span>
+                <span className="tabular-nums">{ch.value}</span>
+                {ch.detail && (
+                  <span className="text-[10px] text-[var(--text-muted)]">({ch.detail})</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
       )}
 
       {Array.isArray(ds.heap) && (

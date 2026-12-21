@@ -66,25 +66,73 @@ export const triangleProblem: ProblemDefinition = {
       dryRunColumns: ["row", "c", "dp[c]"],
       simulate: (input) => {
         const tri = (Array.isArray(input.triangle) ? input.triangle : [[2], [3, 4], [6, 5, 7], [4, 1, 8, 3]]) as number[][];
-        const dp = [...tri[tri.length - 1]];
+        const H = tri.length;
+        const pad = (arr: (number | string)[][]) => arr.map((row) => [...row, ...Array(H - row.length).fill("·")]);
+        const inputGrid = pad(tri.map((row) => [...row]));
+        const dpGrid: (number | string)[][] = Array.from({ length: H }, (_, r) =>
+          Array.from({ length: H }, (_, c) => (r === H - 1 ? tri[r][c] : "·"))
+        );
+        const dp = [...tri[H - 1]];
         const sb = new StepBuilder();
 
-        for (let r = tri.length - 2; r >= 0; r--) {
+        sb.add({
+          operation: "Seed bottom row",
+          javaLines: [4],
+          pythonLines: [3],
+          variables: { row: H - 1 },
+          dataStructures: {
+            inputGrid,
+            inputGridTitle: "Input Triangle",
+            grid: dpGrid.map((row) => [...row]),
+            gridTitle: "DP Min Sums (bottom-up)",
+            dp: [...dp],
+            dpLabel: "rolling dp[]",
+          },
+          highlights: tri[H - 1].map((_, c) => ({ target: "cell", key: `${H - 1},${c}`, color: "green" as const })),
+          explanation: `Start with bottom row [${tri[H - 1].join(", ")}].`,
+          dryRun: { row: H - 1, c: `0..${H - 1}`, "dp[c]": JSON.stringify(dp) },
+        });
+
+        for (let r = H - 2; r >= 0; r--) {
           for (let c = 0; c <= r; c++) {
-            const bestChild = Math.min(dp[c], dp[c + 1]);
-            dp[c] = tri[r][c] + bestChild;
+            const leftChild = dp[c];
+            const rightChild = dp[c + 1];
+            const pickLeft = leftChild <= rightChild;
+            const nextVal = tri[r][c] + Math.min(leftChild, rightChild);
+            dp[c] = nextVal;
+            dpGrid[r][c] = nextVal;
+            sb.add({
+              operation: `dp[${r}][${c}] = ${tri[r][c]} + min(${leftChild},${rightChild})`,
+              javaLines: [7],
+              pythonLines: [6],
+              variables: { row: r, col: c, val: tri[r][c], leftChild, rightChild, sum: nextVal },
+              pointers: { r, c },
+              dataStructures: {
+                inputGrid,
+                inputGridTitle: "Input Triangle",
+                grid: dpGrid.map((row) => [...row]),
+                gridTitle: "DP Min Sums",
+                arrows: [
+                  { from: [r + 1, c], to: [r, c], color: pickLeft ? "green" : "yellow", label: pickLeft ? `+${tri[r][c]}` : "skip", dashed: !pickLeft },
+                  { from: [r + 1, c + 1], to: [r, c], color: pickLeft ? "yellow" : "green", label: pickLeft ? "skip" : `+${tri[r][c]}`, dashed: pickLeft },
+                ],
+                formula: `${tri[r][c]} + min(${leftChild},${rightChild}) = ${nextVal}`,
+                dpChoices: [
+                  { label: "Down ↓", value: `${tri[r][c]}+${leftChild}=${tri[r][c] + leftChild}`, status: pickLeft ? "chosen" : "skipped" },
+                  { label: "Diag ↙", value: `${tri[r][c]}+${rightChild}=${tri[r][c] + rightChild}`, status: pickLeft ? "skipped" : "chosen" },
+                ],
+              },
+              highlights: [
+                { target: "inputCell", key: `${r},${c}`, color: "blue" },
+                { target: "cell", key: `${r},${c}`, color: "blue", label: String(nextVal) },
+                { target: "cell", key: `${r + 1},${c}`, color: pickLeft ? "green" : "yellow" },
+                { target: "cell", key: `${r + 1},${c + 1}`, color: pickLeft ? "yellow" : "green" },
+              ],
+              explanation: `Choose cheaper child (${pickLeft ? leftChild : rightChild}) + ${tri[r][c]} = ${nextVal}.`,
+              isIterationBoundary: true,
+              dryRun: { row: r, c: String(c), "dp[c]": nextVal },
+            });
           }
-          sb.add({
-            operation: `Fold row ${r}`,
-            javaLines: [7],
-            pythonLines: [6],
-            variables: { row: r },
-            dataStructures: { dp: dp.slice(0, r + 1), dpLabel: `row ${r} min sums`, formula: `tri[r][c] + min(dp[c], dp[c+1])` },
-            highlights: [{ target: "dp", key: 0, color: "blue", label: String(dp[0]) }],
-            explanation: `Folded row ${r} → [${dp.slice(0, r + 1).join(", ")}].`,
-            isIterationBoundary: true,
-            dryRun: { row: r, c: `0..${r}`, "dp[c]": JSON.stringify(dp.slice(0, r + 1)) },
-          });
         }
 
         sb.add({
@@ -92,8 +140,14 @@ export const triangleProblem: ProblemDefinition = {
           javaLines: [10],
           pythonLines: [7],
           variables: { result: dp[0] },
-          dataStructures: { dp: [dp[0]], dpLabel: "apex min sum" },
-          highlights: [{ target: "dp", key: 0, color: "green", label: "ans" }],
+          dataStructures: {
+            inputGrid,
+            inputGridTitle: "Input Triangle",
+            grid: dpGrid.map((row) => [...row]),
+            gridTitle: "Final Triangle DP",
+            formula: `apex = ${dp[0]}`,
+          },
+          highlights: [{ target: "inputCell", key: "0,0", color: "green" }, { target: "cell", key: "0,0", color: "green", label: "ans" }],
           explanation: `Minimum top-to-bottom path sum is ${dp[0]}.`,
           output: dp[0],
           isOutputStep: true,

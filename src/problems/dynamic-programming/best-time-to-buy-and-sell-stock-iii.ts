@@ -72,17 +72,27 @@ export const stockIIIProblem: ProblemDefinition = {
 
         for (let i = 0; i < prices.length; i++) {
           const p = prices[i];
-          b1 = Math.max(b1, -p);
-          s1 = Math.max(s1, b1 + p);
-          b2 = Math.max(b2, s1 - p);
-          s2 = Math.max(s2, b2 + p);
+          const prevB1 = b1, prevS1 = s1, prevB2 = b2, prevS2 = s2;
+          b1 = Math.max(prevB1, -p);
+          s1 = Math.max(prevS1, b1 + p);
+          b2 = Math.max(prevB2, s1 - p);
+          s2 = Math.max(prevS2, b2 + p);
           sb.add({
             operation: `Day ${i}: p=${p} → s2=${s2}`,
             javaLines: [5, 6, 7, 8],
             pythonLines: [6, 7],
             variables: { i, p, b1, s1, b2, s2 },
             pointers: { i },
-            dataStructures: { array: prices, arrayLabel: "prices" },
+            dataStructures: {
+              array: prices,
+              arrayLabel: "prices",
+              dpChoices: [
+                { label: "Buy 1", value: String(b1), status: b1 !== prevB1 ? "chosen" : "skipped" },
+                { label: "Sell 1", value: String(s1), status: s1 !== prevS1 ? "chosen" : "skipped" },
+                { label: "Buy 2", value: String(b2), status: b2 !== prevB2 ? "chosen" : "skipped" },
+                { label: "Sell 2", value: String(s2), status: s2 !== prevS2 ? "chosen" : "skipped" },
+              ],
+            },
             highlights: [{ target: "array", key: i, color: "blue", label: String(p) }],
             explanation: `Price ${p}: b1=${b1}, s1=${s1}, b2=${b2}, s2=${s2}.`,
             isIterationBoundary: true,
