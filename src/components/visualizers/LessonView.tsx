@@ -5,7 +5,7 @@ import type { Inputs, Search, Table, Point, Value, Node } from "@/engine/lessons
 
 const control =
   "rounded-md border border-(--border-strong) bg-(--bg-surface) px-2 py-1 font-semibold hover:bg-(--bg-hover)";
-const cell = "min-w-7 rounded border p-1 text-center font-mono";
+const cell = "min-w-6 rounded border px-1 py-0.5 text-center font-mono";
 const active = "border-(--accent) bg-(--hl-blue-bg)";
 const done = "border-(--hl-green) bg-(--hl-green-bg)";
 const read = "border-(--hl-orange) bg-(--hl-orange-bg)";
@@ -38,9 +38,9 @@ function Board({
   }, [at]);
   return (
     <section ref={ref} aria-label="Input board" className="max-h-44 max-w-full overflow-auto">
-      <section className="w-max space-y-1">
+      <section className="w-max space-y-0.5">
         {data.map((row, r) => (
-          <section key={r} className="flex justify-center gap-1">
+          <section key={r} className="flex justify-center gap-0.5">
             {row.map((x, c) => {
               const used = path.includes(r + "," + c),
                 wall = blocked && x === 1;
@@ -112,7 +112,7 @@ function DecisionTree({ view, steps, index }: { view: Search; steps: SimulationS
       !key || visible.has(key) || expanded || nodes.length <= 32 ? kids.map((f) => place(f.id, y + 1)) : [];
     const x = xs.length ? (xs[0] + xs[xs.length - 1]) / 2 : width++;
     depth = Math.max(depth, y);
-    coords.set(key, [x * 88 + 44, y * 50 + 15]);
+    coords.set(key, [x * 80 + 40, y * 42 + 14]);
     return x;
   }
   place("", -1);
@@ -128,9 +128,9 @@ function DecisionTree({ view, steps, index }: { view: Search; steps: SimulationS
         <svg
           role="img"
           aria-label="Calls made so far"
-          width={Math.max(1, width) * 88}
-          height={depth * 50 + 32}
-          className="mx-auto"
+          width={Math.max(1, width) * 80}
+          height={depth * 42 + 28}
+          className="mx-auto max-w-none"
         >
           {nodes.map((n) => {
             const pos = coords.get(n.id);
@@ -155,10 +155,10 @@ function DecisionTree({ view, steps, index }: { view: Search; steps: SimulationS
                   </>
                 )}
                 <rect
-                  x={x - 39}
+                  x={x - 36}
                   y={y - 11}
                   rx={6}
-                  width={78}
+                  width={72}
                   height={22}
                   fill={on ? "var(--accent)" : full.has(n.id) ? "var(--hl-green-bg)" : "var(--bg-elevated)"}
                   stroke={visible.has(n.id) ? "var(--accent)" : "var(--border-subtle)"}
@@ -263,7 +263,7 @@ function DPView({ v, x, ...p }: Props & { v: Table; x: Inputs }) {
           </section>
         )}
         <section ref={ref} className="max-h-48 flex-1 overflow-auto">
-          <table className="mx-auto border-separate border-spacing-1 font-mono text-xs">
+          <table className="mx-auto border-separate border-spacing-0.5 font-mono text-xs">
             <thead className="sticky top-0 z-10 bg-(--bg-surface)">
               <tr>
                 <th>dp</th>

@@ -1,5 +1,7 @@
 "use client";
 
+import { DiagramViewport, fitText } from "./DiagramViewport";
+
 import type { Highlight } from "@/engine/types";
 import { getHighlightColorVar } from "@/engine/simulation/helpers";
 
@@ -22,20 +24,11 @@ export function ArrayVisualizer({
 }: ArrayVisualizerProps) {
   if (!values || values.length === 0) {
     return (
-      <div className="flex h-20 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs text-[var(--text-muted)]">
+      <div className="flex h-12 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs text-[var(--text-muted)]">
         Empty {label} ([])
       </div>
     );
   }
-
-  const cellW = Math.max(48, Math.min(68, Math.floor(520 / Math.max(values.length, 1))));
-  const cellH = 48;
-  const gap = 8;
-  const padX = 20;
-  const topSpace = 34;
-  const bottomSpace = 44;
-  const totalW = padX * 2 + values.length * cellW + (values.length - 1) * gap;
-  const totalH = topSpace + cellH + bottomSpace;
 
   const hlMap = new Map<number, Highlight>();
   for (const h of highlights) {
@@ -53,12 +46,30 @@ export function ArrayVisualizer({
     }
   }
 
+  const digits = values.reduce<number>((max, v) => Math.max(max, String(v).length), 0);
+  const cellW = Math.max(
+    values.length > 7 || target === "chars" || label === "input" ? 32 : 40,
+    Math.min(84, digits * 8 + 10),
+  );
+  const cellH = label === "input" ? 26 : 32;
+  const gap = 5;
+  const padX = 8;
+  const topSpace = [...hlMap.values()].some((h) => h.label) ? 33 : 21;
+  const bottomSpace = pointerByIdx.size ? 33 : 8;
+  const totalW = padX * 2 + values.length * cellW + (values.length - 1) * gap;
+  const totalH = topSpace + cellH + bottomSpace;
+  const focus =
+    [...hlMap.values()].find((h) => h.color === "blue")?.key ??
+    [...pointerByIdx.keys()].at(-1) ??
+    [...hlMap.keys()].at(-1);
+
   return (
-    <div className="w-full overflow-x-auto py-1">
+    <DiagramViewport focus={focus}>
       <svg
-        width="100%"
-        viewBox={`0 0 ${Math.max(totalW, 240)} ${totalH}`}
-        className="mx-auto block max-w-full"
+        width={totalW}
+        height={totalH}
+        viewBox={`0 0 ${totalW} ${totalH}`}
+        className="mx-auto block max-w-none"
         role="img"
         aria-label={`${label} visualization`}
       >
@@ -71,9 +82,7 @@ export function ArrayVisualizer({
               x={padX + windowRange[0] * (cellW + gap) - 5}
               y={topSpace - 6}
               width={
-                (windowRange[1] - windowRange[0] + 1) * cellW +
-                (windowRange[1] - windowRange[0]) * gap +
-                10
+                (windowRange[1] - windowRange[0] + 1) * cellW + (windowRange[1] - windowRange[0]) * gap + 10
               }
               height={cellH + 12}
               rx={7}
@@ -93,11 +102,16 @@ export function ArrayVisualizer({
           const isMuted = hl?.color === "grey";
 
           return (
-            <g key={i}>
+            <g key={i} data-diagram-focus={i === focus || undefined}>
+              <title>
+                {[label + "[" + i + "] = " + String(val), hl?.label, ptrs?.join(", ")]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </title>
               {/* Index above cell */}
               <text
                 x={x + cellW / 2}
-                y={topSpace - 12}
+                y={topSpace - 9}
                 textAnchor="middle"
                 fontSize={11}
                 fill="var(--text-muted)"
@@ -123,7 +137,8 @@ export function ArrayVisualizer({
                 x={x + cellW / 2}
                 y={y + cellH / 2 + 5}
                 textAnchor="middle"
-                fontSize={15}
+                fontSize={13}
+                {...fitText(String(val), 13, cellW - 6)}
                 fontWeight={600}
                 fill={isMuted ? "var(--text-muted)" : "var(--text-primary)"}
                 className="font-mono tabular-nums"
@@ -137,7 +152,8 @@ export function ArrayVisualizer({
                   x={x + cellW / 2}
                   y={topSpace - 24}
                   textAnchor="middle"
-                  fontSize={9.5}
+                  fontSize={10}
+                  {...fitText(hl.label, 10, cellW + 2)}
                   fontWeight={600}
                   fill={colors?.stroke}
                   className="font-mono"
@@ -151,7 +167,7 @@ export function ArrayVisualizer({
                 <g>
                   <line
                     x1={x + cellW / 2}
-                    y1={y + cellH + 17}
+                    y1={y + cellH + 15}
                     x2={x + cellW / 2}
                     y2={y + cellH + 6}
                     stroke="var(--accent)"
@@ -164,9 +180,10 @@ export function ArrayVisualizer({
                   />
                   <text
                     x={x + cellW / 2}
-                    y={y + cellH + 32}
+                    y={y + cellH + 28}
                     textAnchor="middle"
-                    fontSize={12}
+                    fontSize={11}
+                    {...fitText(ptrs.join(", "), 11, cellW + 2)}
                     fontWeight={600}
                     fill="var(--text-primary)"
                     className="font-mono"
@@ -179,6 +196,6 @@ export function ArrayVisualizer({
           );
         })}
       </svg>
-    </div>
+    </DiagramViewport>
   );
 }

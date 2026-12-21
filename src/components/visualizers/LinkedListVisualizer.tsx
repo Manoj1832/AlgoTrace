@@ -1,5 +1,7 @@
 "use client";
 
+import { DiagramViewport, fitText } from "./DiagramViewport";
+
 import type { Highlight } from "@/engine/types";
 import { getHighlightColorVar } from "@/engine/simulation/helpers";
 
@@ -18,18 +20,18 @@ export function LinkedListVisualizer({
 }: LinkedListVisualizerProps) {
   if (!values || values.length === 0) {
     return (
-      <div className="flex h-24 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-muted)]">
+      <div className="flex h-12 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-muted)]">
         head → null
       </div>
     );
   }
 
-  const nodeW = 54;
-  const nodeH = 38;
-  const gap = 34;
-  const padX = 28;
-  const topSpace = 36;
-  const bottomSpace = cyclePos >= 0 ? 64 : 36;
+  const nodeW = 42;
+  const nodeH = 30;
+  const gap = 24;
+  const padX = 14;
+  const topSpace = 28;
+  const bottomSpace = cyclePos >= 0 ? 56 : 20;
   const totalW = padX * 2 + values.length * nodeW + (values.length - 1) * gap + 48;
   const totalH = topSpace + nodeH + bottomSpace;
 
@@ -49,40 +51,26 @@ export function LinkedListVisualizer({
     }
   }
 
+  const focus = [...ptrByIdx.keys()].at(-1) ?? [...hlMap.keys()].at(-1);
   const lastX = padX + (values.length - 1) * (nodeW + gap);
   const cycleTargetX =
-    cyclePos >= 0 && cyclePos < values.length
-      ? padX + cyclePos * (nodeW + gap) + nodeW / 2
-      : 0;
+    cyclePos >= 0 && cyclePos < values.length ? padX + cyclePos * (nodeW + gap) + nodeW / 2 : 0;
 
   return (
-    <div className="w-full overflow-x-auto">
+    <DiagramViewport focus={focus}>
       <svg
-        width="100%"
-        viewBox={`0 0 ${Math.max(totalW, 280)} ${totalH}`}
-        className="mx-auto block max-w-full"
+        width={totalW}
+        height={totalH}
+        viewBox={`0 0 ${totalW} ${totalH}`}
+        className="mx-auto block max-w-none"
         role="img"
         aria-label="Linked list visualization"
       >
         <defs>
-          <marker
-            id="ll-arrow"
-            markerWidth="7"
-            markerHeight="7"
-            refX="6"
-            refY="3.5"
-            orient="auto"
-          >
+          <marker id="ll-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
             <polygon points="0 0, 7 3.5, 0 7" fill="var(--text-secondary)" />
           </marker>
-          <marker
-            id="ll-cycle-arrow"
-            markerWidth="7"
-            markerHeight="7"
-            refX="6"
-            refY="3.5"
-            orient="auto"
-          >
+          <marker id="ll-cycle-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
             <polygon points="0 0, 7 3.5, 0 7" fill="var(--hl-orange)" />
           </marker>
         </defs>
@@ -95,7 +83,10 @@ export function LinkedListVisualizer({
           const ptrs = ptrByIdx.get(i);
 
           return (
-            <g key={i}>
+            <g key={i} data-diagram-focus={i === focus || undefined}>
+              <title>
+                {String(val)} {ptrs?.join(", ")}
+              </title>
               {/* Pointers above */}
               {ptrs && ptrs.length > 0 && (
                 <g>
@@ -104,6 +95,7 @@ export function LinkedListVisualizer({
                     y={y - 16}
                     textAnchor="middle"
                     fontSize={10.5}
+                    {...fitText(ptrs.join(", "), 10.5, nodeW + gap - 4)}
                     fontWeight={600}
                     fill="var(--hl-purple)"
                     className="font-mono"
@@ -138,6 +130,7 @@ export function LinkedListVisualizer({
                 y={y + nodeH / 2 + 4}
                 textAnchor="middle"
                 fontSize={13}
+                {...fitText(String(val), 13, nodeW - 6)}
                 fontWeight={600}
                 fill="var(--text-primary)"
                 className="font-mono"
@@ -218,6 +211,6 @@ export function LinkedListVisualizer({
           </g>
         )}
       </svg>
-    </div>
+    </DiagramViewport>
   );
 }
