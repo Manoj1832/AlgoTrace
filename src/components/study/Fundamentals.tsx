@@ -41,6 +41,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import lessons from "./oop.json";
+import osLessons from "./os.json";
+import { OSLesson } from "./OSLesson";
 
 const subjects = [
   ["OS", "Operating Systems", Cpu],
@@ -137,7 +139,7 @@ const quick = [
 ];
 const button =
   "inline-flex items-center justify-center gap-2 rounded-lg border border-(--border-subtle) px-3 py-2 text-sm font-medium hover:bg-(--bg-hover) disabled:opacity-40";
-const storeKey = "trace-oops-reviewed-v1";
+const oopStoreKey = "trace-oops-reviewed-v1";
 function Walkthrough({ id }: { id: number }) {
   const [step, setStep] = useState(0);
   const item = lessons[id],
@@ -268,9 +270,65 @@ function JavaExample({ id }: { id: number }) {
     </details>
   );
 }
-export function Fundamentals({ design = false }: { design?: boolean }) {
-  const [subject, setSubject] = useState("OOPS"),
-    [id, setId] = useState(0),
+export function Fundamentals({
+  design = false,
+  initialSubject = "OOPS",
+}: {
+  design?: boolean;
+  initialSubject?: "OS" | "OOPS";
+}) {
+  const [subject, setSubject] = useState<string>(initialSubject);
+  const selected = subjects.find((s) => s[0] === subject)!;
+  return (
+    <main className="flex min-h-0 flex-1 flex-col">
+      {!design && (
+        <nav
+          aria-label="CS subjects"
+          className="flex shrink-0 justify-center gap-1 border-b border-(--border-subtle) bg-(--bg-surface) p-2 sm:gap-4"
+        >
+          {subjects.map(([key, name, Icon]) => (
+            <button
+              key={key}
+              title={name}
+              aria-pressed={subject === key}
+              onClick={() => {
+                setSubject(key);
+              }}
+              className={
+                `inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ` +
+                (subject === key ? "bg-(--accent-soft) text-(--accent)" : "hover:bg-(--bg-hover)")
+              }
+            >
+              <Icon size={16} className="hidden sm:block" />
+              {key}
+            </button>
+          ))}
+        </nav>
+      )}
+      {design || (subject !== "OOPS" && subject !== "OS") ? (
+        <article className="m-auto max-w-lg space-y-4 px-5 text-center">
+          <BookOpen className="mx-auto text-(--accent)" />
+          <h1 className="text-2xl font-bold">{design ? "System Design" : selected[1]}</h1>
+          <p>Lessons are planned for this section.</p>
+          {!design && (
+            <button className={button} onClick={() => setSubject("OOPS")}>
+              Study Java OOP <ArrowRight size={16} />
+            </button>
+          )}
+        </article>
+      ) : (
+        <Study key={subject} os={subject === "OS"} />
+      )}
+    </main>
+  );
+}
+
+function Study({ os }: { os: boolean }) {
+  const list = os ? osLessons : lessons;
+  const storeKey = os ? "trace-os-reviewed-v1" : oopStoreKey;
+  const name = os ? "Operating Systems" : "Java OOP";
+  const count = list.length;
+  const [id, setId] = useState(0),
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState("All"),
     [open, setOpen] = useState(false);
@@ -292,198 +350,169 @@ export function Fundamentals({ design = false }: { design?: boolean }) {
     return () => window.removeEventListener("keydown", esc);
   }, [open]);
   useEffect(() => {
-    document
-      .querySelector('[aria-label="OOP questions"] [aria-current=true]')
-      ?.scrollIntoView({ block: "nearest" });
+    document.querySelector("[data-study-list] [aria-current=true]")?.scrollIntoView({ block: "nearest" });
   }, [id, open]);
   function go(n: number) {
     setId(n);
     setOpen(false);
     pane.current?.scrollTo(0, 0);
   }
-  const selected = subjects.find((s) => s[0] === subject)!;
-  const item = lessons[id];
-  const hits = lessons
+  const item = list[id];
+  const hits = list
     .map((lesson, i) => ({ ...lesson, i }))
     .filter(
       (x) =>
         (filter === "All" || levels[level(x.i)] === filter) &&
-        ("q" + x.i + " " + x.title + " " + x.question).toLowerCase().includes(query.trim().toLowerCase()),
+        ("q" + x.i + " " + x.title + " " + x.question + " " + x.example)
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()),
     );
   return (
-    <main className="flex min-h-0 flex-1 flex-col">
-      {!design && (
-        <nav
-          aria-label="CS subjects"
-          className="flex shrink-0 justify-center gap-1 border-b border-(--border-subtle) bg-(--bg-surface) p-2 sm:gap-4"
-        >
-          {subjects.map(([key, name, Icon]) => (
+    <section className="relative flex min-h-0 flex-1">
+      {open && (
+        <button
+          aria-label="Dismiss drawer"
+          className="absolute inset-0 z-10 bg-black/30 md:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
+      <aside
+        className={
+          `absolute inset-y-0 left-0 z-20 w-72 shrink-0 flex-col border-r border-(--border-subtle) bg-(--bg-surface) md:static md:flex lg:w-80 ` +
+          (open ? "flex" : "hidden")
+        }
+      >
+        <header className="space-y-3 p-4">
+          <h2 className="flex items-center gap-2 font-bold">
+            {name}{" "}
+            <small className="ml-auto font-normal text-(--text-muted)">
+              {done.length} / {count} reviewed
+            </small>
             <button
-              key={key}
-              title={name}
-              aria-pressed={subject === key}
-              onClick={() => {
-                setOpen(false);
-                setSubject(key);
-              }}
+              aria-label="Close questions"
+              onClick={() => setOpen(false)}
+              className="rounded p-1 md:hidden"
+            >
+              <X size={18} />
+            </button>
+          </h2>
+          <progress
+            className="block h-1 w-full accent-(--accent)"
+            value={done.length}
+            max={count}
+            aria-label="Questions reviewed"
+          />
+          <label className="flex items-center gap-2 rounded-lg border border-(--border-strong) px-3 py-2">
+            <Search size={15} />
+            <input
+              aria-label="Search questions"
+              placeholder={`Search ${count} questions`}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+            />
+          </label>
+          <section className="flex justify-between text-xs">
+            {["All", ...levels].map((x) => (
+              <button
+                key={x}
+                aria-pressed={filter === x}
+                className={
+                  filter === x ? "rounded-md bg-(--accent-soft) p-1 font-semibold text-(--accent)" : "p-1"
+                }
+                onClick={() => setFilter(x)}
+              >
+                {x}
+              </button>
+            ))}
+          </section>
+        </header>
+        <nav
+          data-study-list
+          aria-label={os ? "OS questions" : "OOP questions"}
+          className="min-h-0 flex-1 overflow-y-auto px-2 pb-6"
+        >
+          {!hits.length && <p className="p-4 text-sm">No matching questions.</p>}
+          {hits.map(({ title, i }) => (
+            <button
+              key={i}
+              aria-current={id === i}
+              onClick={() => go(i)}
               className={
-                `inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ` +
-                (subject === key ? "bg-(--accent-soft) text-(--accent)" : "hover:bg-(--bg-hover)")
+                `flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm ` +
+                (i === id ? "bg-(--accent-soft) font-semibold text-(--accent)" : "hover:bg-(--bg-hover)")
               }
             >
-              <Icon size={16} className="hidden sm:block" />
-              {key}
+              <small className="font-mono opacity-70">{String(i).padStart(2, "0")}</small>
+              {title}
+              {done.includes(i) && <Check className="ml-auto shrink-0 text-(--hl-green)" size={15} />}
             </button>
           ))}
         </nav>
-      )}
-      {design || subject !== "OOPS" ? (
-        <article className="m-auto max-w-lg space-y-4 px-5 text-center">
-          <BookOpen className="mx-auto text-(--accent)" />
-          <h1 className="text-2xl font-bold">{design ? "System Design" : selected[1]}</h1>
-          <p>Lessons are planned for this section.</p>
-          {!design && (
-            <button className={button} onClick={() => setSubject("OOPS")}>
-              Study Java OOP <ArrowRight size={16} />
-            </button>
-          )}
-        </article>
-      ) : (
-        <section className="relative flex min-h-0 flex-1">
-          {open && (
+      </aside>
+      <section ref={pane} className="min-w-0 flex-1 overflow-y-auto p-4 sm:px-8 sm:py-7">
+        <article key={id} className="mx-auto max-w-3xl space-y-5">
+          <header className="flex items-center gap-3 text-xs font-semibold text-(--accent)">
             <button
-              aria-label="Dismiss drawer"
-              className="absolute inset-0 z-10 bg-black/30 md:hidden"
-              onClick={() => setOpen(false)}
-            />
-          )}
-          <aside
-            className={
-              `absolute inset-y-0 left-0 z-20 w-72 shrink-0 flex-col border-r border-(--border-subtle) bg-(--bg-surface) md:static md:flex lg:w-80 ` +
-              (open ? "flex" : "hidden")
-            }
-          >
-            <header className="space-y-3 p-4">
-              <h2 className="flex items-center gap-2 font-bold">
-                Java OOP{" "}
-                <small className="ml-auto font-normal text-(--text-muted)">{done.length} / 40 reviewed</small>
-                <button
-                  aria-label="Close questions"
-                  onClick={() => setOpen(false)}
-                  className="rounded p-1 md:hidden"
-                >
-                  <X size={18} />
-                </button>
-              </h2>
-              <progress
-                className="block h-1 w-full accent-(--accent)"
-                value={done.length}
-                max={40}
-                aria-label="Questions reviewed"
-              />
-              <label className="flex items-center gap-2 rounded-lg border border-(--border-strong) px-3 py-2">
-                <Search size={15} />
-                <input
-                  aria-label="Search questions"
-                  placeholder="Search 40 questions"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-                />
-              </label>
-              <section className="flex justify-between text-xs">
-                {["All", ...levels].map((x) => (
-                  <button
-                    key={x}
-                    aria-pressed={filter === x}
-                    className={
-                      filter === x ? "rounded-md bg-(--accent-soft) p-1 font-semibold text-(--accent)" : "p-1"
-                    }
-                    onClick={() => setFilter(x)}
-                  >
-                    {x}
-                  </button>
-                ))}
-              </section>
-            </header>
-            <nav aria-label="OOP questions" className="min-h-0 flex-1 overflow-y-auto px-2 pb-6">
-              {!hits.length && <p className="p-4 text-sm">No matching questions.</p>}
-              {hits.map(({ title, i }) => (
-                <button
-                  key={i}
-                  aria-current={id === i}
-                  onClick={() => go(i)}
-                  className={
-                    `flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm ` +
-                    (i === id ? "bg-(--accent-soft) font-semibold text-(--accent)" : "hover:bg-(--bg-hover)")
-                  }
-                >
-                  <small className="font-mono opacity-70">{String(i).padStart(2, "0")}</small>
-                  {title}
-                  {done.includes(i) && <Check className="ml-auto shrink-0 text-(--hl-green)" size={15} />}
-                </button>
+              aria-label="Open questions"
+              onClick={() => setOpen(true)}
+              className="rounded border border-(--border-subtle) p-2 md:hidden"
+            >
+              <Menu size={16} />
+            </button>
+            {os ? "OS" : "JAVA OOP"} · {levels[level(id)].toUpperCase()} · Q{id}
+            <button
+              className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-(--border-strong) px-3 py-2"
+              aria-pressed={done.includes(id)}
+              onClick={() => {
+                const d = done.includes(id) ? done.filter((n) => n !== id) : [...done, id];
+                setDone(d);
+                try {
+                  localStorage.setItem(storeKey, JSON.stringify(d));
+                } catch {
+                  /* Storage can be disabled. */
+                }
+              }}
+            >
+              <Check size={14} />
+              {done.includes(id) ? "Reviewed" : "Mark reviewed"}
+            </button>
+          </header>
+          <h1 className="text-2xl leading-tight font-bold tracking-tight sm:text-3xl">{item.question}</h1>
+          <p className="max-w-prose leading-7 text-(--text-secondary)">{item.answer}</p>
+          {!os && id === 37 && (
+            <section>
+              {quick.map(([q, a]) => (
+                <details className="border-b border-(--border-subtle) py-2 text-sm" key={q}>
+                  <summary className="cursor-pointer font-medium">{q}</summary>
+                  <p className="mt-2">{a}</p>
+                </details>
               ))}
-            </nav>
-          </aside>
-          <section ref={pane} className="min-w-0 flex-1 overflow-y-auto p-4 sm:px-8 sm:py-7">
-            <article key={id} className="mx-auto max-w-3xl space-y-5">
-              <header className="flex items-center gap-3 text-xs font-semibold text-(--accent)">
-                <button
-                  aria-label="Open questions"
-                  onClick={() => setOpen(true)}
-                  className="rounded border border-(--border-subtle) p-2 md:hidden"
-                >
-                  <Menu size={16} />
-                </button>
-                JAVA OOP · {levels[level(id)].toUpperCase()} · Q{id}
-                <button
-                  className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-(--border-strong) px-3 py-2"
-                  aria-pressed={done.includes(id)}
-                  onClick={() => {
-                    const d = done.includes(id) ? done.filter((n) => n !== id) : [...done, id];
-                    setDone(d);
-                    try {
-                      localStorage.setItem(storeKey, JSON.stringify(d));
-                    } catch {
-                      /* Storage can be disabled. */
-                    }
-                  }}
-                >
-                  <Check size={14} />
-                  {done.includes(id) ? "Reviewed" : "Mark reviewed"}
-                </button>
-              </header>
-              <h1 className="text-2xl leading-tight font-bold tracking-tight sm:text-3xl">{item.question}</h1>
-              <p className="max-w-prose leading-7 text-(--text-secondary)">{item.answer}</p>
-              {id === 37 && (
-                <section>
-                  {quick.map(([q, a]) => (
-                    <details className="border-b border-(--border-subtle) py-2 text-sm" key={q}>
-                      <summary className="cursor-pointer font-medium">{q}</summary>
-                      <p className="mt-2">{a}</p>
-                    </details>
-                  ))}
-                </section>
-              )}
+            </section>
+          )}
+          {os ? (
+            <OSLesson id={id} />
+          ) : (
+            <>
               <Walkthrough id={id} />
               <JavaExample id={id} />
-              <footer className="flex items-center justify-between pb-6">
-                <button className={button} disabled={!id} onClick={() => go(id - 1)}>
-                  <ArrowLeft size={15} />
-                  Previous
-                </button>
-                <button
-                  className="inline-flex items-center gap-2 rounded-lg bg-(--accent) px-4 py-2 text-sm font-semibold text-(--accent-fg)"
-                  onClick={() => go((id + 1) % 40)}
-                >
-                  {id === 39 ? "Back to start" : "Next question"}
-                  <ArrowRight size={15} />
-                </button>
-              </footer>
-            </article>
-          </section>
-        </section>
-      )}
-    </main>
+            </>
+          )}
+          <footer className="flex items-center justify-between pb-6">
+            <button className={button} disabled={!id} onClick={() => go(id - 1)}>
+              <ArrowLeft size={15} />
+              Previous
+            </button>
+            <button
+              className="inline-flex items-center gap-2 rounded-lg bg-(--accent) px-4 py-2 text-sm font-semibold text-(--accent-fg)"
+              onClick={() => go((id + 1) % count)}
+            >
+              {id === count - 1 ? "Back to start" : "Next question"}
+              <ArrowRight size={15} />
+            </button>
+          </footer>
+        </article>
+      </section>
+    </section>
   );
 }
