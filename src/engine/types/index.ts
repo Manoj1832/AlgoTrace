@@ -95,6 +95,7 @@ export interface RecursionNode {
 }
 
 export interface SimulationStep {
+  lesson?: import("../lessons/core").Event;
   id: number;
   operation: string;
   javaLines: number[];
@@ -137,6 +138,7 @@ export interface ApproachDefinition {
   javaCode: string;
   pythonCode: string;
   dryRunColumns: string[];
+  stream?: (input: Record<string, unknown>) => Generator<SimulationStep>;
   simulate: (input: Record<string, unknown>) => SimulationStep[];
 }
 
@@ -148,7 +150,7 @@ export interface InterviewFollowUp {
 export interface InputFieldSpec {
   key: string;
   label: string;
-  type: "number-array" | "string" | "number" | "string-array" | "char-matrix" | "linked-list" | "tree" | "boolean";
+  type: "json-matrix" | "number-array" | "string" | "number" | "string-array" | "char-matrix" | "linked-list" | "tree" | "boolean";
   placeholder: string;
   helper?: string;
 }

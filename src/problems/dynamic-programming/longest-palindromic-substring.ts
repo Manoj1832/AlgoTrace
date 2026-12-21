@@ -1,3 +1,5 @@
+import { lessonApproach } from "@/engine/lessons/core";
+import { interval } from "@/engine/lessons/prefixes";
 import type { ProblemDefinition } from "@/engine/types";
 import {
   STRING_SOLUTIONS,
@@ -51,5 +53,14 @@ export const longestPalindromicSubstringProblem: ProblemDefinition = {
       dryRunColumns: ["center", "kind", "span", "best"],
       simulate: (input) => generateStringTrace(5, { s: typeof input.s === "string" ? input.s : "cbbd" }),
     },
+    lessonApproach(5, interval, {
+      id: "interval-dp",
+      name: "Interval DP",
+      isOptimal: false,
+      timeComplexity: "O(n²)",
+      spaceComplexity: "O(n²)",
+      intuition: ["Equal endpoints form a palindrome if the shorter interior is a palindrome."],
+      steps: ["Visit lengths from 1 to n.", "Check both ends before reading the interior.", "Keep the first longest match."],
+    }),
   ],
 };

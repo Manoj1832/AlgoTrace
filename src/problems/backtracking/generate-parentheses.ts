@@ -1,46 +1,7 @@
-import type { ProblemDefinition, RecursionNode, StackFrame } from "@/engine/types";
-import { StepBuilder } from "@/engine/simulation/helpers";
-
-const GEN_PAREN_JAVA = `class Solution {
-    public List<String> generateParenthesis(int n) {
-        List<String> res = new ArrayList<>();
-        backtrack(res, new StringBuilder(), 0, 0, n);
-        return res;
-    }
-
-    private void backtrack(List<String> res, StringBuilder cur, int open, int close, int n) {
-        if (cur.length() == 2 * n) {
-            res.add(cur.toString());
-            return;
-        }
-        if (open < n) {
-            cur.append('(');
-            backtrack(res, cur, open + 1, close, n);
-            cur.deleteCharAt(cur.length() - 1);
-        }
-        if (close < open) {
-            cur.append(')');
-            backtrack(res, cur, open, close + 1, n);
-            cur.deleteCharAt(cur.length() - 1);
-        }
-    }
-}`;
-
-const GEN_PAREN_PYTHON = `class Solution:
-    def generateParenthesis(self, n: int) -> list[str]:
-        res: list[str] = []
-
-        def backtrack(cur: str, open_cnt: int, close_cnt: int) -> None:
-            if len(cur) == 2 * n:
-                res.append(cur)
-                return
-            if open_cnt < n:
-                backtrack(cur + "(", open_cnt + 1, close_cnt)
-            if close_cnt < open_cnt:
-                backtrack(cur + ")", open_cnt, close_cnt + 1)
-
-        backtrack("", 0, 0)
-        return res`;
+import type { ProblemDefinition } from "@/engine/types";
+import { validateLesson } from "@/engine/lessons/inputs";
+import { lessonApproach } from "@/engine/lessons/core";
+import { parentheses } from "@/engine/lessons/search";
 
 export const generateParenthesesProblem: ProblemDefinition = {
   id: 22,
@@ -92,22 +53,16 @@ export const generateParenthesesProblem: ProblemDefinition = {
     ],
   },
   inputFields: [
-    { key: "n", label: "n (number of pairs, 1–3)", type: "number", placeholder: "2" },
+    { key: "n", label: "n (number of pairs, 1–6)", type: "number", placeholder: "2" },
   ],
-  validateInput: (input) => {
-    const n = Number(input.n);
-    if (Number.isNaN(n) || n < 1 || n > 3) {
-      return "Keep n between 1 and 3 so the recursion tree stays readable.";
-    }
-    return null;
-  },
+  validateInput: (input) => validateLesson(22, input),
   examples: [
     { name: "n = 2", inputLabel: "n = 2", input: { n: 2 }, expectedOutput: ["(())", "()()"] },
     { name: "n = 1", inputLabel: "n = 1", input: { n: 1 }, expectedOutput: ["()"] },
     { name: "n = 3", inputLabel: "n = 3", input: { n: 3 }, expectedOutput: ["((()))", "(()())", "(())()", "()(())", "()()()"] },
   ],
   approaches: [
-    {
+    lessonApproach(22, parentheses, {
       id: "backtracking",
       name: "Backtracking",
       isOptimal: true,
@@ -124,84 +79,6 @@ export const generateParenthesesProblem: ProblemDefinition = {
         "If open < n, append '(', recurse with open+1, then undo.",
         "If close < open, append ')', recurse with close+1, then undo.",
       ],
-      javaCode: GEN_PAREN_JAVA,
-      pythonCode: GEN_PAREN_PYTHON,
-      dryRunColumns: ["cur", "open", "close", "event"],
-      simulate: (input) => {
-        const n = Number(input.n ?? 2);
-        const sb = new StepBuilder();
-        const results: string[] = [];
-        const callStack: StackFrame[] = [];
-        const tree: RecursionNode[] = [];
-
-        const bt = (cur: string, open: number, close: number, parentId: string | null, depth: number) => {
-          const id = `n-${tree.length}`;
-          const label = `("${cur}", ${open}, ${close})`;
-          const node: RecursionNode = { id, parentId, label, status: "active", depth };
-          tree.push(node);
-          callStack.push({ id, label, args: { open, close }, status: "active" });
-
-          if (cur.length === 2 * n) {
-            node.status = "valid";
-            results.push(cur);
-            sb.add({
-              operation: "Valid Combination Found",
-              javaLines: [9, 10, 11],
-              pythonLines: [6, 7, 8],
-              variables: { cur: `"${cur}"`, open, close, found: results.length },
-              dataStructures: { results: [...results] },
-              callStack: [...callStack],
-              recursionTree: [...tree],
-              condition: `len == ${2 * n}`,
-              conditionResult: true,
-              explanation: `Valid string "${cur}" added to results.`,
-              isOutputStep: true,
-              dryRun: { cur: cur || '""', open, close, event: "VALID ✓" },
-            });
-            callStack.pop();
-            return;
-          }
-
-          sb.add({
-            operation: "Explore State",
-            javaLines: [8],
-            pythonLines: [5],
-            variables: { cur: `"${cur}"`, open, close, n },
-            dataStructures: { results: [...results] },
-            callStack: [...callStack],
-            recursionTree: [...tree],
-            explanation: `Exploring "${cur}" (open=${open}, close=${close}).`,
-            isIterationBoundary: true,
-            dryRun: { cur: cur || '""', open, close, event: "explore" },
-          });
-
-          if (open < n) {
-            bt(cur + "(", open + 1, close, id, depth + 1);
-          }
-          if (close < open) {
-            bt(cur + ")", open, close + 1, id, depth + 1);
-          }
-
-          node.status = "returned";
-          callStack.pop();
-        };
-
-        bt("", 0, 0, null, 0);
-
-        sb.add({
-          operation: "Return All Results",
-          javaLines: [5],
-          pythonLines: [15],
-          variables: { n, count: results.length },
-          dataStructures: { results: [...results] },
-          callStack: [],
-          recursionTree: [...tree],
-          explanation: `Finished! Generated ${results.length} valid combinations.`,
-          output: [...results],
-          isOutputStep: true,
-        });
-        return sb.build();
-      },
-    },
+    }),
   ],
 };
