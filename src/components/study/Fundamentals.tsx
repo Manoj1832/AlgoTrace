@@ -101,6 +101,8 @@ const level = (i: number) => (i < 16 ? 0 : i < 31 ? 1 : 2);
 const button =
   "inline-flex items-center justify-center gap-2 rounded-lg border border-(--border-subtle) px-3 py-2 text-sm font-medium hover:bg-(--bg-hover) disabled:opacity-40";
 const oopStoreKey = "trace-oops-reviewed-v1";
+import { SpeakButton } from "./SpeakButton";
+import { readRoute, writeRoute } from "@/utils/route";
 function Walkthrough({ id }: { id: number }) {
   const [step, setStep] = useState(0);
   const item = lessons[id],
@@ -282,7 +284,10 @@ function OopReading({ id }: { id: number }) {
     <section className="space-y-6">
       <section className="space-y-2">
         <header className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className={heading}>{practice ? "Your turn" : "Interview answer"}</h2>
+          <h2 className={heading}>
+            {practice ? "Your turn" : "Interview answer"}
+            <SpeakButton label={practice && !show ? "prompt" : "interview answer"} text={practice && !show ? item.prompt : item.answer} />
+          </h2>
           <button
             className="inline-flex items-center gap-1 rounded-lg bg-(--accent-soft) px-3 py-2 text-xs font-semibold text-(--accent)"
             aria-pressed={practice}
@@ -309,19 +314,28 @@ function OopReading({ id }: { id: number }) {
       {(!practice || show) && (
         <>
           <section className="space-y-2">
-            <h2 className={heading}>{id === 39 ? "What happens at two entry gates?" : "How it works"}</h2>
+            <h2 className={heading}>
+              {id === 39 ? "What happens at two entry gates?" : "How it works"}
+              <SpeakButton label="explanation" text={item.explanation} />
+            </h2>
             <Prose value={item.explanation} />
           </section>
           {item.points && (
             <section className="space-y-3">
-              <h2 className={heading}>{pointsHeading[id]}</h2>
+              <h2 className={heading}>
+                {pointsHeading[id]}
+                <SpeakButton label="all points" text={item.points.map(([c, d]) => `${c}. ${d}`).join(" ")} />
+              </h2>
               <dl className="overflow-hidden rounded-xl border border-(--border-subtle) bg-(--bg-surface) text-sm">
                 {item.points.map(([concept, detail]) => (
                   <section
                     key={concept}
                     className="grid gap-1 border-b border-(--border-subtle) px-4 py-3 last:border-b-0 sm:grid-cols-3 sm:gap-4"
                   >
-                    <dt className="font-semibold leading-6">{concept}</dt>
+                    <dt className="font-semibold leading-6">
+                      {concept}
+                      <SpeakButton label={concept} text={`${concept}. ${detail}`} />
+                    </dt>
                     <dd className="leading-6 text-(--text-secondary) sm:col-span-2">{detail}</dd>
                   </section>
                 ))}
@@ -339,6 +353,7 @@ function OopReading({ id }: { id: number }) {
               <summary className="cursor-pointer text-sm leading-6 font-semibold">{item.followUp}</summary>
               <section className="mt-3">
                 <Prose value={item.followAnswer} />
+                <SpeakButton label="follow-up answer" text={`${item.followUp} ${item.followAnswer}`} />
               </section>
             </details>
           </section>
@@ -387,7 +402,7 @@ export function Fundamentals({
   design?: boolean;
   initialSubject?: "OS" | "OOPS" | "CN";
 }) {
-  const [subject, setSubject] = useState<string>(initialSubject);
+  const [subject, setSubject] = useState<string>(() => readRoute()?.subject ?? initialSubject);
   const selected = subjects.find((s) => s[0] === subject)!;
   return (
     <main className="flex min-h-0 flex-1 flex-col">
@@ -440,7 +455,11 @@ function Study({ os, cn }: { os: boolean; cn: boolean }) {
   const storeKey = cn ? "trace-cn-reviewed-v1" : os ? "trace-os-reviewed-v1" : oopStoreKey;
   const name = cn ? "Networking" : os ? "Operating Systems" : "Java OOP";
   const count = list.length;
-  const [id, setId] = useState(0),
+  const subjectKey = cn ? "CN" : os ? "OS" : "OOPS";
+  const [id, setId] = useState(() => {
+      const r = readRoute();
+      return r?.subject === subjectKey && r.question && r.question <= count ? r.question - 1 : 0;
+    }),
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState("All"),
     [open, setOpen] = useState(false);
@@ -453,6 +472,7 @@ function Study({ os, cn }: { os: boolean; cn: boolean }) {
     }
   });
   const pane = useRef<HTMLElement>(null);
+  useEffect(() => writeRoute(`cs/${subjectKey}/${id + 1}`), [subjectKey, id]);
   const go = useCallback((n: number) => {
     setId(n);
     setOpen(false);
@@ -644,12 +664,16 @@ function Study({ os, cn }: { os: boolean; cn: boolean }) {
             </header>
             <h1 className="text-2xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-3xl">
               {item.question}
+              <SpeakButton label="question" text={item.question} />
             </h1>
             {cn ? (
               <NetworkLesson lesson={networks[id]} />
             ) : os ? (
               <>
-                <p className="max-w-prose leading-7 text-(--text-secondary)">{item.answer}</p>
+                <p className="max-w-prose leading-7 text-(--text-secondary)">
+                  {item.answer}
+                  <SpeakButton label="answer" text={item.answer} />
+                </p>
                 <OSLesson id={id} />
               </>
             ) : (

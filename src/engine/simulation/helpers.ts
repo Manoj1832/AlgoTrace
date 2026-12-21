@@ -18,6 +18,27 @@ export function cloneValue<T>(value: T): T {
   return copy as T;
 }
 
+/** Keys of dp / grid cells whose value differs from the previous step. */
+export function changedCells(prev: Record<string, unknown>, next: Record<string, unknown>): Highlight[] {
+  const out: Highlight[] = [];
+  const a = prev.dp, b = next.dp;
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length && prev.dpLabel === next.dpLabel) {
+    b.forEach((v, i) => {
+      if (v !== a[i]) out.push({ target: "dp", key: i, color: "orange" });
+    });
+  }
+  const g = prev.grid, n = next.grid;
+  if (Array.isArray(g) && Array.isArray(n) && g.length === n.length && prev.gridTitle === next.gridTitle) {
+    n.forEach((row, r) => {
+      if (!Array.isArray(row) || !Array.isArray(g[r]) || row.length !== g[r].length) return;
+      row.forEach((v, c) => {
+        if (v !== g[r][c]) out.push({ target: "cell", key: `${r},${c}`, color: "orange" });
+      });
+    });
+  }
+  return out;
+}
+
 export class StepBuilder {
   private steps: SimulationStep[] = [];
   private prevVars: Record<string, string> = {};
@@ -53,6 +74,13 @@ export class StepBuilder {
     }
     this.prevVars = nextVars;
 
+    const highlights = params.highlights ? cloneValue(params.highlights) : [];
+    const marked = new Set(highlights.map((x) => `${x.target}:${x.key}`));
+    const previous = this.steps.at(-1)?.dataStructures ?? {};
+    for (const x of changedCells(previous, params.dataStructures ?? {})) {
+      if (!marked.has(`${x.target}:${x.key}`)) highlights.push(x);
+    }
+
     this.steps.push({
       id: this.steps.length,
       operation: params.operation,
@@ -61,7 +89,7 @@ export class StepBuilder {
       variables: cloneValue(params.variables),
       pointers: params.pointers ? cloneValue(params.pointers) : {},
       dataStructures: params.dataStructures ? cloneValue(params.dataStructures) : {},
-      highlights: params.highlights ? cloneValue(params.highlights) : [],
+      highlights,
       explanation: params.explanation,
       condition: params.condition,
       conditionResult: params.conditionResult,
