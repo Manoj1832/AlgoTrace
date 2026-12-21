@@ -1,5 +1,5 @@
 import type { ProblemDefinition } from "@/engine/types";
-import { StepBuilder } from "@/engine/simulation/helpers";
+import {listTrace,listValidation} from "@/engine/lists";
 
 const JAVA = `class Solution {
     public ListNode sortList(ListNode head) {
@@ -68,7 +68,7 @@ export const sortListProblem: ProblemDefinition = {
     hints: ["Split at middle with slow/fast pointers, sort both halves, and merge."],
   },
   inputFields: [{ key: "values", label: "values", type: "number-array", placeholder: "4, 2, 1, 3" }],
-  validateInput: (input) => (Array.isArray(input.values) ? null : "Provide an array of values."),
+  validateInput: listValidation(148),
   examples: [
     { name: "Standard", inputLabel: "[4,2,1,3]", input: { values: [4, 2, 1, 3] }, expectedOutput: [1, 2, 3, 4] },
     { name: "Negatives", inputLabel: "[-1,5,3,4,0]", input: { values: [-1, 5, 3, 4, 0] }, expectedOutput: [-1, 0, 3, 4, 5] },
@@ -84,75 +84,7 @@ export const sortListProblem: ProblemDefinition = {
       steps: ["Find mid with slow/fast.", "Sever slow.next = null.", "Merge sorted left and right."],
       javaCode: JAVA,
       pythonCode: PYTHON,
-      dryRunColumns: ["op", "left", "right", "merged"],
-      simulate: (input) => {
-        const vals = (Array.isArray(input.values) ? input.values : [4, 2, 1, 3]).map(Number);
-        const sb = new StepBuilder();
-
-        const mergeSort = (arr: number[]): number[] => {
-          if (arr.length <= 1) return arr;
-          const mid = Math.floor(arr.length / 2);
-          const left = arr.slice(0, mid);
-          const right = arr.slice(mid);
-          sb.add({
-            operation: `Split [${arr.join(",")}]`,
-            javaLines: [9, 10],
-            pythonLines: [7, 8],
-            variables: { size: arr.length, mid },
-            dataStructures: {
-              nodes: arr,
-              listTitle: "Split list",
-              extraLists: [
-                { title: "left", nodes: left },
-                { title: "right", nodes: right },
-              ],
-            },
-            explanation: `Split [${arr.join(", ")}] into left [${left.join(", ")}] and right [${right.join(", ")}].`,
-            dryRun: { op: "split", left: JSON.stringify(left), right: JSON.stringify(right), merged: "-" },
-          });
-          const sl = mergeSort(left);
-          const sr = mergeSort(right);
-          const merged: number[] = [];
-          let i = 0, j = 0;
-          while (i < sl.length && j < sr.length) {
-            if (sl[i] <= sr[j]) merged.push(sl[i++]);
-            else merged.push(sr[j++]);
-          }
-          while (i < sl.length) merged.push(sl[i++]);
-          while (j < sr.length) merged.push(sr[j++]);
-          sb.add({
-            operation: `Merge → [${merged.join(",")}]`,
-            javaLines: [11],
-            pythonLines: [9],
-            variables: { size: merged.length },
-            dataStructures: {
-              nodes: merged,
-              listTitle: "Merged",
-              extraLists: [
-                { title: "sorted left", nodes: sl },
-                { title: "sorted right", nodes: sr },
-              ],
-            },
-            explanation: `Merged [${sl.join(", ")}] and [${sr.join(", ")}] → [${merged.join(", ")}].`,
-            isIterationBoundary: true,
-            dryRun: { op: "merge", left: JSON.stringify(sl), right: JSON.stringify(sr), merged: JSON.stringify(merged) },
-          });
-          return merged;
-        };
-
-        const sorted = mergeSort(vals);
-        sb.add({
-          operation: "Return sorted list",
-          javaLines: [11],
-          pythonLines: [9],
-          variables: { result: sorted },
-          dataStructures: { nodes: sorted, listTitle: "Sorted Linked List" },
-          explanation: `Sorted list: [${sorted.join(" → ")}].`,
-          output: sorted,
-          isOutputStep: true,
-        });
-        return sb.build();
-      },
+      ...listTrace(148),
     },
   ],
 };
