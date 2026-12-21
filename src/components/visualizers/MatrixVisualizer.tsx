@@ -1,5 +1,8 @@
 "use client";
 
+import { useId } from "react";
+import { DiagramViewport, fitText } from "./DiagramViewport";
+
 import type { Highlight, HighlightColor } from "@/engine/types";
 import { getHighlightColorVar } from "@/engine/simulation/helpers";
 
@@ -26,12 +29,13 @@ interface MatrixVisualizerProps {
   rowLabels?: string[];
   colLabels?: string[];
   formula?: string;
+  hasChoices?: boolean;
   highlightTarget?: string;
 }
 
 /**
  * Responsive SVG Matrix / Grid visualizer:
- * - Scales cleanly inside the available viewport height & width
+ * - Uses compact cells and follows the active cell on oversized boards
  * - Shows row/col indices or custom axis labels (e.g. string characters)
  * - Supports directional SVG dependency arrows (solid for chosen/added, dashed for skipped)
  * - Never overflows or underflows the panel
@@ -44,11 +48,13 @@ export function MatrixVisualizer({
   rowLabels,
   colLabels,
   formula,
+  hasChoices = false,
   highlightTarget = "cell",
 }: MatrixVisualizerProps) {
+  const markerIdPrefix = useId().replace(/[^a-zA-Z0-9]/g, "");
   if (!grid || grid.length === 0 || grid[0].length === 0) {
     return (
-      <div className="flex h-28 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-muted)]">
+      <div className="flex h-12 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-mono text-xs text-[var(--text-muted)]">
         Empty matrix
       </div>
     );
@@ -56,12 +62,13 @@ export function MatrixVisualizer({
 
   const rows = grid.length;
   const cols = Math.max(...grid.map((r) => r.length));
-  const cell = 44;
-  const gap = 8;
-  const padL = rowLabels ? 34 : 26;
-  const padT = colLabels ? 28 : 24;
-  const padR = 14;
-  const padB = 14;
+  const dense = rows >= 7 || cols >= 10;
+  const cell = dense ? Math.max(20, Math.min(26, Math.floor(198 / rows) - 2)) : 30;
+  const gap = dense ? 2 : 5;
+  const padL = rowLabels ? 30 : 22;
+  const padT = 21;
+  const padR = 5;
+  const padB = 5;
   const totalW = padL + cols * cell + Math.max(0, cols - 1) * gap + padR;
   const totalH = padT + rows * cell + Math.max(0, rows - 1) * gap + padB;
 
@@ -85,11 +92,10 @@ export function MatrixVisualizer({
     y: padT + r * (cell + gap) + cell / 2,
   });
 
-  const markerIdPrefix = `mat-arr-${highlightTarget}`;
   const colorList: HighlightColor[] = ["blue", "green", "red", "yellow", "purple", "orange", "grey"];
 
   return (
-    <div className="flex w-full flex-col rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+    <div className="flex min-w-0 w-full flex-col rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5">
       <div className="mb-1.5 flex shrink-0 flex-wrap items-center justify-between gap-1.5 px-1 text-[11px] text-[var(--text-secondary)]">
         <span className="font-mono font-medium">{title}</span>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -105,11 +111,13 @@ export function MatrixVisualizer({
         </div>
       </div>
 
-      <div className="flex w-full items-center justify-center overflow-hidden">
+      <DiagramViewport focus={activeRow + "," + activeCol}>
         <svg
+          width={totalW}
+          height={totalH}
           viewBox={`0 0 ${totalW} ${totalH}`}
           preserveAspectRatio="xMidYMid meet"
-          className="block h-auto max-h-[260px] w-full max-w-full"
+          className="mx-auto block max-w-none"
           role="img"
           aria-label={`${title} (${rows} by ${cols})`}
         >
@@ -165,7 +173,8 @@ export function MatrixVisualizer({
               <text
                 key={`c-${c}`}
                 x={padL + c * (cell + gap) + cell / 2}
-                y={16}
+                y={14}
+                {...fitText(label, 11, cell + gap - 2)}
                 textAnchor="middle"
                 fontSize={colLabels ? 11 : 10}
                 fontWeight={c === activeCol ? 700 : 500}
@@ -183,7 +192,8 @@ export function MatrixVisualizer({
             return (
               <g key={`r-${r}`}>
                 <text
-                  x={rowLabels ? 16 : 12}
+                  x={padL / 2}
+                  {...fitText(rLabel, 11, padL - 3)}
                   y={padT + r * (cell + gap) + cell / 2 + 3.5}
                   textAnchor="middle"
                   fontSize={rowLabels ? 11 : 10}
@@ -203,7 +213,15 @@ export function MatrixVisualizer({
                   const strVal = String(val);
 
                   return (
-                    <g key={key}>
+                    <g key={key} data-diagram-focus={(r === activeRow && c === activeCol) || undefined}>
+                      <title>
+                        {rLabel +
+                          ", " +
+                          (colLabels?.[c] ?? c) +
+                          " · " +
+                          strVal +
+                          (hl?.label ? " · " + hl.label : "")}
+                      </title>
                       <rect
                         x={padL + c * (cell + gap)}
                         y={padT + r * (cell + gap)}
@@ -221,15 +239,18 @@ export function MatrixVisualizer({
                                   ? "var(--bg-elevated)"
                                   : "var(--bg-surface)"
                         }
-                        stroke={colors ? colors.stroke : isEmpty ? "var(--border-subtle)" : "var(--border-strong)"}
+                        stroke={
+                          colors ? colors.stroke : isEmpty ? "var(--border-subtle)" : "var(--border-strong)"
+                        }
                         strokeWidth={colors ? 1.9 : 1}
                         strokeDasharray={isEmpty && !colors ? "2 2" : undefined}
                       />
                       <text
                         x={padL + c * (cell + gap) + cell / 2}
-                        y={padT + r * (cell + gap) + cell / 2 + (hl?.label ? 1 : 4)}
+                        y={padT + r * (cell + gap) + cell / 2 + (hl?.label ? 0 : 4)}
                         textAnchor="middle"
-                        fontSize={strVal.length > 3 ? 9 : strVal.length > 2 ? 10.5 : 13}
+                        fontSize={hl?.label && dense ? 9 : strVal.length > 3 ? 10 : 12}
+                        {...fitText(strVal, 12, cell - 4)}
                         fontWeight={600}
                         fill={
                           colors
@@ -245,9 +266,10 @@ export function MatrixVisualizer({
                       {hl?.label && (
                         <text
                           x={padL + c * (cell + gap) + cell / 2}
-                          y={padT + r * (cell + gap) + cell - 4.5}
+                          y={padT + r * (cell + gap) + cell - 2}
                           textAnchor="middle"
-                          fontSize={7.5}
+                          fontSize={8}
+                          {...fitText(hl.label, 8, cell - 2)}
                           fontWeight={700}
                           fill={colors?.stroke}
                           className="font-mono"
@@ -276,8 +298,6 @@ export function MatrixVisualizer({
             const y1 = p1.y + (dy / dist) * trimStart;
             const x2 = p2.x - (dx / dist) * trimEnd;
             const y2 = p2.y - (dy / dist) * trimEnd;
-            const midX = (x1 + x2) / 2;
-            const midY = (y1 + y2) / 2;
             const col: HighlightColor = arr.color ?? (arr.dashed ? "yellow" : "green");
             const stroke = getHighlightColorVar(col).stroke;
 
@@ -289,41 +309,33 @@ export function MatrixVisualizer({
                   x2={x2}
                   y2={y2}
                   stroke={stroke}
-                  strokeWidth={arr.dashed ? 1.5 : 2.2}
+                  strokeWidth={arr.dashed ? 1.3 : 1.6}
                   strokeDasharray={arr.dashed ? "3 2.5" : undefined}
                   markerEnd={`url(#${markerIdPrefix}-${col})`}
                   opacity={arr.dashed ? 0.85 : 1}
                 />
                 {arr.label && (
-                  <g>
-                    <rect
-                      x={midX - 14}
-                      y={midY - 7}
-                      width={28}
-                      height={13}
-                      rx={3}
-                      fill="var(--bg-surface)"
-                      stroke={stroke}
-                      strokeWidth={0.8}
-                    />
-                    <text
-                      x={midX}
-                      y={midY + 2.5}
-                      textAnchor="middle"
-                      fontSize={7.5}
-                      fontWeight={700}
-                      fill={stroke}
-                      className="font-mono"
-                    >
-                      {arr.label}
-                    </text>
-                  </g>
+                  <title>
+                    {arr.from.join(",")} → {arr.to.join(",")} · {arr.label}
+                  </title>
                 )}
               </g>
             );
           })}
         </svg>
-      </div>
+      </DiagramViewport>
+      {!hasChoices && arrows.some((a) => a.label) && (
+        <footer className="flex flex-wrap justify-center gap-x-3 font-mono text-xs text-(--text-secondary)">
+          {arrows.map(
+            (a, i) =>
+              a.label && (
+                <small className="text-xs" key={i}>
+                  ({a.from.join(",")}) → ({a.to.join(",")}) · {a.label}
+                </small>
+              ),
+          )}
+        </footer>
+      )}
     </div>
   );
 }

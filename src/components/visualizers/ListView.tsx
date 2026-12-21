@@ -9,24 +9,29 @@ const colors = {
   extra: "var(--hl-purple)",
   active: "var(--accent)",
 };
+// Geometry is shared by links, node bounds and scroll tracking.
+const halfWidth = 24,
+  halfHeight = 17,
+  stride = 78,
+  rowCenter = 38;
 type Point = { x: number; y: number };
 function route(a: Point, b: Point, field: Edge) {
   const dx = b.x - a.x,
     dy = b.y - a.y;
-  if (!dy && !dx) return `M${a.x + 22},${a.y + 21} c42,43 -42,43 -35,2`;
+  if (!dy && !dx) return `M${a.x + 16},${a.y + halfHeight} c32,32 -32,32 -27,2`;
   if (dy) {
     const sign = Math.sign(dy),
       mid = (a.y + b.y) / 2;
-    return `M${a.x + 12},${a.y + sign * 22} C${a.x + 12},${mid} ${b.x - 16},${mid} ${b.x - 16},${b.y - sign * 23}`;
+    return `M${a.x + 10},${a.y + sign * (halfHeight + 1)} C${a.x + 10},${mid} ${b.x - 12},${mid} ${b.x - 12},${b.y - sign * (halfHeight + 2)}`;
   }
   const sign = Math.sign(dx);
-  if (Math.abs(dx) === 104 && (field === "next" || field === "prev")) {
+  if (Math.abs(dx) === stride && (field === "next" || field === "prev")) {
     const y = a.y + (sign > 0 ? -5 : 6);
-    return `M${a.x + sign * 32},${y} H${b.x - sign * 35}`;
+    return `M${a.x + sign * (halfWidth + 1)},${y} H${b.x - sign * (halfWidth + 3)}`;
   }
-  const lift = 9 + Math.min(32, Math.abs(dx) / 13) + (field === "prev" ? 7 : 0);
-  const anchor = sign * (field === "prev" ? 5 : 17);
-  return `M${a.x + anchor},${a.y + 22} c0,${lift} ${dx - 2 * anchor},${lift} ${dx - 2 * anchor},1`;
+  const lift = 9 + Math.min(21, Math.abs(dx) / 12) + (field === "prev" ? 5 : 0);
+  const anchor = sign * (field === "prev" ? 4 : 13);
+  return `M${a.x + anchor},${a.y + halfHeight + 1} c0,${lift} ${dx - 2 * anchor},${lift} ${dx - 2 * anchor},1`;
 }
 
 function layout(view: ListView, chain?: Set<number>) {
@@ -47,7 +52,7 @@ function layout(view: ListView, chain?: Set<number>) {
   const coords = new Map<number, Point>();
   const labels = [...rows.keys()],
     offset = labels.length > 1 ? 66 : 0;
-  const pitch = labels.length > 2 ? 106 : 124;
+  const pitch = 85;
   let width = 0;
   Array.from(rows.values()).forEach((row, j) => {
     if (view.mode === "cache") {
@@ -60,9 +65,9 @@ function layout(view: ListView, chain?: Set<number>) {
       row.sort((a, b) => order(a) - order(b));
     }
     row.forEach((c, i) => {
-      const x = offset + 45 + 104 * i;
-      coords.set(c.id, { x, y: 50 + pitch * j });
-      width = Math.max(width, x + 72);
+      const x = offset + 37 + stride * i;
+      coords.set(c.id, { x, y: rowCenter + pitch * j });
+      width = Math.max(width, x + 47);
     });
   });
   return { coords, labels, width, pitch, height: pitch * labels.length };
@@ -141,8 +146,8 @@ export function ListDiagram({ step }: { step: SimulationStep }) {
     }
     const follow = () => {
       if (box.clientWidth === 0) return;
-      box.scrollLeft = reveal(pointX, endX, box.clientWidth, box.scrollLeft, 44);
-      box.scrollTop = reveal(pointY, endY, box.clientHeight, box.scrollTop, 64);
+      box.scrollLeft = reveal(pointX, endX, box.clientWidth, box.scrollLeft, 37);
+      box.scrollTop = reveal(pointY, endY, box.clientHeight, box.scrollTop, 43);
     };
     follow();
     const observer = new ResizeObserver(follow);
@@ -212,9 +217,9 @@ export function ListDiagram({ step }: { step: SimulationStep }) {
             <small className="ml-auto text-xs">Select a node</small>
           )}
         </header>
-        <section ref={ref} aria-label="Scrollable node diagram" className="max-h-80 overflow-auto">
+        <section ref={ref} aria-label="Scrollable node diagram" className="max-h-64 overflow-auto">
           {coords.size === 0 ? (
-            <p className="py-8 text-center font-mono text-[var(--text-muted)]">∅ &nbsp; null</p>
+            <p className="py-3 text-center font-mono text-[var(--text-muted)]">∅ &nbsp; null</p>
           ) : (
             <svg
               width={width}
@@ -241,7 +246,7 @@ export function ListDiagram({ step }: { step: SimulationStep }) {
               </defs>
               {labels.length > 1 &&
                 labels.map((s, i) => (
-                  <text key={s} x="8" y={54 + pitch * i} fontSize="11" fill={colors.normal}>
+                  <text key={s} x="8" y={rowCenter + 4 + pitch * i} fontSize="11" fill={colors.normal}>
                     {s}
                   </text>
                 ))}
@@ -273,7 +278,7 @@ export function ListDiagram({ step }: { step: SimulationStep }) {
                 ) : field === "next" ? (
                   <text
                     key={id + field}
-                    x={a.x + 37}
+                    x={a.x + halfWidth + 4}
                     y={a.y - 1}
                     fill={colors[tint]}
                     fontWeight="600"
@@ -315,11 +320,11 @@ export function ListDiagram({ step }: { step: SimulationStep }) {
                   >
                     <title>{title(id)}</title>
                     <rect
-                      x="-31"
-                      y="-21"
-                      width="62"
-                      height="42"
-                      rx="8"
+                      x={-halfWidth}
+                      y={-halfHeight}
+                      width={2 * halfWidth}
+                      height={2 * halfHeight}
+                      rx="6"
                       fill={
                         updated ? "var(--hl-orange-bg)" : active ? "var(--accent-tint)" : "var(--bg-surface)"
                       }
@@ -328,14 +333,16 @@ export function ListDiagram({ step }: { step: SimulationStep }) {
                       strokeWidth={updated || active ? 2.4 : 1.4}
                     />
                     <g textAnchor="middle">
-                      <text y="-30" fontWeight="600" fontSize="11" fill={colors.active}>
-                        {label.length > 14 ? aliases[0] + " +" + (aliases.length - 1) : label}
+                      <text y="-23" fontWeight="600" fontSize="10" fill={colors.active}>
+                        {label.length > 12
+                          ? aliases[0] + (aliases.length > 1 ? " +" + (aliases.length - 1) : "")
+                          : label}
                       </text>
                       <text
-                        y="-7"
+                        y="-5"
                         textLength={
-                          node.name.length + (node.key === undefined ? 0 : String(node.key).length + 4) > 9
-                            ? 54
+                          node.name.length + (node.key === undefined ? 0 : String(node.key).length + 4) > 7
+                            ? 43
                             : undefined
                         }
                         lengthAdjust="spacingAndGlyphs"
@@ -346,11 +353,11 @@ export function ListDiagram({ step }: { step: SimulationStep }) {
                         {node.key !== undefined ? " · k" + node.key : ""}
                       </text>
                       <text
-                        y="12"
-                        fontSize={String(node.value).length > 6 ? 9 : 16}
+                        y="11"
+                        fontSize={String(node.value).length > 5 ? 10 : 13}
                         fontWeight="700"
                         fill="var(--text-primary)"
-                        textLength={String(node.value).length > 9 ? 54 : undefined}
+                        textLength={String(node.value).length > 7 ? 43 : undefined}
                         lengthAdjust="spacingAndGlyphs"
                       >
                         {node.value}
@@ -362,7 +369,7 @@ export function ListDiagram({ step }: { step: SimulationStep }) {
             </svg>
           )}
         </section>
-        <footer className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border-subtle)] px-3 py-2 font-mono text-xs">
+        <footer className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border-subtle)] px-3 py-1 font-mono text-xs">
           {inspect && at ? (
             <>
               <strong>
@@ -399,12 +406,12 @@ export function ListDiagram({ step }: { step: SimulationStep }) {
       </section>
       <section
         aria-label="Pointer positions and variables"
-        className="flex flex-wrap gap-1.5 font-mono text-xs"
+        className="flex flex-wrap gap-1 font-mono text-xs"
       >
         {Object.entries(step.variables).map(([key, value]) => (
           <button
             type="button"
-            className={`rounded-md border px-2 py-1 enabled:cursor-pointer enabled:hover:underline ${step.changedKeys?.includes(key) ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : "border-[var(--border-subtle)] text-[var(--text-secondary)]"}`}
+            className={`rounded-md border px-1.5 py-0.5 enabled:cursor-pointer enabled:hover:underline ${step.changedKeys?.includes(key) ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : "border-[var(--border-subtle)] text-[var(--text-secondary)]"}`}
             key={key}
             disabled={!coords.has(refs[key])}
             onClick={() => select({ step, id: refs[key] })}

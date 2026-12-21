@@ -33,7 +33,7 @@ export function DPVisualizer({
   }
 
   return (
-    <div className="space-y-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+    <div className="space-y-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
         <span className="font-mono font-medium">{label}</span>
         {formula && (
@@ -65,7 +65,7 @@ export function DPVisualizer({
                     backgroundColor: colors ? colors.bg : "var(--bg-elevated)",
                   }}
                   transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex h-10 min-w-[42px] items-center justify-center rounded-md border px-2 font-mono text-xs font-semibold tabular-nums"
+                  className="flex h-7 min-w-8 items-center justify-center rounded-md border px-1.5 font-mono text-xs font-semibold tabular-nums"
                   style={{
                     color: colors ? colors.stroke : "var(--text-primary)",
                   }}

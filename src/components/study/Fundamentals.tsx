@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   X,
   ArrowRight,
@@ -453,22 +453,49 @@ function Study({ os, cn }: { os: boolean; cn: boolean }) {
     }
   });
   const pane = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [open]);
-  useEffect(() => {
-    document.querySelector("[data-study-list] [aria-current=true]")?.scrollIntoView({ block: "nearest" });
-  }, [id, open]);
-  function go(n: number) {
+  const go = useCallback((n: number) => {
     setId(n);
     setOpen(false);
     pane.current?.scrollTo(0, 0);
-  }
+  }, []);
+  const nextId = (id + 1) % count;
+  const nextLabel = nextId === 0 ? "Back to first question" : "Next question";
+  useEffect(() => {
+    const navigate = (e: KeyboardEvent) => {
+      if (open) {
+        if (e.key === "Escape") setOpen(false);
+        return;
+      }
+      if (
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.repeat ||
+        e.altKey ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        (e.key !== "ArrowLeft" && e.key !== "ArrowRight")
+      )
+        return;
+      const target = e.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.closest(
+            'input, textarea, select, [role="textbox"], [role="slider"], [role="tablist"], [role="spinbutton"]',
+          ))
+      )
+        return;
+      if (e.key === "ArrowLeft" && id === 0) return;
+      e.preventDefault();
+      go(e.key === "ArrowRight" ? nextId : id - 1);
+    };
+    window.addEventListener("keydown", navigate);
+    return () => window.removeEventListener("keydown", navigate);
+  }, [go, id, nextId, open]);
+  useEffect(() => {
+    document.querySelector("[data-study-list] [aria-current=true]")?.scrollIntoView({ block: "nearest" });
+  }, [id, open]);
   const item = list[id];
   const exact = query.trim().match(/^q(\d+)$/i);
   const hits = list
@@ -586,61 +613,84 @@ function Study({ os, cn }: { os: boolean; cn: boolean }) {
           ))}
         </nav>
       </aside>
-      <section ref={pane} className="min-w-0 flex-1 overflow-y-auto p-4 sm:px-8 sm:py-7">
-        <article key={id} className="mx-auto max-w-3xl space-y-5">
-          <header className="flex items-center gap-3 text-xs font-semibold text-(--accent)">
-            <button
-              aria-label="Open questions"
-              onClick={() => setOpen(true)}
-              className="rounded border border-(--border-subtle) p-2 md:hidden"
-            >
-              <Menu size={16} />
-            </button>
-            {cn ? "CN" : os ? "OS" : "JAVA OOP"} · {levels[difficulty(id)].toUpperCase()} · Q{number(id)}
-            <button
-              className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-(--border-strong) px-3 py-2"
-              aria-pressed={done.includes(id)}
-              onClick={() => {
-                const d = done.includes(id) ? done.filter((n) => n !== id) : [...done, id];
-                setDone(d);
-                try {
-                  localStorage.setItem(storeKey, JSON.stringify(d));
-                } catch {
-                  /* Storage can be disabled. */
-                }
-              }}
-            >
-              <Check size={14} />
-              {done.includes(id) ? "Reviewed" : "Mark reviewed"}
-            </button>
-          </header>
-          <h1 className="text-2xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-3xl">
-            {item.question}
-          </h1>
-          {cn ? (
-            <NetworkLesson lesson={networks[id]} />
-          ) : os ? (
-            <>
-              <p className="max-w-prose leading-7 text-(--text-secondary)">{item.answer}</p>
-              <OSLesson id={id} />
-            </>
-          ) : (
-            <OopReading id={id} />
-          )}
-          <footer className="flex items-center justify-between pb-6">
-            <button className={button} disabled={!id} onClick={() => go(id - 1)}>
-              <ArrowLeft size={15} />
-              Previous
-            </button>
-            <button
-              className="inline-flex items-center gap-2 rounded-lg bg-(--accent) px-4 py-2 text-sm font-semibold text-(--accent-fg)"
-              onClick={() => go((id + 1) % count)}
-            >
-              {id === count - 1 ? "Back to start" : "Next question"}
-              <ArrowRight size={15} />
-            </button>
-          </footer>
-        </article>
+      <section className="flex min-w-0 flex-1 flex-col">
+        <section ref={pane} className="min-h-0 flex-1 overflow-y-auto p-4 sm:px-8 sm:py-7">
+          <article key={id} className="mx-auto max-w-3xl space-y-5">
+            <header className="flex items-center gap-3 text-xs font-semibold text-(--accent)">
+              <button
+                aria-label="Open questions"
+                onClick={() => setOpen(true)}
+                className="rounded border border-(--border-subtle) p-2 md:hidden"
+              >
+                <Menu size={16} />
+              </button>
+              {cn ? "CN" : os ? "OS" : "JAVA OOP"} · {levels[difficulty(id)].toUpperCase()} · Q{number(id)}
+              <button
+                className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-(--border-strong) px-3 py-2"
+                aria-pressed={done.includes(id)}
+                onClick={() => {
+                  const d = done.includes(id) ? done.filter((n) => n !== id) : [...done, id];
+                  setDone(d);
+                  try {
+                    localStorage.setItem(storeKey, JSON.stringify(d));
+                  } catch {
+                    /* Storage can be disabled. */
+                  }
+                }}
+              >
+                <Check size={14} />
+                {done.includes(id) ? "Reviewed" : "Mark reviewed"}
+              </button>
+            </header>
+            <h1 className="text-2xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-3xl">
+              {item.question}
+            </h1>
+            {cn ? (
+              <NetworkLesson lesson={networks[id]} />
+            ) : os ? (
+              <>
+                <p className="max-w-prose leading-7 text-(--text-secondary)">{item.answer}</p>
+                <OSLesson id={id} />
+              </>
+            ) : (
+              <OopReading id={id} />
+            )}
+          </article>
+        </section>
+        <nav
+          aria-label="Question navigation"
+          className="flex shrink-0 items-center justify-center gap-4 border-t border-(--border-subtle) bg-(--bg-surface) py-1.5"
+        >
+          <button
+            type="button"
+            className="inline-flex size-10 items-center justify-center rounded-lg border border-(--border-strong) enabled:cursor-pointer enabled:hover:bg-(--bg-hover) disabled:opacity-40 focus-visible:outline-(--accent)"
+            aria-label="Previous question"
+            aria-keyshortcuts="ArrowLeft"
+            title="Previous question (←)"
+            disabled={id === 0}
+            onClick={() => go(id - 1)}
+          >
+            <ArrowLeft aria-hidden="true" size={19} />
+          </button>
+          <output
+            aria-live="polite"
+            aria-atomic="true"
+            className="min-w-16 text-center text-sm font-semibold tabular-nums text-(--text-secondary)"
+          >
+            <strong className="sr-only">Question </strong>
+            {id + 1} / {count}
+          </output>
+          <button
+            type="button"
+            className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg bg-(--accent) text-(--accent-fg) hover:bg-(--accent-hover) focus-visible:outline-(--accent)"
+            aria-label={nextLabel}
+            aria-keyshortcuts="ArrowRight"
+            title={nextLabel + " (→)"}
+            onClick={() => go(nextId)}
+          >
+            <ArrowRight aria-hidden="true" size={19} />
+          </button>
+        </nav>
       </section>
     </section>
   );
