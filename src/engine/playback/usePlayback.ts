@@ -187,6 +187,7 @@ export function usePlayback(steps: SimulationStep[], enabled = true) {
   return {
     stepIndex: safeIndex,
     currentStep: steps[safeIndex] ?? null,
+    previousStep: steps[safeIndex - 1] ?? null,
     totalSteps,
     isPlaying: effectivePlaying,
     speed,

@@ -47,6 +47,7 @@ import { InputTraceBar } from "@/components/visualizers/InputTraceBar";
 import { PlaybackControls } from "@/components/simulation/PlaybackControls";
 import { DryRunTable } from "@/components/simulation/DryRunTable";
 import { CustomInputModal } from "@/components/simulation/CustomInputModal";
+import { VariableDiff } from "../visualizers/VariableDiff";
 import { readRoute, writeRoute } from "@/utils/route";
 import { QuestionModal } from "@/components/simulation/QuestionModal";
 
@@ -437,6 +438,10 @@ export function Workspace() {
               type={problem.visualizer}
               step={playback.currentStep}
             />
+          )}
+
+          {!pending && !lesson && !listView && !simulationError && playback.currentStep && playback.previousStep && (
+            <VariableDiff prev={playback.previousStep.variables} next={playback.currentStep.variables} />
           )}
 
           {/* Condition + Explanation Banner (ARIA live region for step changes) */}
