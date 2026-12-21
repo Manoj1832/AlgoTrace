@@ -31,6 +31,8 @@ interface MatrixVisualizerProps {
   formula?: string;
   hasChoices?: boolean;
   highlightTarget?: string;
+  /** "r,c" keys in first-visit order */
+  trail?: string[];
 }
 
 /**
@@ -50,6 +52,7 @@ export function MatrixVisualizer({
   formula,
   hasChoices = false,
   highlightTarget = "cell",
+  trail = [],
 }: MatrixVisualizerProps) {
   const markerIdPrefix = useId().replace(/[^a-zA-Z0-9]/g, "");
   if (!grid || grid.length === 0 || grid[0].length === 0) {
@@ -280,6 +283,25 @@ export function MatrixVisualizer({
                     </g>
                   );
                 })}
+              </g>
+            );
+          })}
+
+          {/* Visit order: numbers on visited cells, lines between neighbouring visits */}
+          {trail.map((key, i) => {
+            const [r, c] = key.split(",").map(Number);
+            const [pr, pc] = (trail[i - 1] ?? "").split(",").map(Number);
+            const near = i > 0 && Math.abs(r - pr) <= 1 && Math.abs(c - pc) <= 1;
+            const here = centerOf(r, c);
+            const from = near ? centerOf(pr, pc) : here;
+            return (
+              <g key={`t-${key}`} pointerEvents="none">
+                {near && (
+                  <line x1={from.x} y1={from.y} x2={here.x} y2={here.y} stroke="var(--accent)" strokeWidth={2} opacity={0.35} />
+                )}
+                <text x={here.x - cell / 2 + 2} y={here.y - cell / 2 + 8} fontSize={7.5} fontWeight={700} fill="var(--accent)" className="font-mono">
+                  {i + 1}
+                </text>
               </g>
             );
           })}

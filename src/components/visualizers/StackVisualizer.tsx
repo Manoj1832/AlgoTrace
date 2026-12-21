@@ -4,14 +4,17 @@ import { useLayoutEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Highlight } from "@/engine/types";
 import { getHighlightColorVar } from "@/engine/simulation/helpers";
+import type { SeqChange } from "@/engine/simulation/trace";
+import { ChangeStrip } from "./ChangeStrip";
 
 interface StackVisualizerProps {
   items: (string | number)[];
   highlights?: Highlight[];
   title?: string;
+  change?: SeqChange;
 }
 
-export function StackVisualizer({ items, highlights = [], title = "Stack" }: StackVisualizerProps) {
+export function StackVisualizer({ items, highlights = [], title = "Stack", change }: StackVisualizerProps) {
   const hlMap = new Map<number, Highlight>();
   for (const h of highlights) {
     if (h.target === "stack" && typeof h.key === "number") {
@@ -41,7 +44,8 @@ export function StackVisualizer({ items, highlights = [], title = "Stack" }: Sta
                 const idx = items.length - 1 - offset;
                 const isTop = idx === items.length - 1;
                 const hl = hlMap.get(idx);
-                const colors = hl ? getHighlightColorVar(hl.color) : null;
+                const pushed = change ? idx >= items.length - change.added.length : false;
+                const colors = hl ? getHighlightColorVar(hl.color) : pushed ? getHighlightColorVar("green") : null;
                 return (
                   <motion.div
                     key={`${idx}-${String(item)}`}
@@ -77,6 +81,7 @@ export function StackVisualizer({ items, highlights = [], title = "Stack" }: Sta
           </AnimatePresence>
         )}
       </div>
+      <ChangeStrip change={change} add="push" remove="pop" />
     </div>
   );
 }
