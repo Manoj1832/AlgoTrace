@@ -43,6 +43,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import lessons from "./oop.json";
+import networks from "./cn.json";
+import { NetworkLesson } from "./NetworkLesson";
 import osLessons from "./os.json";
 import { OSLesson } from "./OSLesson";
 
@@ -383,7 +385,7 @@ export function Fundamentals({
   initialSubject = "OOPS",
 }: {
   design?: boolean;
-  initialSubject?: "OS" | "OOPS";
+  initialSubject?: "OS" | "OOPS" | "CN";
 }) {
   const [subject, setSubject] = useState<string>(initialSubject);
   const selected = subjects.find((s) => s[0] === subject)!;
@@ -413,7 +415,7 @@ export function Fundamentals({
           ))}
         </nav>
       )}
-      {design || (subject !== "OOPS" && subject !== "OS") ? (
+      {design || (subject !== "OOPS" && subject !== "OS" && subject !== "CN") ? (
         <article className="m-auto max-w-lg space-y-4 px-5 text-center">
           <BookOpen className="mx-auto text-(--accent)" />
           <h1 className="text-2xl font-bold">{design ? "System Design" : selected[1]}</h1>
@@ -425,16 +427,18 @@ export function Fundamentals({
           )}
         </article>
       ) : (
-        <Study key={subject} os={subject === "OS"} />
+        <Study key={subject} os={subject === "OS"} cn={subject === "CN"} />
       )}
     </main>
   );
 }
 
-function Study({ os }: { os: boolean }) {
-  const list = os ? osLessons : lessons;
-  const storeKey = os ? "trace-os-reviewed-v1" : oopStoreKey;
-  const name = os ? "Operating Systems" : "Java OOP";
+function Study({ os, cn }: { os: boolean; cn: boolean }) {
+  const number = (index: number) => (cn ? index + 1 : index);
+  const difficulty = (index: number) => (cn ? networks[index].level : level(index));
+  const list = cn ? networks : os ? osLessons : lessons;
+  const storeKey = cn ? "trace-cn-reviewed-v1" : os ? "trace-os-reviewed-v1" : oopStoreKey;
+  const name = cn ? "Networking" : os ? "Operating Systems" : "Java OOP";
   const count = list.length;
   const [id, setId] = useState(0),
     [query, setQuery] = useState(""),
@@ -466,33 +470,38 @@ function Study({ os }: { os: boolean }) {
     pane.current?.scrollTo(0, 0);
   }
   const item = list[id];
+  const exact = query.trim().match(/^q(\d+)$/i);
   const hits = list
     .map((lesson, i) => ({ ...lesson, i }))
     .filter(
       (x) =>
-        (filter === "All" || levels[level(x.i)] === filter) &&
-        (
-          "q" +
-          x.i +
-          " " +
-          x.title +
-          " " +
-          x.question +
-          " " +
-          x.example +
-          (os
-            ? ""
-            : " " +
-              [
-                x.answer,
-                lessons[x.i].explanation,
-                lessons[x.i].followUp,
-                lessons[x.i].points?.flat().join(" "),
-                lessons[x.i].quick?.flat().join(" "),
-              ].join(" "))
-        )
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
+        (filter === "All" || levels[difficulty(x.i)] === filter) &&
+        (exact
+          ? number(x.i) === Number(exact[1])
+          : (
+              "q" +
+              number(x.i) +
+              " " +
+              x.title +
+              " " +
+              x.question +
+              " " +
+              x.example +
+              (cn
+                ? " " + [networks[x.i].topic, x.answer, networks[x.i].how, networks[x.i].followUp].join(" ")
+                : os
+                  ? ""
+                  : " " +
+                    [
+                      x.answer,
+                      lessons[x.i].explanation,
+                      lessons[x.i].followUp,
+                      lessons[x.i].points?.flat().join(" "),
+                      lessons[x.i].quick?.flat().join(" "),
+                    ].join(" "))
+            )
+              .toLowerCase()
+              .includes(query.trim().toLowerCase())),
     );
   return (
     <section className="relative flex min-h-0 flex-1">
@@ -556,7 +565,7 @@ function Study({ os }: { os: boolean }) {
         </header>
         <nav
           data-study-list
-          aria-label={os ? "OS questions" : "OOP questions"}
+          aria-label={cn ? "CN questions" : os ? "OS questions" : "OOP questions"}
           className="min-h-0 flex-1 overflow-y-auto px-2 pb-6"
         >
           {!hits.length && <p className="p-4 text-sm">No matching questions.</p>}
@@ -570,7 +579,7 @@ function Study({ os }: { os: boolean }) {
                 (i === id ? "bg-(--accent-soft) font-semibold text-(--accent)" : "hover:bg-(--bg-hover)")
               }
             >
-              <small className="font-mono opacity-70">{String(i).padStart(2, "0")}</small>
+              <small className="font-mono opacity-70">{String(number(i)).padStart(2, "0")}</small>
               {title}
               {done.includes(i) && <Check className="ml-auto shrink-0 text-(--hl-green)" size={15} />}
             </button>
@@ -587,7 +596,7 @@ function Study({ os }: { os: boolean }) {
             >
               <Menu size={16} />
             </button>
-            {os ? "OS" : "JAVA OOP"} · {levels[level(id)].toUpperCase()} · Q{id}
+            {cn ? "CN" : os ? "OS" : "JAVA OOP"} · {levels[difficulty(id)].toUpperCase()} · Q{number(id)}
             <button
               className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-(--border-strong) px-3 py-2"
               aria-pressed={done.includes(id)}
@@ -608,7 +617,9 @@ function Study({ os }: { os: boolean }) {
           <h1 className="text-2xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-3xl">
             {item.question}
           </h1>
-          {os ? (
+          {cn ? (
+            <NetworkLesson lesson={networks[id]} />
+          ) : os ? (
             <>
               <p className="max-w-prose leading-7 text-(--text-secondary)">{item.answer}</p>
               <OSLesson id={id} />

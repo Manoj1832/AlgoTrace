@@ -1,0 +1,2062 @@
+[
+  {
+    "number": 1,
+    "title": "Network devices",
+    "level": 0,
+    "topic": "Foundations",
+    "question": "Which devices carry data from a laptop to another network?",
+    "answer": "Network devices perform different jobs along a path. A network interface connects a host to a link. An access point brings wireless clients onto a local network. A switch connects local devices, and a router forwards packets between IP networks.",
+    "how": "A home Wi-Fi box often combines several roles. The radio receives a wireless frame, a bridge connects local devices, and a router chooses the next network. A modem or optical terminal adapts the connection to the provider’s access technology.",
+    "example": "How does a laptop reach a website over home Wi-Fi?",
+    "steps": [
+      {
+        "label": "Laptop",
+        "text": "The Wi-Fi interface sends a frame toward the access point."
+      },
+      {
+        "label": "Access point",
+        "text": "The access point carries the traffic onto the local network toward its gateway."
+      },
+      {
+        "label": "Router",
+        "text": "The router looks up the destination IP prefix and forwards the packet toward the provider."
+      }
+    ],
+    "followUp": "Would printing locally require the internet?",
+    "reply": "No. If the printer is reachable on the same local network, the access point and switch can deliver the frames even when the provider link is down."
+  },
+  {
+    "number": 2,
+    "title": "PAN, LAN, MAN and WAN",
+    "level": 0,
+    "topic": "Foundations",
+    "question": "How do network categories differ in scope?",
+    "answer": "Network categories describe the area and purpose of a connection. A personal area network links nearby personal devices. A local area network covers a home, office or campus. A metropolitan network connects sites across a city, and a wide area network connects distant sites.",
+    "how": "Think of a student moving through several networks during one call. A headset connects to a phone over a short radio link. The phone uses the college network, while the call may cross several provider networks before it reaches the other person.",
+    "example": "Which networks carry a call from campus to another city?",
+    "steps": [
+      {
+        "label": "PAN",
+        "text": "Bluetooth carries audio between the student’s headset and phone."
+      },
+      {
+        "label": "LAN",
+        "text": "Campus Wi-Fi connects the phone to the college gateway."
+      },
+      {
+        "label": "WAN",
+        "text": "Provider links carry the traffic between cities. A metro network may connect buildings within either city."
+      }
+    ],
+    "followUp": "Is Wi-Fi another name for a LAN?",
+    "reply": "Wi-Fi is a wireless link technology. A LAN can include both Wi-Fi devices and computers connected by Ethernet cables."
+  },
+  {
+    "number": 3,
+    "title": "OSI upper layers",
+    "level": 0,
+    "topic": "Foundations",
+    "question": "What do the session, presentation and application layers do?",
+    "answer": "The upper three layers of the Open Systems Interconnection model describe the services that applications use. Layer 5 organizes a conversation, layer 6 deals with how information is represented, and layer 7 defines the application operations that the two ends understand.",
+    "how": "Consider a document service. Both sides must agree on what a download request means, how the text is encoded and how to continue the exchange. Real software often combines these jobs in the application and its libraries, so the boundaries are conceptual.",
+    "example": "How would you describe a document download using layers 7 to 5?",
+    "steps": [
+      {
+        "label": "Application",
+        "text": "The client asks the service for a named document using an agreed request format."
+      },
+      {
+        "label": "Presentation",
+        "text": "Both sides agree to interpret the document bytes as UTF-8 text."
+      },
+      {
+        "label": "Session",
+        "text": "The service keeps enough conversation state to associate later operations with this exchange."
+      }
+    ],
+    "followUp": "Where does encryption fit?",
+    "reply": "Textbooks often place representation and encryption at layer 6. In a deployed web stack, a library may implement TLS between HTTP and the underlying transport."
+  },
+  {
+    "number": 4,
+    "title": "OSI lower layers",
+    "level": 0,
+    "topic": "Foundations",
+    "question": "How do the bottom three OSI layers move information?",
+    "answer": "The physical layer transmits signals. The data link layer organizes bits into frames for delivery across one link. The network layer provides logical addresses and forwarding across connected networks. Together they explain how a destination can be several routers away.",
+    "how": "Suppose a laptop sends an IP packet over Ethernet. The network layer decides which next hop should receive it. Ethernet builds a frame for that hop. The physical interface encodes the bits into signals that can travel along the cable.",
+    "example": "How does one outgoing packet become a signal?",
+    "steps": [
+      {
+        "label": "L3 · IP",
+        "text": "The laptop identifies a remote address and chooses the default router."
+      },
+      {
+        "label": "L2 · Frame",
+        "text": "The laptop puts the packet in a frame addressed to the router’s local interface."
+      },
+      {
+        "label": "L1 · Signal",
+        "text": "The network interface transmits encoded symbols over the cable."
+      }
+    ],
+    "followUp": "Are these layers implemented only in hardware?",
+    "reply": "No. Drivers, operating-system code and specialized hardware can all participate. The layers describe functions, regardless of where the implementation runs."
+  },
+  {
+    "number": 5,
+    "title": "Network topology",
+    "level": 0,
+    "topic": "Foundations",
+    "question": "How does a network’s layout affect outages and cost?",
+    "answer": "A topology describes how nodes and links are arranged. A star gives every endpoint a link to a central device. A ring joins neighbors in a loop, a bus shares a common medium and a mesh provides multiple paths. A tree combines branches in a hierarchy.",
+    "how": "The important design question is what fails when one component stops working. Extra links can improve availability but require more ports and a way to select usable paths. A physical cable layout can also differ from the logical path used by traffic.",
+    "example": "What happens if a cable breaks in a college lab?",
+    "steps": [
+      {
+        "label": "Star",
+        "text": "One desk loses its switch connection. The remaining desks can still communicate."
+      },
+      {
+        "label": "Tree",
+        "text": "Losing an uplink can disconnect a whole floor from the campus core."
+      },
+      {
+        "label": "Mesh",
+        "text": "An alternate link can carry traffic once the network detects the failure and selects it."
+      }
+    ],
+    "followUp": "Why avoid a full mesh for every desk?",
+    "reply": "With n nodes, a full mesh needs n × (n − 1) ÷ 2 links. Even ten desktops would need 45 links, so redundancy is usually concentrated where failures matter most."
+  },
+  {
+    "number": 6,
+    "title": "OSI vs TCP/IP",
+    "level": 0,
+    "topic": "Foundations",
+    "question": "How do the seven OSI layers map to the Internet protocol stack?",
+    "answer": "OSI separates communication into seven responsibilities. The common four-layer TCP/IP model groups the top three into application, keeps transport, maps network to internet and combines physical and data link into link. A five-layer teaching model separates the last two again.",
+    "how": "Read the OSI stack from bottom to top as physical, data link, network, transport, session, presentation and application. A repeater works with signals, a bridge or switch handles frames and a router forwards packets. Hosts implement the upper functions, and some appliances inspect several layers.",
+    "example": "Where would a web request fit in the two models?",
+    "steps": [
+      {
+        "label": "Application",
+        "text": "HTTP defines the request. Libraries handle representation and conversation details."
+      },
+      {
+        "label": "Transport",
+        "text": "TCP supplies an ordered byte stream for this HTTP/1.1 example."
+      },
+      {
+        "label": "Internet + link",
+        "text": "IP addresses the remote server. Ethernet delivers each local frame to the next hop."
+      }
+    ],
+    "followUp": "Which layer does a firewall belong to?",
+    "reply": "It depends on its capabilities. A packet filter can use IP addresses and ports, while an application proxy can interpret an HTTP request."
+  },
+  {
+    "number": 7,
+    "title": "Encapsulation",
+    "level": 0,
+    "topic": "Foundations",
+    "question": "What changes when application data travels across a router?",
+    "answer": "Encapsulation means that each layer adds the information needed for its job. A sender may put application bytes in a TCP segment, put the segment in an IP packet and carry that packet in an Ethernet frame. The receiving stack interprets and removes those layers.",
+    "how": "The local frame is useful only on its own link. At a router the incoming frame ends, the IP packet is examined and the remaining hop limit is reduced. A fresh frame carries the packet on the next link. Without translation, the endpoint IP addresses normally stay the same.",
+    "example": "Follow a message from a laptop through a gateway to a server.",
+    "steps": [
+      {
+        "label": "Sender",
+        "text": "The TCP header identifies ports, the IP header identifies hosts and the Ethernet header identifies the next hop."
+      },
+      {
+        "label": "Gateway",
+        "text": "The router replaces the incoming link header and forwards the IP packet using its routing table."
+      },
+      {
+        "label": "Server",
+        "text": "The destination extracts the segment and delivers the ordered bytes to the receiving application."
+      }
+    ],
+    "followUp": "Is one application write always one TCP segment?",
+    "reply": "No. TCP carries a byte stream. A single write may span segments, and several writes may be combined before transmission."
+  },
+  {
+    "number": 8,
+    "title": "VPN tunnels",
+    "level": 1,
+    "topic": "Foundations",
+    "question": "How do remote-access and site-to-site VPNs differ?",
+    "answer": "A virtual private network carries selected traffic across another network through a logical tunnel. A remote-access VPN connects an individual device to a private network. A site-to-site VPN links networks through gateways so that many devices can use the connection.",
+    "how": "In an encrypted VPN, the tunnel endpoints authenticate each other and protect the inner traffic. An outer packet lets the public network deliver it to the other endpoint. The remote gateway then applies the organization’s routing and access rules.",
+    "example": "How does an employee open an internal portal from home?",
+    "steps": [
+      {
+        "label": "Client",
+        "text": "The laptop establishes an authorized VPN session and receives routes for internal networks."
+      },
+      {
+        "label": "Tunnel",
+        "text": "Traffic for the internal portal travels inside protected packets to the company gateway."
+      },
+      {
+        "label": "Gateway",
+        "text": "The gateway processes the tunnel packet and forwards permitted traffic to the portal."
+      }
+    ],
+    "followUp": "Does every website use the VPN once connected?",
+    "reply": "That depends on routing policy. A split tunnel carries selected destinations. A full tunnel can route ordinary internet traffic through the organization as well.",
+    "reading": {
+      "label": "NIST · IPsec VPNs",
+      "url": "https://csrc.nist.gov/pubs/sp/800/77/r1/final"
+    }
+  },
+  {
+    "number": 9,
+    "title": "TCP handshake",
+    "level": 1,
+    "topic": "Transport",
+    "question": "Why does starting a TCP connection normally take three messages?",
+    "answer": "TCP must establish a starting sequence number in each direction and confirm that both sides received the other’s starting point. The server combines its own synchronization request with an acknowledgment of the client. The client then confirms the server’s number.",
+    "how": "Think of the connection as two separate byte streams. A SYN consumes one sequence number even when it carries no application data. That is why a peer acknowledges the initial number plus one. The third message gives the server evidence that its reply reached this client.",
+    "example": "How do starting numbers 100 and 500 become an established connection?",
+    "steps": [
+      {
+        "label": "SYN",
+        "text": "The client sends sequence 100 and enters SYN-SENT."
+      },
+      {
+        "label": "SYN + ACK",
+        "text": "The server sends sequence 500 and acknowledges 101. It still needs confirmation of its own SYN."
+      },
+      {
+        "label": "ACK",
+        "text": "The client sends sequence 101 with acknowledgment 501. On receipt the server can enter ESTABLISHED."
+      }
+    ],
+    "followUp": "What if the second message is lost?",
+    "reply": "The client can retransmit its SYN and the server can retransmit the SYN-ACK. The same connection attempt can therefore produce more than three packets.",
+    "reading": {
+      "label": "RFC 9293",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9293"
+    }
+  },
+  {
+    "number": 10,
+    "title": "TCP close and TIME_WAIT",
+    "level": 1,
+    "topic": "Transport",
+    "question": "Why can closing TCP take four messages, and what if the last ACK disappears?",
+    "answer": "TCP lets each direction close independently. A FIN says that its sender has finished sending bytes. The peer acknowledges it but can continue sending its own remaining data. When the peer is ready to finish, its FIN also needs acknowledgment.",
+    "how": "The endpoint that actively closes normally spends twice the maximum segment lifetime in TIME_WAIT. This allows old segments to expire and gives it time to acknowledge a repeated FIN. Implementations can combine an acknowledgment with a FIN, so four packets are common rather than mandatory.",
+    "example": "A client finishes uploading while the server still has a receipt to send. What happens?",
+    "steps": [
+      {
+        "label": "Client FIN",
+        "text": "The client finishes its sending direction. The server acknowledges and can still send the receipt."
+      },
+      {
+        "label": "Server FIN",
+        "text": "After sending the receipt, the server closes its direction. The client acknowledges and waits."
+      },
+      {
+        "label": "Lost ACK",
+        "text": "If that ACK vanishes, the server retransmits its FIN. The waiting client returns another ACK and restarts the wait."
+      }
+    ],
+    "followUp": "How is CLOSE_WAIT different?",
+    "reply": "CLOSE_WAIT means the peer has sent a FIN and the local application still needs to close its side. TIME_WAIT occurs after the final acknowledgment in the normal active-close path.",
+    "reading": {
+      "label": "RFC 9293",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9293"
+    }
+  },
+  {
+    "number": 11,
+    "title": "Sequence numbers and ACKs",
+    "level": 1,
+    "topic": "Transport",
+    "question": "How does TCP recognize missing and duplicate bytes?",
+    "answer": "TCP numbers the bytes of each stream. The sequence number identifies where a segment starts. A cumulative acknowledgment reports the next byte needed for a continuous prefix of the stream. That lets a receiver recognize a repeated range without delivering the same data twice.",
+    "how": "Imagine reading numbered pages in a book. Receiving later pages does not fill an earlier gap. A receiver can buffer the later range and keep acknowledging the missing position. With selective acknowledgment it can also describe ranges already received above the gap.",
+    "example": "What should a receiver acknowledge when bytes arrive out of order?",
+    "steps": [
+      {
+        "label": "100–199",
+        "text": "These 100 bytes arrive in order. The next expected byte is 200."
+      },
+      {
+        "label": "300–399",
+        "text": "The receiver buffers the later bytes but still needs 200, so its cumulative ACK remains 200."
+      },
+      {
+        "label": "200–299",
+        "text": "The missing range completes the buffered stream through byte 399. The cumulative ACK jumps to 400."
+      }
+    ],
+    "followUp": "What if 100–199 arrives again?",
+    "reply": "The bytes are already below the next expected position. TCP discards the duplicate data and can acknowledge the current position again.",
+    "reading": {
+      "label": "RFC 9293",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9293"
+    }
+  },
+  {
+    "number": 12,
+    "title": "ARP and the next hop",
+    "level": 0,
+    "topic": "Transport",
+    "question": "How does an IPv4 host find the MAC address it needs?",
+    "answer": "Address Resolution Protocol maps a local IPv4 next-hop address to a link-layer address. The host checks its neighbor cache first. If a usable entry is missing on Ethernet, it broadcasts a request and normally receives a direct reply from the owner of that IPv4 address.",
+    "how": "First the routing table decides whether the target is directly reachable or requires a gateway. ARP then resolves that next hop. This distinction explains why your laptop can send a frame to a router without knowing the hardware address of a distant website.",
+    "example": "Which address does a laptop resolve before contacting a remote server?",
+    "steps": [
+      {
+        "label": "Route",
+        "text": "The laptop at 192.168.1.20/24 selects its gateway 192.168.1.1 for a destination outside the subnet."
+      },
+      {
+        "label": "Request",
+        "text": "It broadcasts a question asking which local interface owns 192.168.1.1."
+      },
+      {
+        "label": "Reply",
+        "text": "The gateway supplies its link address. The laptop caches the result and sends the frame there."
+      }
+    ],
+    "followUp": "What changes for a printer in the same subnet?",
+    "reply": "On a directly connected Ethernet network, the laptop normally resolves the printer’s IPv4 address itself and sends the frame directly to it.",
+    "reading": {
+      "label": "RFC 826",
+      "url": "https://datatracker.ietf.org/doc/html/rfc826"
+    }
+  },
+  {
+    "number": 13,
+    "title": "MAC vs IP",
+    "level": 0,
+    "topic": "Transport",
+    "question": "Why are both MAC and IP addresses needed on Ethernet?",
+    "answer": "An IP address gives the network layer a destination it can route toward across many links. An Ethernet MAC address identifies the interface or group that should receive a frame on the current link. The two addresses answer different delivery questions.",
+    "how": "A parcel can keep the same final delivery address while changing vehicles along its route. Similarly, a router can preserve the destination IP while replacing the frame’s source and destination MAC addresses for the outgoing Ethernet segment.",
+    "example": "Which address changes as a packet crosses two Ethernet networks?",
+    "steps": [
+      {
+        "label": "Laptop",
+        "text": "The frame targets the local gateway’s MAC. The IP destination is the remote server."
+      },
+      {
+        "label": "Router",
+        "text": "The router removes that frame and looks up the server’s IP prefix."
+      },
+      {
+        "label": "Next link",
+        "text": "A new frame uses the outgoing interface’s MAC and the next hop’s MAC. The server IP remains unchanged in this example."
+      }
+    ],
+    "followUp": "Is a MAC address permanent?",
+    "reply": "Some interfaces have a factory-assigned address, but software can also set local addresses. Wi-Fi clients often use randomized addresses for privacy."
+  },
+  {
+    "number": 14,
+    "title": "TCP loss recovery",
+    "level": 2,
+    "topic": "Transport",
+    "question": "When does TCP retransmit, and how do timeout and fast recovery differ?",
+    "answer": "TCP resends data when evidence suggests that bytes are missing. A retransmission timeout, or RTO, handles a lack of timely progress. Fast retransmit uses feedback from later data to repair a likely gap before the timer expires. Fast recovery controls sending during that repair.",
+    "how": "The sender estimates round-trip time and its variation to set the timer. In classic Reno, three duplicate ACKs can trigger fast retransmit. Later arriving data suggests some traffic is still getting through, so the response differs from a timeout. Modern implementations may use additional loss signals.",
+    "example": "A middle segment disappears during a download. How can the sender react?",
+    "steps": [
+      {
+        "label": "Gap",
+        "text": "The receiver gets data beyond a missing range and repeats the next expected byte number."
+      },
+      {
+        "label": "Fast repair",
+        "text": "With sufficient duplicate ACKs, the sender retransmits the missing range and reduces its sending window."
+      },
+      {
+        "label": "Fallback",
+        "text": "If no later data arrives to reveal the gap, the timer can expire and trigger a retry with a more conservative sending rate."
+      }
+    ],
+    "followUp": "Why avoid a fixed timeout for every connection?",
+    "reply": "A value suitable for a local network can expire too soon on a long route. An overly large value delays recovery on a fast path.",
+    "reading": {
+      "label": "RFC 6298",
+      "url": "https://datatracker.ietf.org/doc/html/rfc6298"
+    }
+  },
+  {
+    "number": 15,
+    "title": "cwnd and rwnd",
+    "level": 1,
+    "topic": "Transport",
+    "question": "Which TCP window actually limits a sender?",
+    "answer": "The congestion window, cwnd, limits outstanding data based on the sender’s assessment of the path. The receive window, rwnd, tells the sender how much data the receiver can currently accept. Both limits apply, so the smaller window constrains the outstanding bytes.",
+    "how": "An application may have plenty of data ready while the network is congested or the receiver is busy. Start with the smaller window and subtract data already in flight to estimate how much more can be sent. Actual transmission can also depend on pacing and application behavior.",
+    "example": "How much can be sent with an 18 KB congestion window and 12 KB receive window?",
+    "steps": [
+      {
+        "label": "Path limit",
+        "text": "The sender’s congestion controller allows up to 18 KB outstanding."
+      },
+      {
+        "label": "Peer limit",
+        "text": "The receiver advertises space for only 12 KB, making 12 KB the effective limit."
+      },
+      {
+        "label": "Available",
+        "text": "If 8 KB remains unacknowledged, about 4 KB of additional data fits now."
+      }
+    ],
+    "followUp": "Can a faster network fix a zero receive window?",
+    "reply": "The receiving application must free buffer space. The sender can use window probes to discover when the receiver is ready again.",
+    "reading": {
+      "label": "RFC 5681",
+      "url": "https://datatracker.ietf.org/doc/html/rfc5681"
+    }
+  },
+  {
+    "number": 16,
+    "title": "Slow start and AIMD",
+    "level": 2,
+    "topic": "Transport",
+    "question": "How does classic TCP discover how fast it can send?",
+    "answer": "A TCP sender starts with a limited amount of outstanding data. During slow start, acknowledgments can grow the window rapidly. At a threshold it enters congestion avoidance, where classic Reno increases more gradually. A congestion event causes the sender to reduce how much it sends.",
+    "how": "Additive increase and multiplicative decrease, or AIMD, describes the balance between probing for spare capacity and backing off. An idealized Reno sender adds roughly one full segment per round trip during avoidance and cuts its target roughly in half after a fast-retransmit loss event.",
+    "example": "What would an idealized Reno window look like across several rounds?",
+    "steps": [
+      {
+        "label": "Slow start",
+        "text": "With one ACK per segment, a teaching example can grow from 2 to 4 to 8 segments over two rounds."
+      },
+      {
+        "label": "Avoidance",
+        "text": "At a threshold of 8, growth slows to roughly 9 and then 10 segments."
+      },
+      {
+        "label": "Back off",
+        "text": "A loss with sufficient duplicate ACKs can bring the post-recovery target near 5 segments. A timeout is more severe."
+      }
+    ],
+    "followUp": "Why is it called slow start if growth is exponential?",
+    "reply": "The sender begins cautiously with a limited initial window. The name refers to how it starts, even though successful acknowledgments can quickly increase the window.",
+    "reading": {
+      "label": "RFC 5681",
+      "url": "https://datatracker.ietf.org/doc/html/rfc5681"
+    }
+  },
+  {
+    "number": 17,
+    "title": "ECN signals",
+    "level": 2,
+    "topic": "Transport",
+    "question": "How can a busy router signal congestion before dropping a packet?",
+    "answer": "Explicit Congestion Notification allows a router to mark a capable packet when congestion builds. The receiving transport reports that signal to the sender. The sender can reduce its rate even though the marked packet itself arrived successfully.",
+    "how": "In classic TCP ECN, the endpoints first agree to use the mechanism. An IP packet can then indicate that its transport supports congestion marking. A participating router can change the indication to Congestion Experienced, and the receiver echoes that information in TCP feedback.",
+    "example": "How does a router tell a video sender that its queue is filling?",
+    "steps": [
+      {
+        "label": "Capable",
+        "text": "The sender transmits an ECN-capable IP packet."
+      },
+      {
+        "label": "Marked",
+        "text": "The router marks congestion and forwards the packet while queue capacity remains."
+      },
+      {
+        "label": "Feedback",
+        "text": "The receiver echoes the indication. The sender reduces its window and signals that it has responded."
+      }
+    ],
+    "followUp": "Does enabling ECN guarantee zero loss?",
+    "reply": "No. Packets can still be dropped when buffers overflow or a link fails. Endpoints still need a way to handle missing data.",
+    "reading": {
+      "label": "RFC 3168",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3168"
+    }
+  },
+  {
+    "number": 18,
+    "title": "Tahoe, Reno, NewReno and CUBIC",
+    "level": 2,
+    "topic": "Transport",
+    "question": "What changed across these TCP congestion-control approaches?",
+    "answer": "Tahoe returns to slow start after detecting loss. Reno added fast recovery for loss signaled by duplicate ACKs. NewReno handles several losses in one window more effectively. CUBIC changes how the window grows, especially on paths where a large amount of data can be outstanding.",
+    "how": "Separate the question of how a sender repairs missing data from how it probes for available bandwidth. Tahoe, Reno and NewReno are often compared using loss recovery. CUBIC’s distinctive feature is a time-based cubic growth curve around a previously observed operating point.",
+    "example": "How would you compare these approaches on a long-distance transfer?",
+    "steps": [
+      {
+        "label": "Tahoe / Reno",
+        "text": "After duplicate ACKs, Tahoe restarts cautiously. Reno can keep some data moving through fast recovery."
+      },
+      {
+        "label": "NewReno",
+        "text": "A partial ACK can reveal another loss. NewReno stays in recovery and retransmits the next missing segment."
+      },
+      {
+        "label": "CUBIC",
+        "text": "The window grows toward the previous maximum, changes slowly near it and probes beyond it if conditions allow."
+      }
+    ],
+    "followUp": "Does CUBIC replace acknowledgments or retransmission?",
+    "reply": "No. It governs congestion-window growth and reduction. TCP still needs acknowledgments, loss detection and retransmission to provide reliable delivery.",
+    "reading": {
+      "label": "RFC 9438",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9438"
+    }
+  },
+  {
+    "number": 19,
+    "title": "Wireless loss and TCP",
+    "level": 2,
+    "topic": "Transport",
+    "question": "Can a TCP sender tell whether congestion or radio noise caused a loss?",
+    "answer": "A missing acknowledgment alone rarely identifies the cause. Queue overflow, a weak wireless link, packet reordering and a lost acknowledgment can all affect the sender’s observations. Traditional loss-based TCP usually responds conservatively because continuing at full speed could worsen congestion.",
+    "how": "A Wi-Fi link may retry a damaged frame locally. If that succeeds, TCP might see only a longer round trip. If the retries fail, TCP sees a gap similar to one caused by a full router queue. ECN marks can provide positive evidence of congestion.",
+    "example": "Why can a file transfer slow down when a laptop moves farther from its access point?",
+    "steps": [
+      {
+        "label": "Radio",
+        "text": "More interference increases local retries and some frames still fail."
+      },
+      {
+        "label": "Transport",
+        "text": "TCP sees delayed acknowledgments or missing bytes and may retransmit."
+      },
+      {
+        "label": "Rate",
+        "text": "The sender reduces its window even when the wired path has spare capacity."
+      }
+    ],
+    "followUp": "Would a longer round trip prove radio interference?",
+    "reply": "No. Queues, changes in routing and delays at the receiving host can also increase the round trip. Link statistics are needed to separate those causes.",
+    "reading": {
+      "label": "RFC 5681",
+      "url": "https://datatracker.ietf.org/doc/html/rfc5681"
+    }
+  },
+  {
+    "number": 20,
+    "title": "Reliable delivery protocols",
+    "level": 1,
+    "topic": "Transport",
+    "question": "How do Stop-and-Wait, Go-Back-N and Selective Repeat handle a gap?",
+    "answer": "Stop-and-Wait sends one frame and waits for confirmation. Go-Back-N allows several outstanding frames but typically discards out-of-order arrivals and resends from the first gap. Selective Repeat buffers acceptable later frames and retransmits the missing ones individually.",
+    "how": "The trade-off is between simple state and efficient use of the link. Pipelining keeps a long path busy. Selective Repeat saves retransmissions on a lossy path but needs a receiver buffer and a way to track each frame separately.",
+    "example": "Frames 1 to 4 must arrive in order. What happens if frame 2 is lost?",
+    "steps": [
+      {
+        "label": "Stop-and-Wait",
+        "text": "Frame 3 has not been sent. The sender repeats 2 before continuing."
+      },
+      {
+        "label": "Go-Back-N",
+        "text": "If 3 and 4 were already sent and discarded, the sender repeats 2, 3 and 4 after detecting the loss."
+      },
+      {
+        "label": "Selective Repeat",
+        "text": "The receiver keeps 3 and 4. Once 2 arrives, the receiver can deliver all three in order."
+      }
+    ],
+    "followUp": "Is TCP exactly one of these textbook protocols?",
+    "reply": "TCP combines cumulative acknowledgments with features such as selective acknowledgment and adaptive retransmission. The textbook protocols isolate specific design choices."
+  },
+  {
+    "number": 21,
+    "title": "Sequence wraparound",
+    "level": 2,
+    "topic": "Transport",
+    "question": "Why does Selective Repeat need enough sequence numbers for two windows?",
+    "answer": "Sequence numbers eventually repeat. If the receiver accepts an overlapping set of old and new numbers, a delayed duplicate may look like fresh data. With equal sender and receiver windows in the standard Selective Repeat model, the window may occupy at most half the numbering space.",
+    "how": "Suppose a three-bit field supplies eight numbers, 0 through 7. The receiver can move to the next four values without accepting any number from the previous four. A window of five creates overlap when the count wraps around.",
+    "example": "Why is a five-frame window unsafe with only eight sequence values?",
+    "steps": [
+      {
+        "label": "Old window",
+        "text": "The receiver accepts 0, 1, 2, 3 and 4. Its acknowledgments are lost."
+      },
+      {
+        "label": "New window",
+        "text": "The next five acceptable numbers are 5, 6, 7, 0 and 1."
+      },
+      {
+        "label": "Ambiguity",
+        "text": "The sender repeats old frame 0. The receiver could treat it as a new 0 because the windows overlap."
+      }
+    ],
+    "followUp": "What is the maximum equal window for a four-bit sequence field?",
+    "reply": "Four bits give 16 distinct numbers. With equal windows, 8 is the largest size that leaves the old and next windows disjoint."
+  },
+  {
+    "number": 22,
+    "title": "Bandwidth–delay product",
+    "level": 1,
+    "topic": "Transport",
+    "question": "How much data must stay in flight to use a link fully?",
+    "answer": "The bandwidth–delay product estimates how much data a path can carry while a sender waits for feedback. For a window-based transfer, multiply bottleneck bandwidth by round-trip time. Pipelining lets later bytes travel while acknowledgments for earlier bytes come back.",
+    "how": "A fast link can be underused if the sender pauses after each small transfer. A large enough window keeps the path occupied. The estimate assumes steady conditions and ignores headers, loss, application stalls and competing traffic.",
+    "example": "How large a window would fill a 100 Mbps path with 40 ms RTT?",
+    "steps": [
+      {
+        "label": "Convert",
+        "text": "40 milliseconds is 0.04 seconds. The link carries 100 million bits per second."
+      },
+      {
+        "label": "Multiply",
+        "text": "100,000,000 × 0.04 gives 4,000,000 bits in flight."
+      },
+      {
+        "label": "Convert back",
+        "text": "Divide by eight to get 500,000 bytes, or 500 decimal KB. A smaller effective window can limit throughput."
+      }
+    ],
+    "followUp": "What if RTT doubles while bandwidth stays fixed?",
+    "reply": "The required in-flight data doubles. With the same fixed window, the approximate window-limited throughput falls by half.",
+    "reading": {
+      "label": "RFC 7323",
+      "url": "https://datatracker.ietf.org/doc/html/rfc7323"
+    }
+  },
+  {
+    "number": 23,
+    "title": "Distance vector vs link state",
+    "level": 1,
+    "topic": "Routing",
+    "question": "How do routers learn paths in these two routing models?",
+    "answer": "Distance-vector routers learn destination costs from neighbors and add the cost of reaching each neighbor. Link-state routers distribute information about their own links. Each router can then compute routes from a topology database for its area.",
+    "how": "In distance vector, a router relies on a neighbor’s reported distance. In link state it can examine the individual links that form the path. RIP is a familiar distance-vector protocol. OSPF is a link-state protocol and uses shortest-path calculations within an area.",
+    "example": "Router A can reach D through B. What information does A receive?",
+    "steps": [
+      {
+        "label": "Distance vector",
+        "text": "B tells A that D costs 3 from B. A adds its own link cost of 2."
+      },
+      {
+        "label": "Link state",
+        "text": "A learns that A–B costs 2 and B–D costs 3 from the topology information."
+      },
+      {
+        "label": "Decision",
+        "text": "Both can obtain cost 5, even though the information used to reach that result differs."
+      }
+    ],
+    "followUp": "Which approach needs a topology database?",
+    "reply": "Link state. Keeping that database synchronized costs memory and processing, but it lets routers recompute paths when individual links change."
+  },
+  {
+    "number": 24,
+    "title": "RIP routing loops",
+    "level": 2,
+    "topic": "Routing",
+    "question": "Why can a failed RIP route get more expensive one update at a time?",
+    "answer": "Count-to-infinity happens when neighbors keep reporting stale reachability to each other after the real path disappears. Each router adds a hop and advertises a higher cost. RIP treats a metric of 16 as unreachable, placing a limit on the counting.",
+    "how": "Split horizon suppresses advertisements back toward the neighbor that supplied the route. Poisoned reverse explicitly advertises that route back with metric 16. Route poisoning announces that a failed destination is unreachable so neighbors can discard the path sooner.",
+    "example": "What happens when router A loses its only connection to a network?",
+    "steps": [
+      {
+        "label": "Failure",
+        "text": "A loses its direct route. B still has an old entry that reaches the network through A."
+      },
+      {
+        "label": "Loop",
+        "text": "If B advertises that old entry to A, A may believe B has a different path. Their metrics climb as they exchange updates."
+      },
+      {
+        "label": "Correction",
+        "text": "A poisoned route carries metric 16. Split horizon or poisoned reverse also blocks misleading feedback in this two-router example."
+      }
+    ],
+    "followUp": "Do these techniques eliminate every possible loop?",
+    "reply": "They are particularly effective for two-router loops. Longer cycles can still occur temporarily while inconsistent routing information propagates.",
+    "reading": {
+      "label": "RFC 2453",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2453"
+    }
+  },
+  {
+    "number": 25,
+    "title": "OSPF and Dijkstra",
+    "level": 2,
+    "topic": "Routing",
+    "question": "How does OSPF find a least-cost path after a link changes?",
+    "answer": "OSPF routers flood link-state changes through an area and compute a shortest-path tree rooted at themselves. Dijkstra’s algorithm repeatedly chooses the closest unsettled node and checks whether going through it improves another path. Costs are cumulative and nonnegative.",
+    "how": "A router can often react faster than a periodic distance-vector update because it receives a specific topology change. Actual convergence also depends on failure detection, flooding, calculation timers and how quickly the forwarding table is updated.",
+    "example": "A–B costs 2, B–C costs 3 and A–C costs 9. Which route wins?",
+    "steps": [
+      {
+        "label": "Start at A",
+        "text": "Set A to 0. The first tentative costs are B = 2 and C = 9."
+      },
+      {
+        "label": "Visit B",
+        "text": "B has the smaller tentative cost. Reaching C through B would cost 2 + 3 = 5."
+      },
+      {
+        "label": "Settle C",
+        "text": "Replace 9 with 5. A forwards toward B to reach C while those costs remain valid."
+      }
+    ],
+    "followUp": "What if B–C fails?",
+    "reply": "After the topology update, the path through B is unavailable. If the direct link remains up, the best remaining route to C costs 9.",
+    "reading": {
+      "label": "RFC 2328",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2328"
+    }
+  },
+  {
+    "number": 26,
+    "title": "Route flapping",
+    "level": 2,
+    "topic": "Routing",
+    "question": "What happens when a route repeatedly appears and disappears?",
+    "answer": "Route flapping means a route switches between available and unavailable states, or repeatedly changes its preferred path. An unstable link, intermittent neighbor session or configuration problem can produce it. Frequent changes force routers to process updates and can interrupt application traffic.",
+    "how": "Start by identifying what is unstable. Protocol timers can limit how often calculations run. Some BGP deployments use route flap damping to temporarily suppress persistently unstable routes. Aggressive damping can also delay the return of a healthy path.",
+    "example": "A branch link drops every few seconds. What will users notice?",
+    "steps": [
+      {
+        "label": "Withdraw",
+        "text": "The branch route disappears and routers choose an available alternate path."
+      },
+      {
+        "label": "Return",
+        "text": "The preferred route comes back, so traffic shifts again. Some packets may arrive late or out of order."
+      },
+      {
+        "label": "Stabilize",
+        "text": "Repair the faulty link and verify the route stays steady. Carefully chosen timers can reduce repeated recalculations."
+      }
+    ],
+    "followUp": "Why avoid suppressing every route after one failure?",
+    "reply": "A brief failure may recover quickly. Suppression can hide a usable route for longer than the original outage.",
+    "reading": {
+      "label": "RFC 7196",
+      "url": "https://datatracker.ietf.org/doc/html/rfc7196"
+    }
+  },
+  {
+    "number": 27,
+    "title": "BGP path selection",
+    "level": 2,
+    "topic": "Routing",
+    "question": "How does BGP use an autonomous-system path?",
+    "answer": "The Border Gateway Protocol distributes reachability between networks under independent administration. A route advertisement includes a destination prefix and attributes such as AS_PATH, which describes the autonomous systems the route has traversed. This gives operators a way to apply policy and detect loops.",
+    "how": "When a route crosses an external BGP boundary, the advertising network usually prepends its autonomous-system number. A receiving network normally rejects a path containing its own number. Selection can also depend on policy, so the route with the fewest listed networks need not win.",
+    "example": "How does a campus choose between two internet providers?",
+    "steps": [
+      {
+        "label": "Advertise",
+        "text": "Two providers advertise the same destination prefix with different paths."
+      },
+      {
+        "label": "Apply policy",
+        "text": "The campus may prefer its primary provider using local preference, even when the other AS path is shorter."
+      },
+      {
+        "label": "Check loops",
+        "text": "An advertisement containing the campus’s own AS number is normally rejected to prevent a loop."
+      }
+    ],
+    "followUp": "Does the AS path tell you the physical distance?",
+    "reply": "No. One autonomous system can span a continent or a single site. AS count alone cannot predict fiber length or latency.",
+    "reading": {
+      "label": "RFC 4271",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4271"
+    }
+  },
+  {
+    "number": 28,
+    "title": "CIDR aggregation and ECMP",
+    "level": 2,
+    "topic": "Routing",
+    "question": "How do route aggregation and equal-cost paths solve different problems?",
+    "answer": "CIDR represents a network with a prefix length and allows aligned, adjacent blocks to be summarized. Equal-Cost Multi-Path routing, or ECMP, allows multiple equally preferred next hops toward the same destination. Aggregation reduces the number of route entries, while ECMP distributes traffic among usable paths.",
+    "how": "A campus can announce one summary for several departments while keeping detailed routes internally. A router with two equal-cost paths toward that summary can hash flow information to select a next hop and keep packets from a connection together.",
+    "example": "How can two departments share a route announcement and two uplinks?",
+    "steps": [
+      {
+        "label": "Prefixes",
+        "text": "10.20.0.0/24 and 10.20.1.0/24 form an aligned pair."
+      },
+      {
+        "label": "Summary",
+        "text": "Their shared 23-bit prefix is 10.20.0.0/23. It covers both address ranges exactly."
+      },
+      {
+        "label": "ECMP",
+        "text": "If two equal-cost exits reach that prefix, different flows can be assigned to different exits."
+      }
+    ],
+    "followUp": "Will one large download always get twice the speed?",
+    "reply": "No. A per-flow selection normally keeps a connection on one path. Multiple flows can benefit from the combined capacity.",
+    "reading": {
+      "label": "RFC 4632",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4632"
+    }
+  },
+  {
+    "number": 29,
+    "title": "IGP vs EGP",
+    "level": 1,
+    "topic": "Routing",
+    "question": "When would a network use both OSPF and BGP?",
+    "answer": "An interior gateway protocol exchanges routes inside an autonomous system. An exterior gateway protocol handles reachability across administrative boundaries. OSPF and IS-IS commonly handle internal paths. BGP is used for internet routing and can also distribute external routes internally.",
+    "how": "Internal routing often optimizes a configured cost and responds to local failures. Between organizations, routing policy matters because operators decide which networks to advertise, which paths to accept and which provider to prefer.",
+    "example": "How does traffic leave a university through its chosen provider?",
+    "steps": [
+      {
+        "label": "Internal",
+        "text": "The campus IGP finds a path from the department router to the network edge."
+      },
+      {
+        "label": "External",
+        "text": "The edge uses routes learned through BGP to select a suitable provider for the remote prefix."
+      },
+      {
+        "label": "Forward",
+        "text": "Internal reachability lets packets actually get to the next hop chosen by the routing policy."
+      }
+    ],
+    "followUp": "Why is there an internal form of BGP?",
+    "reply": "iBGP lets routers in the same autonomous system share BGP reachability and policy information. An IGP often supplies the underlying next-hop reachability.",
+    "reading": {
+      "label": "RFC 4271",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4271"
+    }
+  },
+  {
+    "number": 30,
+    "title": "Route redistribution",
+    "level": 2,
+    "topic": "Routing",
+    "question": "How can routes cross between two different routing protocols?",
+    "answer": "Route redistribution takes selected routes learned through one source and advertises them into a different routing protocol. It helps connect networks during a merger or migration. The boundary router must translate the routing information into a form the receiving protocol understands.",
+    "how": "Routing metrics have different meanings. A hop count from RIP cannot simply be treated as an OSPF path cost. The boundary assigns an appropriate metric, filters destinations and may tag imported routes so that another boundary does not feed them back into their origin.",
+    "example": "A new OSPF campus must reach one older RIP branch. What needs to happen?",
+    "steps": [
+      {
+        "label": "Learn",
+        "text": "The boundary router learns the branch prefix through RIP."
+      },
+      {
+        "label": "Translate",
+        "text": "It selects the intended prefix and advertises it as an external route in OSPF with a chosen cost."
+      },
+      {
+        "label": "Return path",
+        "text": "The branch must also have a way back to campus, perhaps through a default route on the boundary."
+      }
+    ],
+    "followUp": "What can go wrong with unrestricted two-way redistribution?",
+    "reply": "A route can return through a second boundary and appear to be a new path. Filtering and route tags help prevent feedback and unexpected routing loops.",
+    "reading": {
+      "label": "RFC 2328",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2328"
+    }
+  },
+  {
+    "number": 31,
+    "title": "Private IPv4 addresses",
+    "level": 0,
+    "topic": "Addressing",
+    "question": "Why can two homes both use 192.168.1.10?",
+    "answer": "Private IPv4 addresses are reserved for use within private networks. Different organizations can reuse them independently, so a public internet router cannot treat one such address as a unique global destination. Private networks can still route those addresses internally.",
+    "how": "The reserved blocks are 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16. A home router commonly translates outbound connections to a public address. A private tunnel can also connect sites if their address plans allow unambiguous routing.",
+    "example": "How can two phones with the same private address visit the same site?",
+    "steps": [
+      {
+        "label": "Home A",
+        "text": "A phone uses 192.168.1.10 on the first home network."
+      },
+      {
+        "label": "Home B",
+        "text": "Another phone uses the same address behind a different gateway."
+      },
+      {
+        "label": "Internet",
+        "text": "Each gateway creates a separate translation. The website replies to the public connection endpoints it sees."
+      }
+    ],
+    "followUp": "Is every address beginning with 172 private?",
+    "reply": "No. Only 172.16.0.0 through 172.31.255.255 belongs to the RFC 1918 block beginning with 172.",
+    "reading": {
+      "label": "RFC 1918",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1918"
+    }
+  },
+  {
+    "number": 32,
+    "title": "Default gateway",
+    "level": 0,
+    "topic": "Addressing",
+    "question": "When does a host send a packet to its default gateway?",
+    "answer": "A default gateway is the next-hop router used when the host has no more specific route to a destination. The host checks its routing table first. A directly connected destination usually receives traffic locally, while other destinations can use the default route.",
+    "how": "For an IPv4 laptop configured as 192.168.1.20/24, a normal connected route covers 192.168.1.0 through 192.168.1.255. The default route 0.0.0.0/0 matches any address but loses to a matching longer prefix.",
+    "example": "Why can a laptop print locally while websites fail to open?",
+    "steps": [
+      {
+        "label": "Local",
+        "text": "The printer at 192.168.1.30 matches the directly connected /24 route."
+      },
+      {
+        "label": "Remote",
+        "text": "A remote address has no specific route, so the host needs the default gateway."
+      },
+      {
+        "label": "Failure",
+        "text": "If that gateway is unavailable, local connections can continue while remote packets have no working path."
+      }
+    ],
+    "followUp": "Does the packet’s destination IP become the gateway IP?",
+    "reply": "No. The remote server remains the IP destination. On Ethernet, the current frame is addressed to the gateway’s MAC.",
+    "reading": {
+      "label": "RFC 1122",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1122"
+    }
+  },
+  {
+    "number": 33,
+    "title": "NAT and port translation",
+    "level": 1,
+    "topic": "Addressing",
+    "question": "How can many devices share one public IPv4 address?",
+    "answer": "Network Address Translation changes address information as packets cross a boundary. Home routers typically use port translation as well. The router associates each internal connection with an external address and port so it can send return traffic to the right device.",
+    "how": "Consider two laptops that choose the same local source port while contacting the same web server. Distinct public source ports allow the gateway to distinguish the replies. These mappings occupy state and normally expire when the connection ends or becomes idle.",
+    "example": "How does a gateway separate replies for two laptops using port 51000?",
+    "steps": [
+      {
+        "label": "Laptop A",
+        "text": "The gateway maps the first private endpoint to public port 40001."
+      },
+      {
+        "label": "Laptop B",
+        "text": "The second connection uses public port 40002 on the same public address."
+      },
+      {
+        "label": "Return",
+        "text": "A reply to 40002 matches the second mapping. The gateway restores that laptop’s private address and port."
+      }
+    ],
+    "followUp": "What makes inbound connections harder?",
+    "reply": "An unsolicited packet may have no matching translation. A deliberate inbound mapping or another connectivity mechanism is needed, along with a separate policy deciding which traffic is allowed.",
+    "reading": {
+      "label": "RFC 3022",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3022"
+    }
+  },
+  {
+    "number": 34,
+    "title": "DHCP and DORA",
+    "level": 0,
+    "topic": "Addressing",
+    "question": "How does a new device obtain its IPv4 settings automatically?",
+    "answer": "Dynamic Host Configuration Protocol lets a client lease an address and receive settings such as a subnet mask, router and DNS servers. The usual first exchange is called DORA, short for Discover, Offer, Request and Acknowledge.",
+    "how": "A new client may have neither an IP address nor a known server. It begins with a local broadcast. A DHCP relay can carry requests to a server on another subnet. Leases are temporary, so a connected device normally attempts renewal before its lease expires.",
+    "example": "What happens when your laptop joins a new campus network?",
+    "steps": [
+      {
+        "label": "Discover",
+        "text": "The laptop broadcasts a request for configuration. A relay may forward it."
+      },
+      {
+        "label": "Offer",
+        "text": "A server proposes a lease, an available address and network settings."
+      },
+      {
+        "label": "Request → ACK",
+        "text": "The laptop identifies the offer it accepts. The server confirms the lease and supplies the final settings."
+      }
+    ],
+    "followUp": "Do all four messages repeat on every renewal?",
+    "reply": "No. A client can usually send a renewal request directly to the leasing server. Discovery is needed again if the client has to start over.",
+    "reading": {
+      "label": "RFC 2131",
+      "url": "https://datatracker.ietf.org/doc/html/rfc2131"
+    }
+  },
+  {
+    "number": 35,
+    "title": "IPv4 link-local and APIPA",
+    "level": 1,
+    "topic": "Addressing",
+    "question": "Why might a laptop show a 169.254 address?",
+    "answer": "Automatic Private IP Addressing is a name used for IPv4 link-local configuration. When ordinary configuration is unavailable, a host may choose an address from the 169.254.0.0/16 link-local space. It can communicate with compatible neighbors on the same link.",
+    "how": "The host selects a candidate from the usable link-local range and checks for a conflict using ARP. Routers do not forward link-local traffic to other networks. A device can therefore appear connected to Ethernet yet still lack a working route to the internet.",
+    "example": "Two computers are connected by a cable without a DHCP server. Can they communicate?",
+    "steps": [
+      {
+        "label": "Select",
+        "text": "Each computer chooses a candidate link-local address if its operating system supports the feature."
+      },
+      {
+        "label": "Check",
+        "text": "Each host probes for an address conflict before using the candidate."
+      },
+      {
+        "label": "Connect",
+        "text": "The two can exchange local traffic, but these addresses alone cannot reach a remote website."
+      }
+    ],
+    "followUp": "Does 169.254 prove the DHCP server has failed?",
+    "reply": "It is a useful clue when DHCP was expected. A disconnected VLAN, a missing relay or a failed link could also prevent a lease from reaching that client.",
+    "reading": {
+      "label": "RFC 3927",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3927"
+    }
+  },
+  {
+    "number": 36,
+    "title": "IPv6 and NAT",
+    "level": 1,
+    "topic": "Addressing",
+    "question": "Why can IPv6 networks operate without address-sharing NAT?",
+    "answer": "IPv6 uses 128-bit addresses, allowing networks to give many devices globally unique addresses. This removes the usual address-conservation reason for making many IPv4 clients share one public address. Routing and access policy remain separate design decisions.",
+    "how": "A provider can delegate an IPv6 prefix to a home. Its router advertises a local prefix and devices can configure individual addresses. Traffic can then cross the router without source-port translation. A stateful firewall can still control unsolicited inbound connections.",
+    "example": "What does an IPv6 website see when two devices connect directly?",
+    "steps": [
+      {
+        "label": "Prefix",
+        "text": "The home router advertises an IPv6 network prefix to its local clients."
+      },
+      {
+        "label": "Addresses",
+        "text": "Each device uses a distinct global address from that network."
+      },
+      {
+        "label": "Forwarding",
+        "text": "With ordinary IPv6 routing, the site receives requests from those distinct source addresses."
+      }
+    ],
+    "followUp": "Does IPv6 prohibit all translation?",
+    "reply": "No. NAT64 is one example used to let IPv6 clients communicate with IPv4 services. That solves a different problem from conserving public IPv4 addresses.",
+    "reading": {
+      "label": "RFC 8200",
+      "url": "https://datatracker.ietf.org/doc/html/rfc8200"
+    }
+  },
+  {
+    "number": 37,
+    "title": "IPv6 Neighbor Discovery",
+    "level": 1,
+    "topic": "Addressing",
+    "question": "How does IPv6 discover neighbors and routers without ARP?",
+    "answer": "IPv6 Neighbor Discovery uses ICMPv6 messages to find local link addresses, learn about routers and prefixes, and check whether a neighbor is reachable. It also supports checking that an address is unique before a host starts using it.",
+    "how": "If a destination is outside the local prefix, the host chooses an appropriate router. When it lacks the next hop’s link address, it sends a Neighbor Solicitation, normally to a solicited-node multicast group. The target can answer with a Neighbor Advertisement.",
+    "example": "How does a new IPv6 laptop find a path off the local link?",
+    "steps": [
+      {
+        "label": "Discover",
+        "text": "A Router Solicitation invites routers to send Router Advertisements describing local configuration."
+      },
+      {
+        "label": "Resolve",
+        "text": "If needed, the laptop requests the selected router’s link address using a Neighbor Solicitation."
+      },
+      {
+        "label": "Forward",
+        "text": "The laptop learns the link address, caches the mapping and can send frames to the router."
+      }
+    ],
+    "followUp": "Why use multicast for address resolution?",
+    "reply": "It limits the intended recipients to nodes listening to a relevant multicast group. IPv6 has no general broadcast address.",
+    "reading": {
+      "label": "RFC 4861",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4861"
+    }
+  },
+  {
+    "number": 38,
+    "title": "CIDR and VLSM",
+    "level": 1,
+    "topic": "Addressing",
+    "question": "How are CIDR and variable-length subnet masks related?",
+    "answer": "CIDR expresses networks using explicit prefix lengths instead of fixed address classes. It supports flexible allocation and route aggregation. Variable-length subnet masking, or VLSM, uses different prefix lengths inside a larger block so that each subnet fits its requirements.",
+    "how": "Think of CIDR as the addressing framework and VLSM as a way to divide space within it. When planning a block, allocate the largest required networks first and respect each prefix boundary. Reserve room for growth before assigning the next range.",
+    "example": "Divide 192.168.10.0/24 between a 100-host lab and a 50-host office.",
+    "steps": [
+      {
+        "label": "Lab",
+        "text": "A /25 gives 128 total addresses. The .0 through .127 range normally supports 126 hosts."
+      },
+      {
+        "label": "Office",
+        "text": "A /26 starting at .128 covers .128 through .191 and normally supports 62 hosts."
+      },
+      {
+        "label": "Spare",
+        "text": "The remaining .192/26 stays available. The full site can still be described by the original /24."
+      }
+    ],
+    "followUp": "Why can’t the 100-host lab use a /26?",
+    "reply": "A /26 contains only 64 addresses in total. Even before reserving a network and broadcast address, it cannot accommodate 100 hosts.",
+    "reading": {
+      "label": "RFC 4632",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4632"
+    }
+  },
+  {
+    "number": 39,
+    "title": "MAC learning and flooding",
+    "level": 1,
+    "topic": "Switching",
+    "question": "How does a switch learn where a device is connected?",
+    "answer": "An Ethernet switch records the source MAC address of each arriving frame along with its incoming port and VLAN. It then checks the destination MAC. If the destination is unknown, a typical switch floods the frame to other eligible forwarding ports in that VLAN.",
+    "how": "Learning comes from the source because the switch knows where the frame entered. The destination is only a lookup request. A reply supplies the missing source information in the opposite direction. Dynamic entries eventually age out if the device stops sending.",
+    "example": "A on port 1 sends to B on port 2. A third device is on port 3. What happens?",
+    "steps": [
+      {
+        "label": "A → B",
+        "text": "Learn A on port 1. With B unknown, forward copies on ports 2 and 3."
+      },
+      {
+        "label": "B → A",
+        "text": "Learn B on port 2. A is already known, so forward the reply only on port 1."
+      },
+      {
+        "label": "A → B again",
+        "text": "The switch now knows both addresses and forwards the next frame only on port 2."
+      }
+    ],
+    "followUp": "Is an unknown unicast a broadcast frame?",
+    "reply": "No. Its destination is still one specific MAC. The switch floods it because the forwarding table lacks a matching entry."
+  },
+  {
+    "number": 40,
+    "title": "Ethernet forwarding modes",
+    "level": 1,
+    "topic": "Switching",
+    "question": "What is the trade-off between store-and-forward and cut-through switching?",
+    "answer": "A store-and-forward switch receives a complete frame before forwarding it. This makes it possible to check the frame checksum first. Cut-through switching can start forwarding once enough header information is available, reducing the waiting time inside the switch.",
+    "how": "An Ethernet frame’s error check is at the end. If a cut-through switch begins transmitting early, some of the frame may already be on the next link when corruption becomes apparent. Real devices can also buffer traffic when output ports are busy or run at different rates.",
+    "example": "What if the last bytes of a frame are damaged?",
+    "steps": [
+      {
+        "label": "Full frame",
+        "text": "A store-and-forward switch waits for the trailer and checks the frame check sequence."
+      },
+      {
+        "label": "Early start",
+        "text": "A cut-through switch may have already forwarded the first bytes toward the destination."
+      },
+      {
+        "label": "Outcome",
+        "text": "The first switch can discard the damaged frame before sending it. The second cannot recall bytes already sent."
+      }
+    ],
+    "followUp": "Does cut-through eliminate every delay?",
+    "reply": "No. Queueing, propagation and time to serialize bits still exist. The advantage is a reduction in the wait before forwarding can start."
+  },
+  {
+    "number": 41,
+    "title": "Hub, switch and router",
+    "level": 0,
+    "topic": "Switching",
+    "question": "How do a hub, an Ethernet switch and an IP router decide where traffic goes?",
+    "answer": "A hub repeats physical signals to its other ports. A switch examines link-layer addresses to forward frames within a local network. A router examines the destination IP address and selects a route between networks. The distinction is the information each device uses.",
+    "how": "If two computers communicate locally, a switch can learn their ports and keep known unicast traffic on the required path. When one computer sends to a different subnet, it targets a router’s local interface and lets that router make the next forwarding decision.",
+    "example": "Where does a known unicast from one desk to another go?",
+    "steps": [
+      {
+        "label": "Hub",
+        "text": "The incoming signal is repeated on other ports, including those with unrelated devices."
+      },
+      {
+        "label": "Switch",
+        "text": "A learned destination MAC identifies one output port in the VLAN."
+      },
+      {
+        "label": "Router",
+        "text": "The router is needed when delivery crosses an IP network boundary. It uses a routing table."
+      }
+    ],
+    "followUp": "Can one physical box do several of these jobs?",
+    "reply": "Yes. A home gateway often combines routing, switching and Wi-Fi access in one enclosure."
+  },
+  {
+    "number": 42,
+    "title": "Layer 3 switch vs router",
+    "level": 1,
+    "topic": "Switching",
+    "question": "Where would you use a Layer 3 switch instead of a dedicated router?",
+    "answer": "Both can route IP packets. A Layer 3 switch commonly combines many Ethernet ports with hardware forwarding between local networks. An edge router often emphasizes provider connectivity, routing policy, tunnels and other WAN services. The exact feature set depends on the platform.",
+    "how": "Choose based on the job. A college building might need high throughput between dozens of local VLANs and a separate edge device for internet links. Port capacity, supported routes, filtering requirements and operational cost matter more than the product name.",
+    "example": "How would you connect student labs, office systems and an internet provider?",
+    "steps": [
+      {
+        "label": "Access",
+        "text": "Access switches connect desks and assign traffic to the appropriate VLAN."
+      },
+      {
+        "label": "Distribution",
+        "text": "A Layer 3 switch routes authorized traffic between the lab and office subnets."
+      },
+      {
+        "label": "Edge",
+        "text": "A router handles provider-facing links and the policies required at the internet boundary."
+      }
+    ],
+    "followUp": "Is a router always slower at forwarding packets?",
+    "reply": "No. Both categories can use specialized forwarding hardware. Evaluate the actual throughput and enabled services on the equipment being compared."
+  },
+  {
+    "number": 43,
+    "title": "Collision and broadcast domains",
+    "level": 0,
+    "topic": "Switching",
+    "question": "How do switches and VLANs change who shares network traffic?",
+    "answer": "A collision domain describes where simultaneous transmissions could interfere on shared half-duplex Ethernet. A broadcast domain describes which interfaces receive a local broadcast. Switched full-duplex links avoid normal Ethernet collisions, while VLAN boundaries limit broadcast delivery.",
+    "how": "A hub puts many devices on a shared medium. A switch separates the links, yet a broadcast can still travel across several switch ports if they belong to the same VLAN. Routing between VLANs creates a boundary for ordinary Ethernet broadcasts.",
+    "example": "Four desks share one switch. What changes when they move into two VLANs?",
+    "steps": [
+      {
+        "label": "One VLAN",
+        "text": "An ARP request from desk 1 can reach desks 2, 3 and 4."
+      },
+      {
+        "label": "Two VLANs",
+        "text": "Place desks 1 and 2 in VLAN 10 and desks 3 and 4 in VLAN 20."
+      },
+      {
+        "label": "New boundary",
+        "text": "Desk 1’s broadcast now reaches desk 2 but stays out of VLAN 20."
+      }
+    ],
+    "followUp": "Can a broadcast domain include multiple switches?",
+    "reply": "Yes. A VLAN carried across trunk links can span multiple switches, so its broadcast domain can extend across a building."
+  },
+  {
+    "number": 44,
+    "title": "Spanning Tree Protocol",
+    "level": 2,
+    "topic": "Switching",
+    "question": "How does STP prevent loops when switches have redundant links?",
+    "answer": "Spanning Tree Protocol creates a loop-free forwarding topology while allowing spare physical links. Switches exchange bridge protocol data units, elect a root bridge and decide which ports should forward traffic. Redundant paths can stay available for recovery without carrying ordinary frames in a loop.",
+    "how": "The lowest bridge identifier wins the root election. Each non-root switch selects a preferred path toward the root, and each segment gets a designated forwarding port. A redundant port can remain blocked or discarding until the active topology changes.",
+    "example": "Imagine switches A, B and C wired in a triangle. What keeps a broadcast from circulating?",
+    "steps": [
+      {
+        "label": "Elect",
+        "text": "A has the lowest bridge ID and becomes the root. Assume equal link costs."
+      },
+      {
+        "label": "Select",
+        "text": "B and C use their direct links to A. One end of the B–C link stops forwarding ordinary data."
+      },
+      {
+        "label": "Recover",
+        "text": "If A–C fails, the tree can reconverge so C reaches A through B."
+      }
+    ],
+    "followUp": "Why is a switching loop particularly harmful?",
+    "reply": "Ordinary Ethernet frames lack an IP-style hop limit. Repeated copies can consume link capacity and make the same source appear on changing ports."
+  },
+  {
+    "number": 45,
+    "title": "VLAN tagging",
+    "level": 1,
+    "topic": "Switching",
+    "question": "How can one cable carry several isolated Ethernet networks?",
+    "answer": "A VLAN creates a logical Layer 2 network on shared switching infrastructure. IEEE 802.1Q inserts a tag that includes a VLAN identifier. A trunk can use that identifier to carry several VLANs over one link while switches keep their forwarding decisions separate.",
+    "how": "An ordinary laptop often sends untagged frames into an access port. The switch associates the port with a VLAN. On a trunk, the switch commonly sends a tagged frame so the receiving switch can identify its VLAN. The final access link can carry an untagged frame again.",
+    "example": "How does a staff frame cross a link also used by guests?",
+    "steps": [
+      {
+        "label": "Access",
+        "text": "The staff laptop enters on a port assigned to VLAN 10."
+      },
+      {
+        "label": "Trunk",
+        "text": "The switch adds a VLAN 10 tag. Frames for guest VLAN 20 can share the same cable."
+      },
+      {
+        "label": "Delivery",
+        "text": "The receiving switch uses VLAN 10 to select eligible staff ports and removes the tag on an ordinary access link."
+      }
+    ],
+    "followUp": "Can two VLANs communicate at all?",
+    "reply": "Yes. A router or Layer 3 switch can forward traffic between their IP subnets when the configured policies allow it."
+  },
+  {
+    "number": 46,
+    "title": "Power over Ethernet",
+    "level": 0,
+    "topic": "Switching",
+    "question": "How can an Ethernet cable power a device while carrying data?",
+    "answer": "Power over Ethernet, or PoE, lets compatible equipment supply electrical power and network connectivity through the same copper Ethernet cable. The power source can be a switch or injector. Common powered devices include access points, cameras and desk phones.",
+    "how": "With standards-based PoE, the source detects a compatible powered device before providing normal operating power. Power classification helps the source decide how much capacity to allocate. A switch also has a total power budget shared by its ports.",
+    "example": "How would you install a ceiling access point without a nearby power outlet?",
+    "steps": [
+      {
+        "label": "Detect",
+        "text": "A PoE switch checks for a compatible powered device on the cable."
+      },
+      {
+        "label": "Allocate",
+        "text": "The source checks the required power class against its available budget."
+      },
+      {
+        "label": "Operate",
+        "text": "The access point starts and carries network traffic over that same cable."
+      }
+    ],
+    "followUp": "Can a switch with 24 ports always power 24 access points?",
+    "reply": "No. Both the per-port power limit and the total available power matter. A port count alone does not describe the switch’s power capacity."
+  },
+  {
+    "number": 47,
+    "title": "DNS hierarchy",
+    "level": 0,
+    "topic": "Internet services",
+    "question": "Why is the Domain Name System divided into levels?",
+    "answer": "DNS distributes responsibility for names among independently managed zones. The root delegates top-level domains, those domains delegate more specific zones and authoritative servers publish records for those zones. Recursive resolvers follow the referrals and cache answers to reduce later work.",
+    "how": "When your device needs an address, it normally asks a recursive resolver. If nothing useful is cached, the resolver can start at the root and work down the hierarchy. A cached answer or delegation allows later queries to skip some or all of those steps.",
+    "example": "How would a resolver find www.example.com with a cold cache?",
+    "steps": [
+      {
+        "label": "Root",
+        "text": "The root points the resolver toward servers responsible for .com."
+      },
+      {
+        "label": "Top level",
+        "text": "A .com server provides the delegation for example.com."
+      },
+      {
+        "label": "Authoritative",
+        "text": "The zone’s server supplies the requested record or a further alias. The resolver returns the result and caches it according to its lifetime."
+      }
+    ],
+    "followUp": "What is the difference between recursive and authoritative DNS?",
+    "reply": "A recursive resolver finds answers on behalf of clients. An authoritative server publishes the data for zones it serves.",
+    "reading": {
+      "label": "RFC 1034",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1034"
+    }
+  },
+  {
+    "number": 48,
+    "title": "Protecting DNS caches",
+    "level": 2,
+    "topic": "Internet services",
+    "question": "What can go wrong if a resolver caches an incorrect DNS answer?",
+    "answer": "DNS cache poisoning occurs when a resolver accepts false information and stores it as a valid answer. Clients using that cache can then receive an incorrect address until the entry expires or is removed. The shared cache makes a wrong answer affect many clients.",
+    "how": "Resolvers check that replies match outstanding questions and restrict which information they accept from a response. DNSSEC validation can verify the origin and integrity of signed DNS data through a chain of trust. Software updates and careful resolver configuration remain important.",
+    "example": "How should a validating resolver handle a signed record that fails validation?",
+    "steps": [
+      {
+        "label": "Request",
+        "text": "A client asks its resolver for a website’s address."
+      },
+      {
+        "label": "Validate",
+        "text": "The resolver checks the signed answer against the available chain of trust."
+      },
+      {
+        "label": "Fail safely",
+        "text": "A bogus answer normally results in a resolution failure for a validating client, instead of being served as trusted data."
+      }
+    ],
+    "followUp": "Does encrypted DNS replace DNSSEC?",
+    "reply": "They address different risks. An encrypted connection protects the path to a chosen resolver. DNSSEC validates signed DNS data and does not provide query confidentiality.",
+    "reading": {
+      "label": "RFC 4033",
+      "url": "https://datatracker.ietf.org/doc/html/rfc4033"
+    }
+  },
+  {
+    "number": 49,
+    "title": "Opening a website",
+    "level": 0,
+    "topic": "Internet services",
+    "question": "What happens between entering a web address and seeing the page?",
+    "answer": "The browser interprets the URL, checks whether it can use stored data or an existing connection, resolves the host if needed and establishes a suitable connection. It sends an HTTP request, processes the response and builds a page from the document and related resources.",
+    "how": "Consider a fresh HTTPS visit using HTTP/2. DNS supplies an address. TCP establishes the connection, and TLS authenticates the server and protects the exchange. The browser requests a resource, parses HTML and discovers stylesheets, scripts and images. Layout and painting produce the visible page.",
+    "example": "Why does a second visit to the same website often take less time?",
+    "steps": [
+      {
+        "label": "Find",
+        "text": "On the first visit the browser may need a DNS lookup. A later visit may reuse that answer."
+      },
+      {
+        "label": "Connect",
+        "text": "The first visit negotiates a protected connection. A later request may reuse an open connection."
+      },
+      {
+        "label": "Render",
+        "text": "Fresh cached resources can avoid downloads. Others may need validation or a new response."
+      }
+    ],
+    "followUp": "Does the browser always perform a TCP handshake?",
+    "reply": "No. An existing connection may be reused. HTTP/3 uses QUIC over UDP, which establishes its own protected transport connection.",
+    "reading": {
+      "label": "RFC 9110",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9110"
+    }
+  },
+  {
+    "number": 50,
+    "title": "HTTPS and TLS",
+    "level": 1,
+    "topic": "Internet services",
+    "question": "What protection does TLS add to an HTTP exchange?",
+    "answer": "HTTPS carries HTTP over a protected connection. TLS lets a browser authenticate the server for the requested hostname, protects application data from casual observation and detects unauthorized changes in transit. It protects a connection to an endpoint, without guaranteeing that the site’s content is trustworthy.",
+    "how": "During a typical certificate-based TLS 1.3 handshake, the browser checks the certificate chain and hostname. The server proves control of its authentication key. Both endpoints derive traffic keys and use them to protect requests and responses.",
+    "example": "What protects a sign-in request on a shared Wi-Fi network?",
+    "steps": [
+      {
+        "label": "Negotiate",
+        "text": "The browser and server agree on supported connection parameters and exchange key-establishment information."
+      },
+      {
+        "label": "Authenticate",
+        "text": "The browser verifies the server’s identity for the intended hostname and checks the handshake."
+      },
+      {
+        "label": "Exchange",
+        "text": "HTTP headers and the request body travel under authenticated encryption between the TLS endpoints."
+      }
+    ],
+    "followUp": "Is every connection detail hidden by HTTPS?",
+    "reply": "No. Observers may still see endpoint IP addresses, packet sizes and timing. Hostname visibility depends on other protocols and settings.",
+    "reading": {
+      "label": "RFC 8446",
+      "url": "https://datatracker.ietf.org/doc/html/rfc8446"
+    }
+  },
+  {
+    "number": 51,
+    "title": "HTTP versions",
+    "level": 1,
+    "topic": "Internet services",
+    "question": "How do HTTP/1.1, HTTP/2 and HTTP/3 handle several requests?",
+    "answer": "HTTP/1.1 commonly uses multiple TCP connections for parallel work. HTTP/2 multiplexes streams on one TCP connection. HTTP/3 uses QUIC streams over UDP. The main distinction during loss is how much other work must wait for the missing data.",
+    "how": "HTTP/2 separates requests into frames, but TCP still delivers one ordered byte stream. A lost segment can delay delivery of unrelated later bytes. QUIC tracks ordered delivery per stream, so data on another independent stream can remain deliverable even while the missing range is repaired.",
+    "example": "A page needs a stylesheet and a photo. What happens when a photo packet is lost?",
+    "steps": [
+      {
+        "label": "HTTP/1.1",
+        "text": "Separate connections can isolate the loss, at the cost of maintaining multiple connections."
+      },
+      {
+        "label": "HTTP/2",
+        "text": "Both resources can share TCP. A missing byte range can hold back later data for either stream."
+      },
+      {
+        "label": "HTTP/3",
+        "text": "If the stylesheet stream has all its data and no other dependency, it can progress independently of the photo gap."
+      }
+    ],
+    "followUp": "Does HTTP/3 make packet loss irrelevant?",
+    "reply": "No. Missing data still needs repair on a reliable stream. Shared congestion control, application dependencies and bandwidth can still affect other requests.",
+    "reading": {
+      "label": "RFC 9114",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9114"
+    }
+  },
+  {
+    "number": 52,
+    "title": "ICMP messages",
+    "level": 1,
+    "topic": "Internet services",
+    "question": "Why does ICMP deliver diagnostics directly through IP?",
+    "answer": "Internet Control Message Protocol carries network feedback and diagnostic messages. For example, a router may need to report that a packet cannot be forwarded. Delivering that feedback directly in IP avoids the need to establish a transport connection before reporting a problem.",
+    "how": "A router handling a packet may know nothing about the application that sent it. An ICMP error can include part of the original packet so the sender can identify the affected traffic. ICMP delivery itself is best effort, so silence does not establish a particular diagnosis.",
+    "example": "What happens when a packet’s remaining IPv4 time to live reaches zero?",
+    "steps": [
+      {
+        "label": "Forward",
+        "text": "Each router reduces the TTL before forwarding the packet."
+      },
+      {
+        "label": "Expire",
+        "text": "A router discards the packet when the TTL expires and can generate an ICMP Time Exceeded message."
+      },
+      {
+        "label": "Report",
+        "text": "The sender can associate that response with the original traffic. This behavior supports traceroute-style diagnostics."
+      }
+    ],
+    "followUp": "Does a successful ping prove a web service is running?",
+    "reply": "No. An ICMP echo reply shows that the host responded to that diagnostic message. An HTTP service can still be unavailable.",
+    "reading": {
+      "label": "RFC 792",
+      "url": "https://datatracker.ietf.org/doc/html/rfc792"
+    }
+  },
+  {
+    "number": 53,
+    "title": "Packet vs circuit switching",
+    "level": 0,
+    "topic": "Links and performance",
+    "question": "How does sharing a packet network differ from reserving a circuit?",
+    "answer": "Circuit switching reserves communication resources for a session. Packet switching divides information into packets that share capacity with other users. A circuit offers more predictable allocated capacity, while packet sharing can use resources efficiently when users alternate between sending and waiting.",
+    "how": "A reserved circuit can sit unused during silence. On a packet network, another user can use idle capacity. If many users transmit at once, their packets may queue, adding variable delay. Network designers can add scheduling and traffic controls to manage that variation.",
+    "example": "Two people pause during calls while another user downloads a file. Who uses the spare capacity?",
+    "steps": [
+      {
+        "label": "Circuit",
+        "text": "Reserved capacity stays assigned to the calls for the duration of the circuits."
+      },
+      {
+        "label": "Packets",
+        "text": "During pauses, the file transfer can use more of the shared link."
+      },
+      {
+        "label": "Busy link",
+        "text": "When the calls resume, the packets compete for transmission time according to the queue policy."
+      }
+    ],
+    "followUp": "Can voice work on a packet network?",
+    "reply": "Yes. Voice applications use packet timing, buffering and loss handling to keep audio usable. Excessive queuing can still make conversations difficult."
+  },
+  {
+    "number": 54,
+    "title": "Synchronous vs asynchronous links",
+    "level": 0,
+    "topic": "Links and performance",
+    "question": "How does a receiver know where a bit or character starts?",
+    "answer": "In synchronous transmission, sender and receiver maintain timing across a block or stream, often by recovering a clock from the signal or using a separate clock. Asynchronous serial transmission typically frames individual characters with start and stop bits and allows gaps between them.",
+    "how": "A UART receiver uses an agreed data rate and detects a start transition. It then samples bits at the expected times for one character. A synchronous link can spread timing and framing overhead across a larger block. Either scheme still requires compatible timing rules.",
+    "example": "How many transmitted bits carry one byte on an 8N1 serial link?",
+    "steps": [
+      {
+        "label": "Start",
+        "text": "A start bit marks the beginning of a character after the idle state."
+      },
+      {
+        "label": "Data",
+        "text": "Eight bits carry the byte. The N means there is no parity bit."
+      },
+      {
+        "label": "Stop",
+        "text": "One stop bit brings the total to ten transmitted bits for eight payload bits."
+      }
+    ],
+    "followUp": "What is the ideal payload efficiency in that example?",
+    "reply": "Eight divided by ten gives 80% before any extra idle gaps or application framing. Asynchronous does not mean the receiver can ignore the bit rate."
+  },
+  {
+    "number": 55,
+    "title": "MTU and path discovery",
+    "level": 2,
+    "topic": "Links and performance",
+    "question": "How does a sender find a packet size that fits the entire path?",
+    "answer": "A link’s maximum transmission unit is the largest network-layer packet it can carry in one link-layer payload. The path MTU is the smallest such limit along the route. Path MTU discovery helps the sender avoid producing packets that cannot pass a narrower link.",
+    "how": "On IPv6, a router drops an oversized packet and normally sends an ICMPv6 Packet Too Big message with the supported size. The sender can then reduce its packet size. IPv4 has a related process when the Don’t Fragment flag is set. Packetization-layer discovery can also use controlled probes.",
+    "example": "Why might large transfers stall over a tunnel while small messages work?",
+    "steps": [
+      {
+        "label": "Start",
+        "text": "A host sends a 1,500-byte IP packet because its local link permits that size."
+      },
+      {
+        "label": "Bottleneck",
+        "text": "A tunnel allows only 1,400 bytes for the inner IP packet. A router reports the smaller limit."
+      },
+      {
+        "label": "Adjust",
+        "text": "The sender reduces its packet size. Higher-layer headers must also fit inside that limit."
+      }
+    ],
+    "followUp": "How does TCP MSS differ from MTU?",
+    "reply": "MSS describes the maximum TCP data payload in a segment. MTU includes IP and transport headers, so usable TCP data is smaller than the path MTU.",
+    "reading": {
+      "label": "RFC 8201",
+      "url": "https://datatracker.ietf.org/doc/html/rfc8201"
+    }
+  },
+  {
+    "number": 56,
+    "title": "Manchester and NRZ",
+    "level": 1,
+    "topic": "Links and performance",
+    "question": "How can a receiver recover timing from Manchester encoding?",
+    "answer": "Manchester encoding places a transition halfway through every bit period. The direction of that change represents the data under the chosen convention. With ordinary NRZ level encoding, a bit can remain at the same level for its entire duration, so repeated values may provide few timing clues.",
+    "how": "A receiver needs to know when to sample the signal. Regular transitions make that timing easier to recover. Manchester pays for this property by using two signal intervals per data bit, generally requiring more signaling bandwidth than simple NRZ at the same bit rate.",
+    "example": "How would you draw three consecutive ones on a wire?",
+    "steps": [
+      {
+        "label": "NRZ-L",
+        "text": "Choose high for one. The wire stays high for all three intervals with no internal edge."
+      },
+      {
+        "label": "Manchester",
+        "text": "Choose low-to-high for one. Every bit has a rising edge at its midpoint."
+      },
+      {
+        "label": "Clock",
+        "text": "The receiver uses the regular mid-bit transitions as a timing reference even when the data repeats."
+      }
+    ],
+    "followUp": "Is a rising edge always a one?",
+    "reply": "No. The mapping depends on the convention. Agree on the direction first, then interpret the mid-bit change."
+  },
+  {
+    "number": 57,
+    "title": "Round-trip time",
+    "level": 0,
+    "topic": "Links and performance",
+    "question": "What does RTT measure and why does it matter to users?",
+    "answer": "Round-trip time measures the elapsed time for a message to reach a peer and a response to return. It can include propagation, serialization, queuing and processing delays. A high-bandwidth connection can still have a long RTT if the remote service is far away.",
+    "how": "A web application that waits for one response before issuing the next pays the round-trip cost repeatedly. Reusing a connection, placing data closer to users or removing unnecessary dependencies can improve response time even if the link speed stays unchanged.",
+    "example": "How much waiting do three sequential requests add on an 80 ms path?",
+    "steps": [
+      {
+        "label": "Request 1",
+        "text": "Assume an established connection, negligible server work and one round trip per small request. The first finishes near 80 ms."
+      },
+      {
+        "label": "Request 2",
+        "text": "It starts after the first response and finishes around 160 ms."
+      },
+      {
+        "label": "Request 3",
+        "text": "The third reply arrives around 240 ms. Independent requests could overlap some of this delay."
+      }
+    ],
+    "followUp": "Is one-way delay always half of RTT?",
+    "reply": "No. The two directions may follow different paths or experience different queues. Half the RTT is only an estimate under an assumption of symmetry.",
+    "reading": {
+      "label": "RFC 6298",
+      "url": "https://datatracker.ietf.org/doc/html/rfc6298"
+    }
+  },
+  {
+    "number": 58,
+    "title": "Transmission vs propagation",
+    "level": 1,
+    "topic": "Links and performance",
+    "question": "Why do packet size and distance affect different parts of network delay?",
+    "answer": "Transmission delay is the time needed to place every bit of a packet on a link. Divide the number of bits by the link rate. Propagation delay is the travel time of a signal through the medium. Divide distance by signal speed.",
+    "how": "A faster transmitter can finish putting bits onto the wire sooner. The first bit still has to travel the same physical distance. For one idle link, the last bit arrives after the transmission and propagation delays together, ignoring equipment processing time.",
+    "example": "How long does a 1,500-byte packet need on a 100 Mbps link across 200 km of fiber?",
+    "steps": [
+      {
+        "label": "Serialize",
+        "text": "1,500 bytes gives 12,000 bits. At 100 million bits per second, serialization takes 0.12 ms."
+      },
+      {
+        "label": "Travel",
+        "text": "At an assumed speed of 200,000 km/s, a signal crosses 200 km in 1 ms."
+      },
+      {
+        "label": "Arrival",
+        "text": "The last bit arrives after about 1.12 ms. Real paths also include queueing, processing and additional links."
+      }
+    ],
+    "followUp": "What changes if you double the link speed?",
+    "reply": "Serialization falls from 0.12 to 0.06 ms in this example. Propagation remains about 1 ms because the distance and signal speed stay the same."
+  },
+  {
+    "number": 59,
+    "title": "Real-time traffic over UDP",
+    "level": 1,
+    "topic": "Links and performance",
+    "question": "Why might a voice call or live game choose UDP?",
+    "answer": "UDP sends independent datagrams without waiting for earlier datagrams to be retransmitted in order. That gives an application control over which information is still useful. A recent player position or voice sample can matter more than a late update that has already become obsolete.",
+    "how": "Applications can add timestamps, sequence numbers, jitter buffers, recovery and congestion control when needed. A game might resend a purchase confirmation but replace an old position update with a newer one. The application chooses the reliability policy for each kind of data.",
+    "example": "One position update goes missing during a race. Should the game wait?",
+    "steps": [
+      {
+        "label": "Update 1",
+        "text": "The client displays the most recent confirmed position."
+      },
+      {
+        "label": "Update 2",
+        "text": "A datagram is lost. The client can briefly estimate movement instead of pausing all updates."
+      },
+      {
+        "label": "Update 3",
+        "text": "A newer position arrives and corrects the display. The old update may now have no value."
+      }
+    ],
+    "followUp": "Does every streaming service use unreliable delivery?",
+    "reply": "No. On-demand video often uses buffered HTTP delivery over TCP or QUIC. Buffering gives it time to recover missing bytes before playback.",
+    "reading": {
+      "label": "RFC 8085",
+      "url": "https://datatracker.ietf.org/doc/html/rfc8085"
+    }
+  },
+  {
+    "number": 60,
+    "title": "Bluetooth, Wi-Fi and Zigbee",
+    "level": 0,
+    "topic": "Links and performance",
+    "question": "How would you choose a wireless technology for a new device?",
+    "answer": "Start with the data rate, energy budget, range and network layout. Bluetooth fits many personal accessories and low-energy peripherals. Wi-Fi often serves applications that need local network access and higher throughput. Zigbee is designed for low-rate device communication and supports mesh networks.",
+    "how": "A battery sensor reporting a few bytes each minute has different needs from a camera sending video. Consider whether devices can reach a phone directly, whether powered devices can relay messages and whether the installation already has access points or a compatible coordinator.",
+    "example": "Which radio fits a headset, a camera and a group of room sensors?",
+    "steps": [
+      {
+        "label": "Headset",
+        "text": "Bluetooth is widely supported for a nearby phone and audio accessory."
+      },
+      {
+        "label": "Camera",
+        "text": "Wi-Fi can provide the sustained throughput needed to transfer video on a local network."
+      },
+      {
+        "label": "Sensors",
+        "text": "Zigbee can carry small readings through a mesh of powered routers while battery end devices sleep between reports."
+      }
+    ],
+    "followUp": "Is there one fixed range for each technology?",
+    "reply": "No. Antenna design, transmit power, radio mode, obstacles and interference all affect usable range. Measure under the expected installation conditions."
+  },
+  {
+    "number": 61,
+    "title": "Secret and public keys",
+    "level": 1,
+    "topic": "Services and security",
+    "question": "How do symmetric encryption and public-key techniques work together?",
+    "answer": "Symmetric encryption uses a shared secret to protect data efficiently. Public-key cryptography uses a related public and private key for operations such as encryption, signatures or key establishment, depending on the scheme. A secure connection often combines these tools because they solve different problems.",
+    "how": "In a typical certificate-based TLS 1.3 session, public-key authentication helps establish who the server is. A key exchange lets the peers derive shared secrets. The endpoints then use symmetric authenticated encryption with separate traffic keys for the two directions.",
+    "example": "Why does a browser use more than one kind of key when downloading a large file?",
+    "steps": [
+      {
+        "label": "Identity",
+        "text": "The browser checks the certificate and proof that the server controls the corresponding private key."
+      },
+      {
+        "label": "Agreement",
+        "text": "The peers establish shared key material and derive keys for the connection."
+      },
+      {
+        "label": "Transfer",
+        "text": "Symmetric authenticated encryption protects the many application records that carry the file."
+      }
+    ],
+    "followUp": "Is public-key encryption always more secure?",
+    "reply": "No. Security depends on the algorithm, parameters, implementation and key management. Choose a standard protocol and established library appropriate for the task.",
+    "reading": {
+      "label": "RFC 8446",
+      "url": "https://datatracker.ietf.org/doc/html/rfc8446"
+    }
+  },
+  {
+    "number": 62,
+    "title": "Firewall policy",
+    "level": 0,
+    "topic": "Services and security",
+    "question": "How does a firewall decide whether traffic should pass?",
+    "answer": "A firewall enforces a policy at a network or host boundary. It can consider addresses, protocols, ports, direction and connection state. Some firewalls can also interpret application information. The policy should reflect which services actually need to communicate.",
+    "how": "A stateful firewall keeps track of permitted connections. When a reply arrives, it can match the reply to a known connection. A new unsolicited connection is evaluated separately, even if it uses an address that has previously sent legitimate traffic.",
+    "example": "Why can an office laptop browse the web without accepting arbitrary inbound sessions?",
+    "steps": [
+      {
+        "label": "Outgoing",
+        "text": "The office policy allows the laptop to initiate an HTTPS connection."
+      },
+      {
+        "label": "Reply",
+        "text": "Return packets match tracked connection state and are allowed according to policy."
+      },
+      {
+        "label": "New request",
+        "text": "An unrelated incoming connection has no matching state and is denied by the example policy."
+      }
+    ],
+    "followUp": "Can an allowed connection still carry harmful content?",
+    "reply": "Yes. Permitting communication does not validate every application action. Services still need authentication, input validation, updates and appropriate access controls.",
+    "reading": {
+      "label": "NIST · Firewall policy",
+      "url": "https://csrc.nist.gov/pubs/sp/800/41/r1/final"
+    }
+  },
+  {
+    "number": 63,
+    "title": "Optical fiber",
+    "level": 0,
+    "topic": "Services and security",
+    "question": "What makes optical fiber useful for a network backbone?",
+    "answer": "Fiber carries information using light through a glass or plastic medium. It supports high data rates over long distances and is resistant to electromagnetic interference. Its low attenuation makes it useful for links between buildings and across cities.",
+    "how": "A transmitter converts electrical data into an optical signal. The fiber guides the light to a receiver, which converts it back into electrical information. Link design must account for fiber type, optics, connector loss, distance and the allowed optical power budget.",
+    "example": "Why might a factory connect two buildings with fiber?",
+    "steps": [
+      {
+        "label": "Environment",
+        "text": "Large motors and machinery create electrical noise that can affect some copper links."
+      },
+      {
+        "label": "Medium",
+        "text": "An optical signal is resistant to that interference. A fully dielectric fiber cable also avoids a conductive path between buildings."
+      },
+      {
+        "label": "Capacity",
+        "text": "Appropriate optics and fiber can support the required distance and future capacity upgrades."
+      }
+    ],
+    "followUp": "Is fiber always the best choice for a short desk connection?",
+    "reply": "No. Copper can be cheaper to terminate and can deliver PoE to a phone or access point. Fiber needs suitable optical equipment and careful installation."
+  },
+  {
+    "number": 64,
+    "title": "Multicast and equal-cost paths",
+    "level": 2,
+    "topic": "Services and security",
+    "question": "Can multicast traffic use more than one equal-cost path?",
+    "answer": "Yes, on platforms that support multicast multipath selection. A receiver-side router normally chooses one upstream path for a particular multicast forwarding entry. It may distribute different sources or source-and-group combinations across multiple equal-cost paths. A single stream need not be split packet by packet.",
+    "how": "Multicast routers use a reverse-path check to decide whether traffic arrived from an acceptable direction toward the source or rendezvous point. Keeping one flow on a consistent upstream path helps avoid duplicates. The available selection rules depend on the platform and configuration.",
+    "example": "Two lecture streams share two upstream links. How could the network distribute them?",
+    "steps": [
+      {
+        "label": "Choose",
+        "text": "The router has two eligible equal-cost upstream paths and supports source-and-group selection."
+      },
+      {
+        "label": "Assign",
+        "text": "One lecture stream can use the first path and a different group can use the second."
+      },
+      {
+        "label": "Replicate",
+        "text": "Each stream is forwarded only onto the outgoing branches needed by its listeners."
+      }
+    ],
+    "followUp": "Will this guarantee a 50/50 traffic split?",
+    "reply": "No. A single high-rate group may dominate one path. Spreading forwarding entries across links does not guarantee equal byte counts.",
+    "reading": {
+      "label": "Cisco · Multicast ECMP",
+      "url": "https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/multicast/multicast-configuration-guide/m-ecmp-for-multicast.html"
+    }
+  },
+  {
+    "number": 65,
+    "title": "Cisco Group Management Protocol",
+    "level": 2,
+    "topic": "Services and security",
+    "question": "How did CGMP help an Ethernet switch limit multicast flooding?",
+    "answer": "Cisco Group Management Protocol lets a multicast router tell compatible switches which hosts want a multicast group. The switch can then limit group traffic to the relevant receiver and router ports. It was designed for switches that needed help interpreting multicast membership.",
+    "how": "An interested host signals group membership using IGMP. A CGMP-capable router translates membership information into a switch-facing message. The switch associates the receiver’s hardware address with its learned port and updates its forwarding information for that group.",
+    "example": "How does one lab computer subscribe to a lecture without sending video to every desk?",
+    "steps": [
+      {
+        "label": "Join",
+        "text": "The computer reports its interest in the IP multicast group through IGMP."
+      },
+      {
+        "label": "Notify",
+        "text": "The router sends a CGMP join containing group and receiver link-layer information."
+      },
+      {
+        "label": "Forward",
+        "text": "The switch looks up the receiver’s port and adds it to the group’s forwarding set."
+      }
+    ],
+    "followUp": "How is IGMP snooping different?",
+    "reply": "A switch with IGMP snooping observes membership messages itself. It can maintain group-to-port information without relying on the router to translate every join into CGMP.",
+    "reading": {
+      "label": "Cisco · Multicast switching",
+      "url": "https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-multicast/ip-multicast/m_imc_constr_sw_eth_nw-0.html"
+    }
+  },
+  {
+    "number": 66,
+    "title": "POP3 and mail retrieval",
+    "level": 0,
+    "topic": "Services and security",
+    "question": "When would a mail client use POP3 instead of IMAP?",
+    "answer": "Post Office Protocol version 3 lets a client retrieve messages from a server mailbox, often for local storage and offline reading. IMAP fits a different need by maintaining a synchronized server mailbox with folders and message state across devices. SMTP handles submission and transfer of mail.",
+    "how": "A POP3 client authenticates, lists the available messages and retrieves selected mail. Whether a copy remains on the server depends on the client’s deletion choices and server policy. A successful session can commit messages that were explicitly marked for deletion.",
+    "example": "What happens when a desktop downloads mail before you open it on your phone?",
+    "steps": [
+      {
+        "label": "Connect",
+        "text": "The desktop opens a protected POP3 connection and authenticates to the mailbox."
+      },
+      {
+        "label": "Retrieve",
+        "text": "It downloads messages into local storage, where they remain available offline."
+      },
+      {
+        "label": "Keep or delete",
+        "text": "If messages are deleted from the server at session completion, a later phone session cannot retrieve those copies."
+      }
+    ],
+    "followUp": "Which protocol would you choose for shared read status and folders?",
+    "reply": "IMAP is a better fit because the server maintains mailbox state that clients can synchronize. Keeping POP3 copies on the server alone does not provide that experience.",
+    "reading": {
+      "label": "RFC 1939",
+      "url": "https://datatracker.ietf.org/doc/html/rfc1939"
+    }
+  },
+  {
+    "number": 67,
+    "title": "Jitter and playback buffers",
+    "level": 1,
+    "topic": "Services and security",
+    "question": "Why can audio break up even when average latency looks acceptable?",
+    "answer": "Jitter describes variation in packet timing. A call can have a reasonable average delay while some packets arrive too late for their scheduled playback. A jitter buffer holds incoming audio briefly and releases it at a steadier rate, trading additional delay for smoother playback.",
+    "how": "Imagine the sender creates one sample every 20 ms. If queueing changes on the path, the receiver may see gaps of 10 ms, then 35 ms, then 15 ms. The average gap is still 20 ms. The individual gaps explain why a player with no cushion might run dry.",
+    "example": "What changes when a voice application adds a small playback buffer?",
+    "steps": [
+      {
+        "label": "Send",
+        "text": "The sender generates evenly spaced audio frames."
+      },
+      {
+        "label": "Arrive",
+        "text": "A temporary queue delays one frame and the following frames arrive close together."
+      },
+      {
+        "label": "Play",
+        "text": "A buffer can release already received frames at the intended cadence. A frame arriving after its deadline may be concealed or skipped."
+      }
+    ],
+    "followUp": "Why not make the buffer several seconds long?",
+    "reply": "That would smooth more variation but make an interactive conversation feel delayed. The best buffer depends on how much latency the application can tolerate.",
+    "reading": {
+      "label": "RFC 3550",
+      "url": "https://datatracker.ietf.org/doc/html/rfc3550"
+    }
+  },
+  {
+    "number": 68,
+    "title": "TCP and UDP",
+    "level": 0,
+    "topic": "Transport",
+    "question": "How would you choose between TCP and UDP for an application?",
+    "answer": "TCP provides a reliable ordered stream of bytes with connection setup, retransmission, flow control and congestion control. UDP preserves datagram boundaries and offers a simpler transport without built-in delivery or ordering guarantees. The choice depends on what a missing or late message means to the application.",
+    "how": "A file receiver must reconstruct every byte accurately. A live location display may prefer a fresh update to a delayed old position. UDP applications can add reliability when needed. QUIC is an example of a transport that builds sophisticated delivery and congestion control over UDP.",
+    "example": "A trip app needs to send a receipt and live positions. Should they use the same delivery rules?",
+    "steps": [
+      {
+        "label": "Receipt",
+        "text": "The application needs the complete record. A reliable transport helps preserve every byte."
+      },
+      {
+        "label": "Position",
+        "text": "The next position may replace an earlier update. A time-sensitive datagram design can discard stale data."
+      },
+      {
+        "label": "Decision",
+        "text": "Use the simplest protocol that meets each requirement. A single reliable connection may still be sufficient for a low-rate tracker."
+      }
+    ],
+    "followUp": "Does one TCP send correspond to one receive call?",
+    "reply": "No. TCP preserves the sequence of bytes, so the application needs its own framing. UDP retains a boundary for each datagram delivered.",
+    "reading": {
+      "label": "RFC 8085",
+      "url": "https://datatracker.ietf.org/doc/html/rfc8085"
+    }
+  },
+  {
+    "number": 69,
+    "title": "Ports and ephemeral ports",
+    "level": 0,
+    "topic": "Transport",
+    "question": "How can several applications share one IP address?",
+    "answer": "Transport ports identify communication endpoints within a host. A server generally listens on a known port, while a client often gets a temporary source port from the operating system. A TCP connection is distinguished by its local and remote IP addresses and ports.",
+    "how": "When two connections use the same destination address and server port, different local ports can distinguish them. TCP and UDP also have separate port spaces. The operating system uses the protocol and relevant endpoint information to deliver received data to the right socket.",
+    "example": "How do two separate connections from one laptop reach the same HTTPS server?",
+    "steps": [
+      {
+        "label": "Connection A",
+        "text": "The operating system selects local TCP port 51001 for the first connection to port 443."
+      },
+      {
+        "label": "Connection B",
+        "text": "The second connection uses local TCP port 51002 to reach the same server and port."
+      },
+      {
+        "label": "Replies",
+        "text": "The returned segments have different local destination ports. The operating system matches each to its connection."
+      }
+    ],
+    "followUp": "Does each browser tab need a unique TCP connection?",
+    "reply": "No. Several requests or tabs can share a suitable connection, especially with HTTP/2 or HTTP/3 multiplexing.",
+    "reading": {
+      "label": "RFC 6056",
+      "url": "https://datatracker.ietf.org/doc/html/rfc6056"
+    }
+  },
+  {
+    "number": 70,
+    "title": "TCP sliding window",
+    "level": 1,
+    "topic": "Transport",
+    "question": "What makes a TCP window slide forward?",
+    "answer": "A sliding window lets a sender transmit multiple bytes before waiting for acknowledgments. As the receiver confirms a continuous range, the left edge advances. New space may become available for later bytes, subject to both the advertised receive window and the sender’s congestion limit.",
+    "how": "Picture a sender allowed to keep 4,000 bytes outstanding. It sends bytes 1 through 4,000. The sender keeps enough state to retransmit unacknowledged data. When an ACK arrives, the sender can retire the acknowledged prefix and use newly available capacity.",
+    "example": "Which bytes can be sent after ACK 2001 arrives with a constant 4,000-byte window?",
+    "steps": [
+      {
+        "label": "Initial",
+        "text": "Bytes 1–4,000 are outstanding. The full 4,000-byte allowance is in use."
+      },
+      {
+        "label": "Acknowledge",
+        "text": "ACK 2001 confirms bytes 1–2,000. Bytes 2,001–4,000 remain outstanding."
+      },
+      {
+        "label": "Slide",
+        "text": "With the limit unchanged, the sender can now send bytes 4,001–6,000, keeping up to 4,000 outstanding."
+      }
+    ],
+    "followUp": "Why does this improve throughput?",
+    "reply": "While acknowledgments travel back, other bytes can still move toward the receiver. A window sized for the path reduces idle waiting between transmissions.",
+    "reading": {
+      "label": "RFC 9293",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9293"
+    }
+  },
+  {
+    "number": 71,
+    "title": "Nagle’s algorithm",
+    "level": 2,
+    "topic": "Transport",
+    "question": "When can combining small TCP writes make an application feel slower?",
+    "answer": "Nagle’s algorithm reduces the number of tiny TCP segments. In its classic form, a sender with unacknowledged data can hold additional small writes until earlier data is acknowledged or enough bytes accumulate for a full segment. This reduces header overhead but can add waiting time.",
+    "how": "Consider an interactive application that writes a short command in two pieces. The receiver may delay an acknowledgment briefly while waiting for more data. If the sender is also holding the second piece, the two behaviors can introduce a noticeable pause.",
+    "example": "Why might the second half of a short command arrive late?",
+    "steps": [
+      {
+        "label": "First write",
+        "text": "With no earlier outstanding data, the first small segment can be sent promptly."
+      },
+      {
+        "label": "Second write",
+        "text": "More bytes arrive at the sender while the first segment remains unacknowledged. They can be held for coalescing."
+      },
+      {
+        "label": "Release",
+        "text": "An ACK or enough buffered data permits transmission under the classic rule."
+      }
+    ],
+    "followUp": "When might TCP_NODELAY help?",
+    "reply": "An application that needs prompt small updates may benefit from disabling Nagle after measuring the delay. It may send more packets. It does not disable congestion control or remove network latency.",
+    "reading": {
+      "label": "RFC 896",
+      "url": "https://datatracker.ietf.org/doc/html/rfc896"
+    }
+  },
+  {
+    "number": 72,
+    "title": "Flow vs congestion control",
+    "level": 1,
+    "topic": "Transport",
+    "question": "How can you tell whether a transfer is limited by the receiver or the network?",
+    "answer": "Flow control protects the receiving host from taking data faster than it can process. Congestion control protects the network from more traffic than the path can sustain. TCP applies both simultaneously. The smaller active window usually determines the outstanding-data limit.",
+    "how": "A slow application can let its receive buffer fill even on an empty network. A busy router can experience queue pressure even when the receiving application is fast. Distinguishing those causes helps you decide whether to examine application reads or the path between the hosts.",
+    "example": "What would you check first when a large file transfer slows down?",
+    "steps": [
+      {
+        "label": "Receiver",
+        "text": "If the receive window shrinks while the congestion window remains large, investigate how quickly the receiver drains its buffer."
+      },
+      {
+        "label": "Path",
+        "text": "If the receive window is ample but the congestion window falls after loss or congestion marks, examine the path."
+      },
+      {
+        "label": "Compare",
+        "text": "With rwnd = 64 KB and cwnd = 16 KB, the path limits the sender to about 16 KB outstanding. Reversing the values changes the cause."
+      }
+    ],
+    "followUp": "Will enlarging the receiver buffer always help?",
+    "reply": "No. It only helps when receiver-side capacity is the bottleneck and the application can eventually keep up. It cannot create additional bandwidth on a congested link.",
+    "reading": {
+      "label": "RFC 5681",
+      "url": "https://datatracker.ietf.org/doc/html/rfc5681"
+    }
+  }
+]
