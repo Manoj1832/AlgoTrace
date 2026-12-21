@@ -1,0 +1,299 @@
+@import "@astryxdesign/core/reset.css" layer(base);
+@import "@astryxdesign/core/astryx.css";
+@import "tailwindcss";
+
+:root {
+  --bg-base: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --bg-hover: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  /* Trace Royal Blue primary accent */
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #eff6ff;
+  --accent-tint: #dbeafe;
+  --accent-fg: #ffffff;
+
+  /* Consistent algorithm color system */
+  --hl-blue: #2563eb;
+  --hl-blue-bg: #dbeafe;
+  --hl-green: #16a34a;
+  --hl-green-bg: #dcfce7;
+  --hl-red: #dc2626;
+  --hl-red-bg: #fee2e2;
+  --hl-yellow: #ca8a04;
+  --hl-yellow-bg: #fef9c3;
+  --hl-purple: #7c3aed;
+  --hl-purple-bg: #ede9fe;
+  --hl-orange: #ea580c;
+  --hl-orange-bg: #ffedd5;
+  --hl-grey: #94a3b8;
+  --hl-grey-bg: #f1f5f9;
+
+  --code-active-bg: #dbeafe;
+  --code-active-border: #2563eb;
+}
+
+.dark {
+  --bg-base: #0b0d12;
+  --bg-surface: #11151d;
+  --bg-elevated: #171c26;
+  --bg-hover: #1f2633;
+  --border-subtle: #232a38;
+  --border-strong: #334155;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-tint: rgba(59, 130, 246, 0.22);
+  --accent-fg: #ffffff;
+
+  --hl-blue: #60a5fa;
+  --hl-blue-bg: rgba(59, 130, 246, 0.18);
+  --hl-green: #4ade80;
+  --hl-green-bg: rgba(34, 197, 94, 0.16);
+  --hl-red: #f87171;
+  --hl-red-bg: rgba(239, 68, 68, 0.16);
+  --hl-yellow: #facc15;
+  --hl-yellow-bg: rgba(234, 179, 8, 0.16);
+  --hl-purple: #c084fc;
+  --hl-purple-bg: rgba(168, 85, 247, 0.16);
+  --hl-orange: #fb923c;
+  --hl-orange-bg: rgba(249, 115, 22, 0.16);
+  --hl-grey: #64748b;
+  --hl-grey-bg: rgba(100, 116, 139, 0.12);
+
+  --code-active-bg: rgba(59, 130, 246, 0.2);
+  --code-active-border: #3b82f6;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.shiki-container pre {
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.58;
+}
+
+.shiki-container code {
+  display: block;
+  width: 100%;
+  font-family: var(--font-mono);
+}
+
+.shiki-container .code-line {
+  display: flex;
+  align-items: flex-start;
+  padding: 0 14px 0 0;
+  border-left: 3px solid transparent;
+  min-height: 22px;
+}
+
+.shiki-container .code-line-active {
+  background: var(--code-active-bg);
+  border-left-color: var(--code-active-border);
+}
+
+.shiki-container .code-line-num {
+  width: 38px;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 12px;
+  user-select: none;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.shiki-container .code-line-active .code-line-num {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Custom range slider matching Trace wireframe */
+input[type="range"].trace-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--border-strong);
+  outline: none;
+}
+
+input[type="range"].trace-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 0 0 1px var(--accent);
+  cursor: pointer;
+}
+
+input[type="range"].trace-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 0 0 1px var(--accent);
+  cursor: pointer;
+}
+
+/* Visible resize handles for react-resizable-panels */
+.trace-sep-vertical {
+  position: relative;
+  width: 8px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms ease;
+}
+
+.trace-sep-vertical::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--border-subtle);
+}
+
+.trace-sep-vertical:hover::before,
+.trace-sep-vertical[data-separator="active"]::before,
+.trace-sep-vertical[data-separator="hover"]::before {
+  width: 2px;
+  background: var(--accent);
+}
+
+.trace-sep-horizontal {
+  position: relative;
+  height: 8px;
+  flex-shrink: 0;
+  cursor: row-resize;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms ease;
+}
+
+.trace-sep-horizontal::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  transform: translateY(-50%);
+  background: var(--border-subtle);
+}
+
+.trace-sep-horizontal:hover::before,
+.trace-sep-horizontal[data-separator="active"]::before,
+.trace-sep-horizontal[data-separator="hover"]::before {
+  height: 2px;
+  background: var(--accent);
+}
+
+.trace-grip-pill-v {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  width: 12px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.trace-grip-pill-h {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  height: 12px;
+  width: 36px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.trace-grip-dot {
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 9999px;
+  background: var(--text-muted);
+}

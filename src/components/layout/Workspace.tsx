@@ -1,0 +1,947 @@
+"use client";
+
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  Bookmark,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  ExternalLink,
+  Flag,
+  Maximize2,
+  Menu,
+  Minimize2,
+  Moon,
+  Pencil,
+  Sun,
+} from "lucide-react";
+import {
+  Group,
+  Panel,
+  Separator,
+  useDefaultLayout,
+  useGroupRef,
+  usePanelRef,
+} from "react-resizable-panels";
+import { MotionConfig } from "framer-motion";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Theme } from "@astryxdesign/core/theme";
+import { themes, defaultThemeSlug } from "@/astryx-themes";
+import type { ProblemDefinition } from "@/engine/types";
+import { usePlayback } from "@/engine/playback/usePlayback";
+import { CATALOG } from "@/problems/catalog";
+import { loadProblem } from "@/problems/registry";
+import { useAppStore } from "@/stores/useAppStore";
+import { cn } from "@/utils/cn";
+import { Sidebar } from "./Sidebar";
+import { CodePanel } from "@/components/editor/CodePanel";
+import { VisualizerHost } from "@/components/visualizers/VisualizerHost";
+import { InputTraceBar } from "@/components/visualizers/InputTraceBar";
+import { PlaybackControls } from "@/components/simulation/PlaybackControls";
+import { DryRunTable } from "@/components/simulation/DryRunTable";
+import { CustomInputModal } from "@/components/simulation/CustomInputModal";
+
+type CenterTab = "dry-run" | "intuition" | "complexity" | "edge-cases" | "interview" | "notes";
+type MobileTab = "visualize" | "code" | "notes";
+
+const emptySubscribe = () => () => {};
+
+const safeLocalStorage = {
+  getItem: (key: string) =>
+    typeof window !== "undefined" ? window.localStorage.getItem(key) : null,
+  setItem: (key: string, value: string) => {
+    if (typeof window !== "undefined") window.localStorage.setItem(key, value);
+  },
+};
+
+function VerticalGrip() {
+  return (
+    <div className="trace-grip-pill-v" aria-hidden="true">
+      <span className="trace-grip-dot" />
+      <span className="trace-grip-dot" />
+      <span className="trace-grip-dot" />
+      <span className="trace-grip-dot" />
+    </div>
+  );
+}
+
+function HorizontalGrip() {
+  return (
+    <div className="trace-grip-pill-h" aria-hidden="true">
+      <span className="trace-grip-dot" />
+      <span className="trace-grip-dot" />
+      <span className="trace-grip-dot" />
+      <span className="trace-grip-dot" />
+    </div>
+  );
+}
+
+export function Workspace() {
+  const {
+    language,
+    setLanguage,
+    theme,
+    toggleTheme,
+    mode,
+    setMode,
+    solvedIds,
+    revisionIds,
+    bookmarkedIds,
+    notes,
+    setNote,
+    toggleSolved,
+    toggleRevision,
+    toggleBookmark,
+    lastVisitedId,
+    visitProblem,
+  } = useAppStore();
+
+  const [activeId, setActiveId] = useState<number>(lastVisitedId || 167);
+  const [problem, setProblem] = useState<ProblemDefinition | null>(null);
+  const [loadedId, setLoadedId] = useState<number | null>(null);
+  const [activeApproachId, setActiveApproachId] = useState<string>("");
+  const [customInput, setCustomInput] = useState<Record<string, unknown> | null>(null);
+  const [exampleIdx, setExampleIdx] = useState(0);
+  const [inputModalOpen, setInputModalOpen] = useState(false);
+  const [fullscreenPane, setFullscreenPane] = useState<"none" | "viz" | "code">("none");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [mobileTab, setMobileTab] = useState<MobileTab>("visualize");
+  const [centerTab, setCenterTab] = useState<CenterTab>("dry-run");
+  const [bottomCollapsed, setBottomCollapsed] = useState(false);
+  const [solutionRevealed, setSolutionRevealed] = useState(true);
+  const [hintRevealed, setHintRevealed] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const loading = loadedId !== activeId;
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [drawerOpen]);
+
+  // react-resizable-panels refs & persisted layouts (client-only safe)
+  const hGroupRef = useGroupRef();
+  const vGroupRef = useGroupRef();
+  const bottomPanelRef = usePanelRef();
+
+  const hLayout = useDefaultLayout({
+    id: "trace-h-layout-v1",
+    storage: safeLocalStorage,
+  });
+  const vLayout = useDefaultLayout({
+    id: "trace-v-layout-v2",
+    storage: safeLocalStorage,
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "dark") root.classList.add("dark");
+    else root.classList.remove("dark");
+  }, [theme]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    loadProblem(activeId).then((loaded) => {
+      if (cancelled) return;
+      setProblem(loaded);
+      setLoadedId(activeId);
+      if (loaded) {
+        const optimal = loaded.approaches.find((a) => a.isOptimal) ?? loaded.approaches[0];
+        setActiveApproachId(optimal.id);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeId]);
+
+  useEffect(() => {
+    if (mode !== "interview") return;
+    const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [mode]);
+
+  const handleSelectProblem = (id: number) => {
+    setActiveId(id);
+    setCustomInput(null);
+    setExampleIdx(0);
+    setHintRevealed(false);
+    setElapsedSec(0);
+    setSolutionRevealed(mode === "learn");
+    visitProblem(id);
+    setDrawerOpen(false); // Auto-close overlay drawer after selection
+  };
+
+  const handleResetH = () => {
+    hGroupRef.current?.setLayout({ left: 56, code: 44 });
+  };
+
+  const handleResetV = () => {
+    setBottomCollapsed(false);
+    vGroupRef.current?.setLayout({ viz: 72, bottom: 28 });
+  };
+
+  const handleToggleBottom = () => {
+    const panel = bottomPanelRef.current;
+    if (!panel) return;
+    if (bottomCollapsed) {
+      panel.expand();
+      setBottomCollapsed(false);
+    } else {
+      panel.collapse();
+      setBottomCollapsed(true);
+    }
+  };
+
+  const catalogEntry = useMemo(
+    () => CATALOG.find((c) => c.id === activeId) ?? CATALOG[0],
+    [activeId]
+  );
+
+  const activeApproach = useMemo(() => {
+    if (!problem) return null;
+    return (
+      problem.approaches.find((a) => a.id === activeApproachId) ??
+      problem.approaches[0]
+    );
+  }, [problem, activeApproachId]);
+
+  const activeInput = useMemo(() => {
+    if (customInput) return customInput;
+    if (!problem) return {};
+    return problem.examples[exampleIdx]?.input ?? problem.examples[0]?.input ?? {};
+  }, [problem, customInput, exampleIdx]);
+
+  const steps = useMemo(() => {
+    if (!activeApproach) return [];
+    try {
+      return activeApproach.simulate(activeInput);
+    } catch {
+      return [];
+    }
+  }, [activeApproach, activeInput]);
+
+  const playback = usePlayback(steps, !inputModalOpen && !drawerOpen);
+  const { restart: restartPlayback, pause: pausePlayback } = playback;
+
+  useEffect(() => {
+    restartPlayback();
+  }, [activeId, activeApproachId, customInput, exampleIdx, restartPlayback]);
+
+  // Trace Engine v2: pause playback when switching Java <-> Python (preserving step cursor)
+  useEffect(() => {
+    pausePlayback();
+  }, [language, pausePlayback]);
+
+  const isSolved = solvedIds.includes(activeId);
+  const isRevision = revisionIds.includes(activeId);
+  const isBookmarked = bookmarkedIds.includes(activeId);
+
+  const formatTimer = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  };
+
+  const activeLines = playback.currentStep
+    ? language === "java"
+      ? playback.currentStep.javaLines
+      : playback.currentStep.pythonLines
+    : [];
+
+  const dryRunRows = steps.filter((s) => s.dryRun);
+  const noteText = notes[activeId] ?? "";
+
+  const leftVizContent = loading ? (
+    <div className="flex h-full items-center justify-center text-xs text-[var(--text-muted)]">
+      Loading problem...
+    </div>
+  ) : !problem || !activeApproach ? (
+    <div className="flex h-full items-center justify-center p-4 text-xs text-[var(--text-muted)]">
+      Problem not found.
+    </div>
+  ) : (
+    <div className="flex h-full min-h-0 flex-col bg-[var(--bg-surface)]">
+      {/* Compact top toolbar — optimized for 1366x768 */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="truncate text-base font-bold tracking-tight text-[var(--text-primary)]">
+            {problem.id}. {problem.title}
+          </h1>
+          <Badge
+            label={problem.difficulty}
+            variant={
+              problem.difficulty === "Easy"
+                ? "success"
+                : problem.difficulty === "Medium"
+                  ? "neutral"
+                  : "error"
+            }
+          />
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <select
+            id="example-select"
+            name="example"
+            value={customInput ? "custom" : String(exampleIdx)}
+            onChange={(e) => {
+              if (e.target.value === "custom") setInputModalOpen(true);
+              else {
+                setCustomInput(null);
+                setExampleIdx(Number(e.target.value));
+              }
+            }}
+            aria-label="Select example"
+            className="h-8 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+          >
+            {problem.examples.map((ex, i) => (
+              <option key={ex.name} value={String(i)}>
+                Example {i + 1}
+              </option>
+            ))}
+            {customInput && <option value="custom">Custom</option>}
+          </select>
+
+          <Button
+            label="Edit input"
+            variant="secondary"
+            size="sm"
+            icon={<Pencil className="h-3.5 w-3.5" />}
+            onClick={() => setInputModalOpen(true)}
+          />
+
+          <div className="hidden lg:block">
+            <Button
+              label={fullscreenPane === "viz" ? "Exit fullscreen" : "Fullscreen visualization"}
+              variant="secondary"
+              size="sm"
+              isIconOnly
+              tooltip={fullscreenPane === "viz" ? "Exit fullscreen" : "Fullscreen visualization"}
+              icon={
+                fullscreenPane === "viz" ? (
+                  <Minimize2 className="h-3.5 w-3.5" />
+                ) : (
+                  <Maximize2 className="h-3.5 w-3.5" />
+                )
+              }
+              onClick={() =>
+                setFullscreenPane(fullscreenPane === "viz" ? "none" : "viz")
+              }
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Scrollable visualization canvas */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        <div className="mx-auto max-w-2xl space-y-3">
+          {/* Practice / Interview hint bar */}
+          {mode !== "learn" && (
+            <div className="flex items-center justify-between rounded-md border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-1.5 text-xs">
+              <span className="text-[var(--text-secondary)]">
+                {hintRevealed
+                  ? problem.explanation.hints[0]
+                  : "Hint hidden — think through the pattern first."}
+              </span>
+              <button
+                type="button"
+                onClick={() => setHintRevealed((v) => !v)}
+                className="shrink-0 font-semibold text-[var(--accent)] hover:underline"
+              >
+                {hintRevealed ? "Hide" : "Show hint"}
+              </button>
+            </div>
+          )}
+
+          {/* Compact always-visible Given Input strip (with live pointer highlight) */}
+          <InputTraceBar input={activeInput} step={playback.currentStep} />
+
+          {/* SVG Visualizer Stage */}
+          {playback.currentStep && (
+            <VisualizerHost
+              type={problem.visualizer}
+              step={playback.currentStep}
+            />
+          )}
+
+          {/* Condition + Explanation Banner (ARIA live region for step changes) */}
+          {playback.currentStep && (
+            <div className="flex justify-center">
+              <div
+                role="status"
+                aria-live="polite"
+                className="inline-flex flex-wrap items-center justify-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-center text-xs shadow-2xs sm:text-[13px]"
+              >
+                {playback.currentStep.condition && (
+                  <>
+                    <span className="font-mono font-semibold text-[var(--text-primary)]">
+                      {playback.currentStep.condition}
+                    </span>
+                    <span className="text-[var(--accent)]">→</span>
+                  </>
+                )}
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {playback.currentStep.explanation}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Permanently visible playback controls footer */}
+      <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
+        {playback.view === "output" && !playback.currentVisibleInView && (
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
+            <span>Hidden in Output view — showing current raw step until Next/Previous.</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => playback.jumpNextDecision()}
+                className="font-semibold text-[var(--accent)] hover:underline"
+              >
+                Next decision
+              </button>
+              <button
+                type="button"
+                onClick={() => playback.setView("full")}
+                className="font-semibold text-[var(--accent)] hover:underline"
+              >
+                Show full
+              </button>
+            </div>
+          </div>
+        )}
+        <PlaybackControls
+          stepIndex={playback.stepIndex}
+          totalSteps={playback.totalSteps}
+          isPlaying={playback.isPlaying}
+          speed={playback.speed}
+          view={playback.view}
+          onViewChange={playback.setView}
+          onTogglePlay={playback.togglePlay}
+          onPrev={playback.prev}
+          onNext={playback.next}
+          onRestart={playback.restart}
+          onJumpTo={playback.jumpTo}
+          onJumpNextDecision={playback.jumpNextDecision}
+          onJumpNextOutput={playback.jumpNextOutput}
+          onStepInto={playback.stepInto}
+          onStepOver={playback.stepOver}
+          onStepOut={playback.stepOut}
+          onSpeedChange={playback.setSpeed}
+        />
+      </div>
+    </div>
+  );
+
+  const bottomTabsPanel = problem && activeApproach ? (
+    <div className="flex h-full min-h-0 flex-col bg-[var(--bg-surface)]">
+      {/* Header row with WAI-ARIA underline tabs + collapse toggle */}
+      <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-3">
+        <div
+          className="flex items-center gap-4 overflow-x-auto"
+          role="tablist"
+          aria-label="Problem details"
+        >
+          {(
+            [
+              { id: "dry-run", label: "Dry run" },
+              { id: "intuition", label: "Intuition" },
+              { id: "complexity", label: "Complexity" },
+              { id: "edge-cases", label: "Edge cases" },
+              { id: "interview", label: "Follow-ups" },
+              { id: "notes", label: "Notes" },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={centerTab === t.id}
+              onClick={() => {
+                setCenterTab(t.id);
+                if (bottomCollapsed) {
+                  bottomPanelRef.current?.expand();
+                  setBottomCollapsed(false);
+                }
+              }}
+              className={cn(
+                "shrink-0 border-b-2 py-2 text-xs font-semibold transition-colors",
+                centerTab === t.id
+                  ? "border-[var(--accent)] text-[var(--text-primary)]"
+                  : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleToggleBottom}
+          className="ml-2 rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+          title={bottomCollapsed ? "Expand panel" : "Collapse panel"}
+          aria-label={bottomCollapsed ? "Expand bottom panel" : "Collapse bottom panel"}
+        >
+          {bottomCollapsed ? (
+            <ChevronUp className="h-4 w-4" />
+          ) : (
+            <ChevronDown className="h-4 w-4" />
+          )}
+        </button>
+      </div>
+
+      {/* Scrollable tab body */}
+      {!bottomCollapsed && (
+        <div className="min-h-0 flex-1 overflow-auto p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+          {centerTab === "dry-run" && (
+            <DryRunTable
+              rows={dryRunRows}
+              columns={activeApproach.dryRunColumns}
+              activeStepIndex={playback.stepIndex}
+              onSelectStep={playback.jumpTo}
+            />
+          )}
+
+          {centerTab === "intuition" && (
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <div className="mb-1 text-xs font-medium text-[var(--text-muted)]">
+                  Problem
+                </div>
+                <p className="text-[var(--text-primary)]">{problem.explanation.problem}</p>
+                <div className="mb-1 mt-3 text-xs font-medium text-[var(--text-muted)]">
+                  Why it works
+                </div>
+                <p>{problem.explanation.whyItWorks}</p>
+              </div>
+              <div>
+                <div className="mb-1 text-xs font-medium text-[var(--text-muted)]">
+                  Intuition
+                </div>
+                <ul className="list-disc space-y-1 pl-4 text-[var(--text-primary)]">
+                  {problem.explanation.intuition.map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+                <div className="mb-1 mt-3 text-xs font-medium text-[var(--hl-red)]">
+                  Common mistake
+                </div>
+                <ul className="list-disc space-y-1 pl-4">
+                  {problem.explanation.commonMistake.map((m, i) => (
+                    <li key={i}>{m}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {centerTab === "complexity" && (
+            <div className="space-y-2.5">
+              <table className="w-full border-collapse font-mono text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)] text-left text-[var(--text-muted)]">
+                    <th className="py-1.5 pr-4">Approach</th>
+                    <th className="py-1.5 pr-4">Time</th>
+                    <th className="py-1.5">Space</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {problem.approaches.map((a) => (
+                    <tr key={a.id} className="border-b border-[var(--border-subtle)] last:border-b-0">
+                      <td className="py-1.5 pr-4 font-sans font-medium text-[var(--text-primary)]">
+                        {a.name}
+                      </td>
+                      <td className="py-1.5 pr-4 font-semibold text-[var(--accent)]">
+                        {a.timeComplexity}
+                      </td>
+                      <td className="py-1.5 font-semibold text-[var(--hl-purple)]">
+                        {a.spaceComplexity}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="flex flex-wrap gap-2">
+                {problem.references.map((ref) => (
+                  <a
+                    key={ref.url}
+                    href={ref.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-base)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  >
+                    {ref.label} <ExternalLink className="h-3 w-3" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {centerTab === "edge-cases" && (
+            <ul className="list-disc space-y-1 pl-4 text-[var(--text-primary)]">
+              {problem.explanation.edgeCases.map((ec, i) => (
+                <li key={i}>{ec}</li>
+              ))}
+            </ul>
+          )}
+
+          {centerTab === "interview" && (
+            <div className="space-y-2">
+              {problem.explanation.followUps.map((f, i) => (
+                <div
+                  key={i}
+                  className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-base)] p-2.5"
+                >
+                  <div className="font-semibold text-[var(--text-primary)]">
+                    Q: {f.question}
+                  </div>
+                  <div className="mt-1">A: {f.answer}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {centerTab === "notes" && (
+            <textarea
+              id="problem-notes"
+              name="problemNotes"
+              value={noteText}
+              onChange={(e) => setNote(activeId, e.target.value)}
+              rows={4}
+              placeholder="Write your notes here (saved locally)..."
+              className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-base)] p-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+            />
+          )}
+        </div>
+      )}
+    </div>
+  ) : null;
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <Theme theme={themes[defaultThemeSlug]} mode={theme}>
+      <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)]">
+        {/* Global Top Header — exact updated wireframe */}
+        <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 lg:px-4">
+          <div className="flex items-center gap-3">
+            <Button
+              label="Problems"
+              variant="secondary"
+              size="sm"
+              icon={<Menu className="h-3.5 w-3.5" />}
+              onClick={() => setDrawerOpen(true)}
+            />
+            <div className="h-5 w-px bg-[var(--border-subtle)]" />
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-sm font-semibold text-[var(--accent)]">
+                [ ]
+              </span>
+              <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+                Trace
+              </span>
+            </div>
+          </div>
+
+          <nav className="hidden h-full items-center gap-6 md:flex" aria-label="Workspace modes">
+            {(["learn", "practice", "interview"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  setMode(m);
+                  setSolutionRevealed(m === "learn");
+                  setHintRevealed(false);
+                  setElapsedSec(0);
+                }}
+                className={cn(
+                  "flex h-full items-center border-b-2 px-1 text-xs font-semibold capitalize transition-colors",
+                  mode === m
+                    ? "border-[var(--accent)] text-[var(--text-primary)]"
+                    : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                )}
+              >
+                {m}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-1">
+            {mode === "interview" && (
+              <span className="mr-1 inline-flex items-center gap-1 rounded-md border border-[var(--hl-orange)] bg-[var(--hl-orange-bg)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--hl-orange)]">
+                <Clock className="h-3 w-3" />
+                {formatTimer(elapsedSec)}
+              </span>
+            )}
+            <Button
+              label={isSolved ? "Solved" : "Mark solved"}
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              tooltip={isSolved ? "Solved (click to undo)" : "Mark as solved"}
+              icon={
+                <CheckCircle2
+                  className={cn(
+                    "h-4 w-4",
+                    isSolved ? "text-[var(--hl-green)]" : "text-[var(--text-muted)]"
+                  )}
+                />
+              }
+              onClick={() => toggleSolved(activeId)}
+            />
+            <Button
+              label="Bookmark"
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              tooltip="Bookmark problem"
+              icon={
+                <Bookmark
+                  className={cn(
+                    "h-4 w-4",
+                    isBookmarked
+                      ? "fill-[var(--accent)] text-[var(--accent)]"
+                      : "text-[var(--text-muted)]"
+                  )}
+                />
+              }
+              onClick={() => toggleBookmark(activeId)}
+            />
+            <Button
+              label="Revision"
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              tooltip="Mark for revision"
+              icon={
+                <Flag
+                  className={cn(
+                    "h-4 w-4",
+                    isRevision ? "text-[var(--hl-orange)]" : "text-[var(--text-muted)]"
+                  )}
+                />
+              }
+              onClick={() => toggleRevision(activeId)}
+            />
+            <Button
+              label="Toggle theme"
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              tooltip="Toggle light / dark theme"
+              icon={
+                theme === "dark" ? (
+                  <Sun className="h-4 w-4" />
+                ) : (
+                  <Moon className="h-4 w-4" />
+                )
+              }
+              onClick={toggleTheme}
+            />
+          </div>
+        </header>
+
+        {/* Temporary Overlay Problems Drawer (auto-closes on select / Escape) */}
+        {drawerOpen && (
+          <div
+            className="fixed inset-0 z-50 flex"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Problems browser"
+          >
+            <div className="h-full w-[300px] max-w-[85vw] bg-[var(--bg-surface)] shadow-2xl">
+              <Sidebar
+                activeProblemId={activeId}
+                onSelectProblem={handleSelectProblem}
+                onCloseMobile={() => setDrawerOpen(false)}
+              />
+            </div>
+            <button
+              type="button"
+              aria-label="Close problems drawer"
+              className="flex-1 bg-black/35"
+              onClick={() => setDrawerOpen(false)}
+            />
+          </div>
+        )}
+
+        {/* Mobile Tab Switcher (hidden on lg+) */}
+        <div className="shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:hidden">
+          <div className="grid grid-cols-3">
+            {(["visualize", "code", "notes"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setMobileTab(t)}
+                className={cn(
+                  "border-b-2 py-2 text-xs font-semibold capitalize transition-colors",
+                  mobileTab === t
+                    ? "border-[var(--accent)] text-[var(--accent)]"
+                    : "border-transparent text-[var(--text-muted)]"
+                )}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Desktop Resizable 2-Column Workspace (56% / 44%) */}
+        <div className="hidden min-h-0 flex-1 overflow-hidden lg:flex">
+          {mounted ? (
+            <Group
+              orientation="horizontal"
+              groupRef={hGroupRef}
+              defaultLayout={hLayout.defaultLayout}
+              onLayoutChanged={hLayout.onLayoutChanged}
+            >
+              {/* Left Column: Vertical split (Viz 68% + Collapsible Dry Run 32%) */}
+              {fullscreenPane !== "code" && (
+                <Panel id="left" defaultSize="56%" minSize="30%">
+                  <Group
+                    orientation="vertical"
+                    groupRef={vGroupRef}
+                    defaultLayout={vLayout.defaultLayout}
+                    onLayoutChanged={vLayout.onLayoutChanged}
+                  >
+                    <Panel id="viz" defaultSize="72%" minSize="38%">
+                      {leftVizContent}
+                    </Panel>
+
+                    <Separator
+                      className="trace-sep-horizontal"
+                      onDoubleClick={handleResetV}
+                      title="Drag to resize • Double-click to reset"
+                    >
+                      <HorizontalGrip />
+                    </Separator>
+
+                    <Panel
+                      id="bottom"
+                      panelRef={bottomPanelRef}
+                      defaultSize="28%"
+                      minSize="12%"
+                      collapsible
+                      collapsedSize={38}
+                      onResize={(size) => {
+                        setBottomCollapsed(size.inPixels <= 44);
+                      }}
+                    >
+                      {bottomTabsPanel}
+                    </Panel>
+                  </Group>
+                </Panel>
+              )}
+
+              {fullscreenPane === "none" && (
+                <Separator
+                  className="trace-sep-vertical"
+                  onDoubleClick={handleResetH}
+                  title="Drag to resize • Double-click to reset (56% / 44%)"
+                >
+                  <VerticalGrip />
+                </Separator>
+              )}
+
+              {/* Right Column: Code + Pinned Variables (44%) */}
+              {fullscreenPane !== "viz" && problem && activeApproach && (
+                <Panel id="code" defaultSize="44%" minSize="26%">
+                  <CodePanel
+                    language={language}
+                    onLanguageChange={setLanguage}
+                    approaches={problem.approaches}
+                    activeApproachId={activeApproach.id}
+                    onApproachChange={setActiveApproachId}
+                    activeLines={activeLines}
+                    isFullscreen={fullscreenPane === "code"}
+                    onToggleFullscreen={() =>
+                      setFullscreenPane(fullscreenPane === "code" ? "none" : "code")
+                    }
+                    theme={theme}
+                    currentStep={playback.currentStep}
+                    prevStep={playback.stepIndex > 0 ? steps[playback.stepIndex - 1] : null}
+                    hidden={mode !== "learn" && !solutionRevealed}
+                    onReveal={() => setSolutionRevealed(true)}
+                  />
+                </Panel>
+              )}
+            </Group>
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-xs text-[var(--text-muted)]">
+              Loading workspace...
+            </div>
+          )}
+        </div>
+
+        {/* Mobile Stacked View */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:hidden">
+          {mobileTab === "visualize" && (
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <div className="min-h-0 flex-[3] overflow-hidden">{leftVizContent}</div>
+              <div className="min-h-0 flex-[2] overflow-hidden border-t border-[var(--border-subtle)]">
+                {bottomTabsPanel}
+              </div>
+            </div>
+          )}
+          {mobileTab === "code" && problem && activeApproach && (
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <CodePanel
+                language={language}
+                onLanguageChange={setLanguage}
+                approaches={problem.approaches}
+                activeApproachId={activeApproach.id}
+                onApproachChange={setActiveApproachId}
+                activeLines={activeLines}
+                isFullscreen={false}
+                onToggleFullscreen={() => {}}
+                theme={theme}
+                currentStep={playback.currentStep}
+                prevStep={playback.stepIndex > 0 ? steps[playback.stepIndex - 1] : null}
+                hidden={mode !== "learn" && !solutionRevealed}
+                onReveal={() => setSolutionRevealed(true)}
+              />
+            </div>
+          )}
+          {mobileTab === "notes" && (
+            <div className="flex-1 overflow-y-auto bg-[var(--bg-surface)] p-4">
+              <h2 className="mb-2 text-xs font-semibold text-[var(--text-muted)]">
+                Personal notes — #{catalogEntry.id} {catalogEntry.title}
+              </h2>
+              <textarea
+                value={noteText}
+                onChange={(e) => setNote(activeId, e.target.value)}
+                rows={12}
+                placeholder="Write your notes, patterns, and edge cases..."
+                className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-base)] p-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Custom Input Modal */}
+        {problem && (
+          <CustomInputModal
+            key={`${problem.id}-${inputModalOpen ? "open" : "closed"}`}
+            open={inputModalOpen}
+            onClose={() => setInputModalOpen(false)}
+            fields={problem.inputFields}
+            currentInput={activeInput}
+            validate={problem.validateInput}
+            onApply={(parsed) => setCustomInput(parsed)}
+          />
+        )}
+      </div>
+    </Theme>
+    </MotionConfig>
+  );
+}

@@ -1,0 +1,303 @@
+"use client";
+
+import { AnimatePresence, motion } from "framer-motion";
+import type { SimulationStep, VisualizerType } from "@/engine/types";
+import { ArrayVisualizer } from "./ArrayVisualizer";
+import { HashMapVisualizer } from "./HashMapVisualizer";
+import { StackVisualizer } from "./StackVisualizer";
+import { QueueVisualizer } from "./QueueVisualizer";
+import { LinkedListVisualizer } from "./LinkedListVisualizer";
+import { TreeVisualizer } from "./TreeVisualizer";
+import { MatrixVisualizer } from "./MatrixVisualizer";
+import { GraphVisualizer, type GraphEdge, type GraphNode } from "./GraphVisualizer";
+import { HeapVisualizer } from "./HeapVisualizer";
+import { CircularRouteVisualizer } from "./CircularRouteVisualizer";
+import { WaterBarsVisualizer, type WaterBarsData } from "./WaterBarsVisualizer";
+import { StaircaseVisualizer, type StaircaseData } from "./StaircaseVisualizer";
+import { HouseRowVisualizer, type HouseRowData } from "./HouseRowVisualizer";
+import { IntervalTimelineVisualizer, type IntervalTimelineData } from "./IntervalTimelineVisualizer";
+import { RecursionTreeVisualizer } from "./RecursionTreeVisualizer";
+import { DPVisualizer } from "./DPVisualizer";
+import { ColorLegend } from "./Legend";
+
+interface VisualizerHostProps {
+  type: VisualizerType;
+  step: SimulationStep;
+}
+
+/**
+ * Renders primary structure and any companion structures (HashMap, Stack, Queue)
+ * side-by-side in a compact responsive grid so updates stay visible together
+ * without vertical scrolling.
+ */
+export function VisualizerHost({ type, step }: VisualizerHostProps) {
+  const ds = step.dataStructures;
+
+  const hasMap =
+    typeof ds.map === "object" && ds.map !== null && !Array.isArray(ds.map);
+  const hasStack = Array.isArray(ds.stack);
+  const hasQueue = Array.isArray(ds.queue);
+  const hasCompanion = hasMap || hasStack || hasQueue;
+
+  // Detect live answer array or string declared by the algorithm.
+  // Never spoil scalar final answers before the RETURN / output step!
+  const rawAns =
+    ds.ans !== undefined
+      ? ds.ans
+      : ds.res !== undefined
+        ? ds.res
+        : step.isOutputStep && step.output !== undefined
+          ? step.output
+          : step.isOutputStep && step.variables.result !== undefined
+            ? step.variables.result
+            : undefined;
+  const hasAns =
+    rawAns !== undefined &&
+    rawAns !== null &&
+    (Array.isArray(rawAns) || typeof rawAns === "string" || typeof rawAns === "number" || typeof rawAns === "boolean");
+  const ansLabel =
+    typeof ds.ansLabel === "string"
+      ? ds.ansLabel
+      : Array.isArray(rawAns)
+        ? "ans[]"
+        : typeof rawAns === "string"
+          ? 'ans ""'
+          : "ans";
+
+  const primaryBlock = (
+    <>
+      {(type === "array" ||
+        type === "two-pointers" ||
+        type === "sliding-window" ||
+        type === "binary-search" ||
+        type === "kadane" ||
+        type === "hashmap") &&
+        Array.isArray(ds.array) && (
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+            <ArrayVisualizer
+              values={ds.array as (number | string)[]}
+              highlights={step.highlights}
+              pointers={step.pointers}
+              windowRange={
+                Array.isArray(ds.windowRange)
+                  ? (ds.windowRange as [number, number])
+                  : null
+              }
+              label={typeof ds.arrayLabel === "string" ? ds.arrayLabel : "array"}
+            />
+          </div>
+        )}
+
+      {type === "stack" && Array.isArray(ds.chars) && (
+        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+          <ArrayVisualizer
+            values={ds.chars as string[]}
+            highlights={step.highlights}
+            pointers={step.pointers}
+            label="input"
+          />
+        </div>
+      )}
+
+      {type === "linked-list" && Array.isArray(ds.nodes) && (
+        <div className="space-y-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+          <div>
+            <div className="mb-1 flex items-center justify-between px-1 text-[11px] text-[var(--text-secondary)]">
+              <span className="font-mono font-medium">
+                {typeof ds.listTitle === "string" ? ds.listTitle : "Linked List"}
+              </span>
+              <span className="font-mono tabular-nums text-[var(--text-muted)]">
+                {(ds.nodes as unknown[]).length} nodes
+              </span>
+            </div>
+            <LinkedListVisualizer
+              values={ds.nodes as (number | string)[]}
+              cyclePos={typeof ds.cyclePos === "number" ? ds.cyclePos : -1}
+              pointers={step.pointers}
+              highlights={step.highlights}
+            />
+          </div>
+
+          {/* Additional linked lists (e.g., l2, less/greater, k lists, merged output) */}
+          {Array.isArray(ds.extraLists) &&
+            (ds.extraLists as { title: string; nodes: (number | string)[]; pointers?: Record<string, number | string> }[]).map(
+              (extra, idx) => (
+                <div
+                  key={idx}
+                  className="border-t border-[var(--border-subtle)] pt-2"
+                >
+                  <div className="mb-1 flex items-center justify-between px-1 text-[11px] text-[var(--text-secondary)]">
+                    <span className="font-mono font-medium">{extra.title}</span>
+                    <span className="font-mono tabular-nums text-[var(--text-muted)]">
+                      {extra.nodes.length} nodes
+                    </span>
+                  </div>
+                  <LinkedListVisualizer
+                    values={extra.nodes}
+                    cyclePos={-1}
+                    pointers={extra.pointers ?? {}}
+                    highlights={[]}
+                  />
+                </div>
+              )
+            )}
+        </div>
+      )}
+
+      {type === "tree" && Array.isArray(ds.tree) && (
+        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+          <TreeVisualizer
+            nodes={ds.tree as (number | string | null)[]}
+            highlights={step.highlights}
+            nodeBadges={
+              (ds.nodeBadges as Record<number, string> | undefined) ?? {}
+            }
+          />
+        </div>
+      )}
+
+      {typeof ds.graph === "object" && ds.graph !== null && (
+        <GraphVisualizer
+          nodes={(ds.graph as { nodes?: GraphNode[] }).nodes ?? []}
+          edges={(ds.graph as { edges?: GraphEdge[] }).edges ?? []}
+          highlights={step.highlights}
+          title={typeof ds.graphTitle === "string" ? ds.graphTitle : "Graph"}
+        />
+      )}
+
+      {(type === "matrix" || type === "graph") && Array.isArray(ds.grid) && (
+        <MatrixVisualizer
+          grid={ds.grid as (string | number)[][]}
+          highlights={step.highlights}
+          title={typeof ds.gridTitle === "string" ? ds.gridTitle : "Grid"}
+        />
+      )}
+
+      {Array.isArray(ds.heap) && (
+        <HeapVisualizer
+          items={ds.heap as (number | string)[]}
+          highlights={step.highlights}
+          title={typeof ds.heapTitle === "string" ? ds.heapTitle : "Binary Heap"}
+        />
+      )}
+
+      {typeof ds.waterBars === "object" && ds.waterBars !== null && (
+        <WaterBarsVisualizer {...(ds.waterBars as WaterBarsData)} />
+      )}
+
+      {typeof ds.circularRoute === "object" && ds.circularRoute !== null && (
+        <CircularRouteVisualizer
+          {...(ds.circularRoute as React.ComponentProps<typeof CircularRouteVisualizer>)}
+        />
+      )}
+
+      {typeof ds.stairs === "object" && ds.stairs !== null && (
+        <StaircaseVisualizer {...(ds.stairs as StaircaseData)} />
+      )}
+
+      {typeof ds.houses === "object" && ds.houses !== null && (
+        <HouseRowVisualizer {...(ds.houses as HouseRowData)} />
+      )}
+
+      {typeof ds.timeline === "object" && ds.timeline !== null && (
+        <IntervalTimelineVisualizer {...(ds.timeline as IntervalTimelineData)} />
+      )}
+
+      {Array.isArray(ds.dp) && (
+        <DPVisualizer
+          dp={ds.dp as (number | string | null)[]}
+          highlights={step.highlights}
+          formula={typeof ds.formula === "string" ? ds.formula : undefined}
+          label={typeof ds.dpLabel === "string" ? ds.dpLabel : "dp[]"}
+        />
+      )}
+    </>
+  );
+
+  const companionBlocks = (
+    <div className="flex h-full flex-col gap-2">
+      {hasMap && (
+        <HashMapVisualizer
+          entries={ds.map as Record<string, string | number>}
+          highlights={step.highlights}
+          title={
+            typeof ds.mapTitle === "string" ? ds.mapTitle : "HashMap"
+          }
+        />
+      )}
+      {hasStack && (
+        <StackVisualizer
+          items={ds.stack as (string | number)[]}
+          highlights={step.highlights}
+          title={typeof ds.stackTitle === "string" ? ds.stackTitle : "Stack"}
+        />
+      )}
+      {hasQueue && (
+        <QueueVisualizer
+          items={ds.queue as (string | number)[]}
+          highlights={step.highlights}
+          title={typeof ds.queueTitle === "string" ? ds.queueTitle : "Queue"}
+        />
+      )}
+    </div>
+  );
+
+  return (
+    <div className="space-y-2">
+      {hasCompanion ? (
+        <div className="grid grid-cols-1 items-start gap-2 md:grid-cols-2">
+          <div className="min-w-0">{primaryBlock}</div>
+          <div className="min-w-0">{companionBlocks}</div>
+        </div>
+      ) : (
+        primaryBlock
+      )}
+
+      {(step.callStack || step.recursionTree) && (
+        <RecursionTreeVisualizer
+          callStack={step.callStack}
+          recursionTree={step.recursionTree}
+          results={Array.isArray(ds.results) ? (ds.results as string[]) : []}
+        />
+      )}
+
+      {/* Live Output / ans array or string strip */}
+      {hasAns && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2">
+          <span className="shrink-0 font-mono text-[11px] font-semibold text-[var(--hl-green)]">
+            {ansLabel} =
+          </span>
+          {Array.isArray(rawAns) ? (
+            rawAns.length === 0 ? (
+              <span className="font-mono text-xs text-[var(--text-muted)]">[]</span>
+            ) : (
+              <div className="flex flex-wrap items-center gap-1">
+                <AnimatePresence mode="popLayout">
+                  {rawAns.map((item, idx) => (
+                    <motion.span
+                      key={`${idx}-${JSON.stringify(item)}`}
+                      layout
+                      initial={{ opacity: 0, scale: 0.85, y: -4 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.85 }}
+                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                      className="inline-flex h-7 min-w-[28px] items-center justify-center rounded border border-[var(--hl-green)] bg-[var(--hl-green-bg)] px-2 font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]"
+                    >
+                      {typeof item === "object" ? JSON.stringify(item) : String(item)}
+                    </motion.span>
+                  ))}
+                </AnimatePresence>
+              </div>
+            )
+          ) : (
+            <span className="rounded border border-[var(--hl-green)] bg-[var(--hl-green-bg)] px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+              {typeof rawAns === "string" ? `"${rawAns}"` : String(rawAns)}
+            </span>
+          )}
+        </div>
+      )}
+
+      <ColorLegend />
+    </div>
+  );
+}
