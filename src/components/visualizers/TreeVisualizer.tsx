@@ -77,6 +77,8 @@ export function TreeVisualizer({ nodes, highlights = [], nodeBadges = {} }: Tree
   }
 
   const list = Array.from(positioned.values());
+  const unique = new Set(list.map((n) => n.value)).size === list.length;
+  if (unique) list.sort((a, b) => String(a.value).localeCompare(String(b.value)));
   // Root-to-current path, so the traversal position is visible.
   const path = new Set<number>();
   if (hlMap.size > 0) {
@@ -132,22 +134,26 @@ export function TreeVisualizer({ nodes, highlights = [], nodeBadges = {} }: Tree
           const badge = nodeBadges[node.index];
 
           return (
-            <g key={`n-${node.index}`} data-diagram-focus={node.index === focus || undefined}>
+            <g
+              key={unique ? `v-${node.value}` : `n-${node.index}`}
+              data-diagram-focus={node.index === focus || undefined}
+              style={{ transform: `translate(${node.x}px, ${node.y}px)`, transition: "transform 450ms ease" }}
+            >
               <title>
                 {String(node.value)}
                 {badge ? " · " + badge : ""}
               </title>
               <circle
-                cx={node.x}
-                cy={node.y}
+                cx={0}
+                cy={0}
                 r={radius}
                 fill={colors ? colors.bg : "var(--bg-surface)"}
                 stroke={colors ? colors.stroke : "var(--border-strong)"}
                 strokeWidth={colors ? 2 : 1.25}
               />
               <text
-                x={node.x}
-                y={node.y + 4}
+                x={0}
+                y={4}
                 textAnchor="middle"
                 fontSize={12}
                 {...fitText(String(node.value), 12, 2 * radius - 5)}
@@ -160,8 +166,8 @@ export function TreeVisualizer({ nodes, highlights = [], nodeBadges = {} }: Tree
               {badge && (
                 <g>
                   <rect
-                    x={node.x + 9}
-                    y={node.y - 23}
+                    x={9}
+                    y={-23}
                     width={badgeWidth}
                     height={14}
                     rx={3}
@@ -170,9 +176,9 @@ export function TreeVisualizer({ nodes, highlights = [], nodeBadges = {} }: Tree
                     strokeWidth={1}
                   />
                   <text
-                    x={node.x + 9 + badgeWidth / 2}
+                    x={9 + badgeWidth / 2}
                     {...fitText(badge, 10, badgeWidth - 3)}
-                    y={node.y - 13}
+                    y={-13}
                     textAnchor="middle"
                     fontSize={9.5}
                     fontWeight={600}
