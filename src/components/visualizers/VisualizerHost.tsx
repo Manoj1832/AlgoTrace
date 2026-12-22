@@ -328,8 +328,17 @@ export function VisualizerHost({ type, step }: VisualizerHostProps) {
     </div>
   );
 
+  const calls = (step.callStack || step.recursionTree) && (
+        <RecursionTreeVisualizer
+          callStack={step.callStack}
+          recursionTree={step.recursionTree}
+          results={Array.isArray(ds.results) ? (ds.results as string[]) : []}
+        />
+      );
+
   return (
     <div className="space-y-2">
+      {type === "tree" && calls}
       {hasCompanion ? (
         <div className="grid grid-cols-1 items-start gap-2 md:grid-cols-2">
           <div className="min-w-0">{primaryBlock}</div>
@@ -339,13 +348,7 @@ export function VisualizerHost({ type, step }: VisualizerHostProps) {
         primaryBlock
       )}
 
-      {(step.callStack || step.recursionTree) && (
-        <RecursionTreeVisualizer
-          callStack={step.callStack}
-          recursionTree={step.recursionTree}
-          results={Array.isArray(ds.results) ? (ds.results as string[]) : []}
-        />
-      )}
+      {type !== "tree" && calls}
 
       {/* Live Output / ans array or string strip */}
       {hasAns && (

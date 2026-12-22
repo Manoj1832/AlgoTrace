@@ -1,3 +1,4 @@
+import { withTreeTrace } from "@/engine/simulation/treeTraces";
 import type { ProblemDefinition } from "@/engine/types";
 
 type ProblemLoader = () => Promise<ProblemDefinition>;
@@ -214,6 +215,10 @@ export function hasProblemImplementation(): boolean {
 }
 
 export async function loadProblem(id: number): Promise<ProblemDefinition | null> {
+  return withTreeTrace(await findProblem(id));
+}
+
+async function findProblem(id: number): Promise<ProblemDefinition | null> {
   const handcrafted = HANDCRAFTED[id];
   if (handcrafted) return handcrafted();
   const packs = await loadAllPacks();
