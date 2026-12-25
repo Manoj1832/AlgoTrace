@@ -3,21 +3,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
-  CheckCircle2,
+  Check,
   ChevronDown,
   ChevronRight,
   Download,
   RotateCcw,
+  Search,
   Shuffle,
   Upload,
 } from "lucide-react";
-import { Button } from "@astryxdesign/core/Button";
-import { ProgressBar } from "@astryxdesign/core/ProgressBar";
-import { TextInput } from "@astryxdesign/core/TextInput";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { CATALOG, CATEGORIES } from "@/problems/catalog";
 import { useAppStore } from "@/stores/useAppStore";
 import { cn } from "@/utils/cn";
+import { FOLDER_ORDER, FolderIcon, type FolderColor } from "./FolderIcon";
 
 interface SidebarProps {
   activeProblemId: number;
@@ -103,7 +102,6 @@ export function Sidebar({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Persist query, filter, and open categories
   useEffect(() => {
     saveDrawerState({
       query,
@@ -141,45 +139,63 @@ export function Sidebar({
   }, [filtered]);
 
   type VirtualRow =
-    | { type: "category"; id: string; name: string; count: number; isOpen: boolean }
+    | {
+        type: "category";
+        id: string;
+        name: string;
+        count: number;
+        solvedCount: number;
+        color: FolderColor;
+        isOpen: boolean;
+      }
     | {
         type: "problem";
         problem: (typeof CATALOG)[number];
         isActive: boolean;
         isSolved: boolean;
         isBm: boolean;
+        isLast: boolean;
       };
 
   const rows = useMemo<VirtualRow[]>(() => {
     const out: VirtualRow[] = [];
-    for (const cat of CATEGORIES) {
+    CATEGORIES.forEach((cat, idx) => {
       const items = byCategory.get(cat.id) ?? [];
-      if (items.length === 0) continue;
+      if (items.length === 0) return;
       const isOpen = openCategories.has(cat.id) || query.trim().length > 0;
-      out.push({ type: "category", id: cat.id, name: cat.name, count: items.length, isOpen });
+      const solvedCount = items.reduce((acc, p) => acc + (solvedSet.has(p.id) ? 1 : 0), 0);
+      out.push({
+        type: "category",
+        id: cat.id,
+        name: cat.name,
+        count: items.length,
+        solvedCount,
+        color: FOLDER_ORDER[idx % FOLDER_ORDER.length],
+        isOpen,
+      });
       if (isOpen) {
-        for (const p of items) {
+        items.forEach((p, itemIdx) => {
           out.push({
             type: "problem",
             problem: p,
             isActive: p.id === activeProblemId,
             isSolved: solvedSet.has(p.id),
             isBm: bmSet.has(p.id),
+            isLast: itemIdx === items.length - 1,
           });
-        }
+        });
       }
-    }
+    });
     return out;
   }, [byCategory, openCategories, query, activeProblemId, solvedSet, bmSet]);
 
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => listRef.current,
-    estimateSize: () => 30,
+    estimateSize: () => 34,
     overscan: 8,
   });
 
-  // Restore scroll position or center active problem when drawer opens
   useEffect(() => {
     const el = listRef.current;
     if (!el) return;
@@ -240,87 +256,82 @@ export function Sidebar({
     }
   };
 
+  const progressPct = CATALOG.length > 0 ? Math.round((solvedIds.length / CATALOG.length) * 100) : 0;
+
   return (
-    <aside className="flex h-full flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-      {/* Header matching Trace wireframe with Astryx ProgressBar & TextInput */}
-      <div className="space-y-2.5 px-3.5 pt-3.5 pb-2.5">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
-            Problems
-          </h2>
-          <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-            {solvedIds.length} / {CATALOG.length}
+    <aside className="flex h-full flex-col border-r border-[var(--line)] bg-[var(--paper)] text-[var(--ink)]">
+      {/* Header matching designed-to-scale Course sidebar */}
+      <div className="space-y-3 border-b border-[var(--line)] px-4 pt-4 pb-3">
+        <div className="flex items-center gap-2 text-[14px] font-extrabold text-[var(--ink)]">
+          <FolderIcon color="slate" size={16} />
+          <span>Problems</span>
+          <span className="ml-auto text-[11px] font-semibold tabular-nums text-[var(--muted)]">
+            {CATALOG.length} problems
           </span>
         </div>
 
-        <ProgressBar
-          label="Solved progress"
-          isLabelHidden
-          value={solvedIds.length}
-          max={CATALOG.length}
-          variant="accent"
-        />
+        <label className="flex h-9 items-center gap-2 rounded-[9px] border-[1.3px] border-[var(--line-strong)] bg-[var(--bg-elevated)] px-2.5 text-xs focus-within:border-[var(--stroke-on)]">
+          <Search className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
+          <input
+            type="search"
+            aria-label="Search problems"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter by #id, title, pattern…"
+            className="w-full min-w-0 bg-transparent text-[12px] font-medium text-[var(--ink)] outline-none placeholder:text-[var(--muted-2)]"
+          />
+        </label>
 
-        <TextInput
-          type="search"
-          label="Search problems"
-          isLabelHidden
-          size="sm"
-          value={query}
-          onChange={(val) => setQuery(val)}
-          placeholder="Search problems..."
-          startIcon="search"
-          hasClear
-          width="100%"
-        />
-
-        {/* Pill filters using Astryx Buttons */}
         <div className="grid grid-cols-3 gap-1.5">
           {(
             [
               { id: "all", label: "All" },
-              { id: "revision", label: "To revise" },
+              { id: "revision", label: "Revise" },
               { id: "bookmarked", label: "Saved" },
             ] as const
           ).map((f) => (
-            <Button
+            <button
               key={f.id}
-              label={f.label}
-              size="sm"
-              variant={filter === f.id ? "primary" : "secondary"}
+              type="button"
               onClick={() => setFilter(f.id)}
-              width="100%"
-            />
+              className={cn(
+                "h-7 cursor-pointer px-2 text-[11px]",
+                filter === f.id ? "dts-btn-pop" : "dts-btn-ghost text-[var(--ink-2)]"
+              )}
+            >
+              {f.label}
+            </button>
           ))}
         </div>
       </div>
 
-      {/* Category Accordions */}
+      {/* Virtualized colored folder tree */}
       <div
         ref={listRef}
         onScroll={(e) => saveDrawerState({ scrollTop: e.currentTarget.scrollTop })}
-        className="flex-1 overflow-y-auto px-2 pb-2"
+        className="flex-1 overflow-y-auto px-3 py-2"
       >
         {filtered.length === 0 ? (
           <div
             role="status"
             className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center"
           >
-            <p className="text-xs font-semibold text-[var(--text-primary)]">
+            <p className="text-xs font-extrabold text-[var(--ink)]">
               No matching problems
             </p>
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="text-[11px] text-[var(--muted)]">
               Try a different keyword or reset the active filter.
             </p>
-            <Button
-              label="Clear filters"
-              size="sm"
-              variant="secondary"
+            <button
+              type="button"
               onClick={() => {
                 setQuery("");
                 setFilter("all");
               }}
-            />
+              className="dts-btn-ghost mt-1 h-7 cursor-pointer px-3 text-[11px]"
+            >
+              Clear filters
+            </button>
           </div>
         ) : (
           <div
@@ -349,22 +360,33 @@ export function Sidebar({
                     <button
                       type="button"
                       onClick={() => toggleCategory(row.id)}
-                      className="flex h-full w-full items-center justify-between rounded-md px-2 text-left text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                      className="flex h-full w-full cursor-pointer items-center gap-2 rounded-[7px] px-1 text-left text-[12.5px] font-bold text-[var(--ink)] hover:bg-[var(--bg-hover)]"
                     >
-                      <span className="inline-flex min-w-0 items-center gap-1.5">
-                        {row.isOpen ? (
-                          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-                        ) : (
-                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-                        )}
-                        <span className="truncate">{row.name}</span>
-                      </span>
-                      <span className="shrink-0 font-mono text-[10.5px] font-normal text-[var(--text-muted)]">
-                        ({row.count})
+                      {row.isOpen ? (
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
+                      )}
+                      <FolderIcon color={row.color} size={16} />
+                      <span className="truncate">{row.name}</span>
+                      <span className="ml-auto shrink-0 pl-1 text-[10.5px] font-semibold tabular-nums text-[var(--muted-2)]">
+                        {row.solvedCount}/{row.count}
                       </span>
                     </button>
                   ) : (
-                    <div className="h-full pl-2">
+                    <div className="relative flex h-full items-center pl-8 pr-0.5">
+                      {/* Vertical + horizontal tree connector matching designed-to-scale */}
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "pointer-events-none absolute left-[18px] top-0 border-l border-[var(--line-strong)]",
+                          row.isLast ? "h-1/2" : "bottom-0"
+                        )}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-[18px] top-1/2 w-2.5 border-t border-[var(--line-strong)]"
+                      />
                       <button
                         type="button"
                         data-active={row.isActive ? "true" : undefined}
@@ -373,25 +395,23 @@ export function Sidebar({
                           onCloseMobile?.();
                         }}
                         className={cn(
-                          "flex h-full w-full items-center justify-between gap-2 rounded-md px-2.5 text-left text-xs transition-colors",
+                          "flex h-[28px] w-full cursor-pointer items-center justify-between gap-2 rounded-[7px] px-2 text-left text-[11.5px] transition-all",
                           row.isActive
-                            ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
-                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                            ? "dts-btn-pop"
+                            : "border border-transparent font-medium text-[var(--ink)] hover:bg-[var(--bg-hover)] hover:underline"
                         )}
                       >
                         <span className="flex min-w-0 items-center gap-1.5 truncate">
                           {row.isSolved && (
-                            <CheckCircle2 className="h-3 w-3 shrink-0 text-[var(--hl-green)]" />
+                            <Check className="h-3 w-3 shrink-0 text-[var(--hl-green)]" />
                           )}
                           <span className="truncate">
                             {row.problem.id}. {row.problem.title}
                           </span>
                         </span>
-                        <span className="flex shrink-0 items-center gap-1">
-                          {row.isBm && (
-                            <Bookmark className="h-3 w-3 fill-current text-[var(--accent)]" />
-                          )}
-                        </span>
+                        {row.isBm && (
+                          <Bookmark className="h-3 w-3 shrink-0 fill-current text-[var(--accent)]" />
+                        )}
                       </button>
                     </div>
                   )}
@@ -402,50 +422,71 @@ export function Sidebar({
         )}
       </div>
 
-      {/* Footer actions with Astryx Buttons */}
-      <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-3 py-2">
-        <Button
-          label="Random"
-          size="sm"
-          variant="secondary"
-          icon={<Shuffle className="h-3 w-3" />}
-          onClick={handleRandomUnsolved}
-        />
-        <div className="flex items-center gap-1">
-          <Button
-            label="Export progress"
-            size="sm"
-            variant="ghost"
-            isIconOnly
-            icon={<Download className="h-3.5 w-3.5" />}
-            tooltip="Export progress JSON"
-            onClick={handleExport}
-          />
-          <Button
-            label="Import progress"
-            size="sm"
-            variant="ghost"
-            isIconOnly
-            icon={<Upload className="h-3.5 w-3.5" />}
-            tooltip="Import progress JSON"
-            onClick={() => fileInputRef.current?.click()}
-          />
-          <Button
-            label="Reset progress"
-            size="sm"
-            variant="ghost"
-            isIconOnly
-            icon={<RotateCcw className="h-3.5 w-3.5" />}
-            tooltip="Reset progress"
-            onClick={handleReset}
-          />
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json"
-            className="hidden"
-            onChange={handleImport}
-          />
+      {/* Tactile Progress & utility footer */}
+      <div className="space-y-2.5 border-t border-[var(--line)] bg-[var(--paper-2)] px-4 py-3">
+        <div>
+          <div className="mb-1.5 flex items-center justify-between text-[11.5px] font-extrabold uppercase tracking-wide text-[var(--ink)]">
+            <span>Progress</span>
+            <span className="tabular-nums text-[var(--ink-2)]">
+              {solvedIds.length} / {CATALOG.length}
+            </span>
+          </div>
+          <div className="h-3 w-full overflow-hidden rounded-[7px] border-[1.3px] border-[var(--stroke-2)] bg-[var(--bg-elevated)]">
+            <div
+              className="h-full border-r border-[var(--stroke-2)] transition-all duration-500"
+              style={{
+                width: `${progressPct}%`,
+                background: "linear-gradient(var(--green), var(--green-2))",
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={handleRandomUnsolved}
+            className="dts-btn-ghost inline-flex h-7 cursor-pointer items-center gap-1.5 px-2.5 text-[11px]"
+          >
+            <Shuffle className="h-3 w-3" />
+            Random
+          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={handleExport}
+              title="Export progress JSON"
+              aria-label="Export progress"
+              className="dts-btn-ghost grid h-7 w-7 cursor-pointer place-items-center"
+            >
+              <Download className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              title="Import progress JSON"
+              aria-label="Import progress"
+              className="dts-btn-ghost grid h-7 w-7 cursor-pointer place-items-center"
+            >
+              <Upload className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              title="Reset progress"
+              aria-label="Reset progress"
+              className="dts-btn-ghost grid h-7 w-7 cursor-pointer place-items-center"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json"
+              className="hidden"
+              onChange={handleImport}
+            />
+          </div>
         </div>
       </div>
     </aside>

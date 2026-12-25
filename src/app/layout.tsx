@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -15,9 +15,16 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AlgoTrace — DSA and CS Fundamentals",
+  title: "AlgoTrace — Interactive DSA, CS Fundamentals & System Design",
   description:
-    "Study algorithms with synchronized Java and Python examples, and explore Java OOP with interactive diagrams.",
+    "Step through 298 DSA problems, CS Fundamentals, and animated System Design diagrams — built like a tactile engineering notebook.",
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4ebe0" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0c11" },
+  ],
 };
 
 export default function RootLayout({
@@ -31,7 +38,7 @@ export default function RootLayout({
       className={`${inter.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
-      <body className="antialiased selection:bg-blue-500/20">
+      <body className="antialiased">
         {children}
       </body>
     </html>

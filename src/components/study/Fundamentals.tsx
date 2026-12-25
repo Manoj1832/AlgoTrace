@@ -47,6 +47,7 @@ import networks from "./cn.json";
 import { NetworkLesson } from "./NetworkLesson";
 import osLessons from "./os.json";
 import { OSLesson } from "./OSLesson";
+import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP, ZoomControls } from "@/components/layout/ZoomCanvas";
 
 const subjects = [
   ["OS", "Operating Systems", Cpu],
@@ -462,7 +463,8 @@ function Study({ os, cn }: { os: boolean; cn: boolean }) {
     }),
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState("All"),
-    [open, setOpen] = useState(false);
+    [open, setOpen] = useState(false),
+    [readingZoom, setReadingZoom] = useState(1);
   const [done, setDone] = useState<number[]>(() => {
     try {
       const a = JSON.parse(localStorage.getItem(storeKey) || "[]");
@@ -472,6 +474,21 @@ function Study({ os, cn }: { os: boolean; cn: boolean }) {
     }
   });
   const pane = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = pane.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      const factor = Math.exp(-e.deltaY * 0.003);
+      setReadingZoom((prev) => {
+        const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, prev * factor));
+        return Math.abs(next - 1) < 0.025 ? 1 : Math.round(next * 100) / 100;
+      });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
   useEffect(() => writeRoute(`cs/${subjectKey}/${id + 1}`), [subjectKey, id]);
   const go = useCallback((n: number) => {
     setId(n);
@@ -633,9 +650,13 @@ function Study({ os, cn }: { os: boolean; cn: boolean }) {
           ))}
         </nav>
       </aside>
-      <section className="flex min-w-0 flex-1 flex-col">
-        <section ref={pane} className="min-h-0 flex-1 overflow-y-auto p-4 sm:px-8 sm:py-7">
-          <article key={id} className="mx-auto max-w-3xl space-y-5">
+      <section className="relative flex min-w-0 flex-1 flex-col">
+        <section ref={pane} className="min-h-0 flex-1 overflow-y-auto p-4 pb-14 sm:px-8 sm:py-7 sm:pb-14">
+          <article
+            key={id}
+            className="mx-auto max-w-3xl space-y-5"
+            style={readingZoom === 1 ? undefined : { zoom: readingZoom }}
+          >
             <header className="flex items-center gap-3 text-xs font-semibold text-(--accent)">
               <button
                 aria-label="Open questions"
@@ -681,6 +702,24 @@ function Study({ os, cn }: { os: boolean; cn: boolean }) {
             )}
           </article>
         </section>
+        <ZoomControls
+          scale={readingZoom}
+          onZoomIn={() =>
+            setReadingZoom((z) => {
+              const next = Math.min(MAX_ZOOM, z + ZOOM_STEP);
+              return Math.round(next * 100) / 100;
+            })
+          }
+          onZoomOut={() =>
+            setReadingZoom((z) => {
+              const next = Math.max(MIN_ZOOM, z - ZOOM_STEP);
+              return Math.round(next * 100) / 100;
+            })
+          }
+          onReset={() => setReadingZoom(1)}
+          hint="Ctrl+wheel to zoom reading pane · Click % to reset"
+          className="absolute right-4 bottom-14 z-20"
+        />
         <nav
           aria-label="Question navigation"
           className="flex shrink-0 items-center justify-center gap-4 border-t border-(--border-subtle) bg-(--bg-surface) py-1.5"

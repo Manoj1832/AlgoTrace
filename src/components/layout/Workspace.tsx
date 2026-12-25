@@ -7,14 +7,18 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Code2,
+  Cpu,
   ExternalLink,
   FileText,
   Flag,
+  Layers,
   Maximize2,
   Menu,
   Minimize2,
   Moon,
   Pencil,
+  Search,
   Sun,
 } from "lucide-react";
 import {
@@ -26,8 +30,6 @@ import {
   usePanelRef,
 } from "react-resizable-panels";
 import { MotionConfig } from "framer-motion";
-import { Badge } from "@astryxdesign/core/Badge";
-import { Button } from "@astryxdesign/core/Button";
 import { Theme } from "@astryxdesign/core/theme";
 import { themes, defaultThemeSlug } from "@/astryx-themes";
 import type { ListView } from "@/engine/lists/model";
@@ -51,6 +53,9 @@ import { VariableDiff } from "../visualizers/VariableDiff";
 import { DesignLab } from "../study/DesignLab";
 import { readRoute, writeRoute } from "@/utils/route";
 import { QuestionModal } from "@/components/simulation/QuestionModal";
+import { CommandSearch, type SearchSelection } from "./CommandSearch";
+import { AlgoTraceLogo } from "./FolderIcon";
+import { ZoomStage } from "./ZoomCanvas";
 
 type CenterTab = "dry-run" | "intuition" | "complexity" | "edge-cases" | "interview" | "notes";
 type MobileTab = "visualize" | "code" | "notes";
@@ -123,6 +128,9 @@ export function Workspace() {
   const [exampleIdx, setExampleIdx] = useState(0);
   const [inputModalOpen, setInputModalOpen] = useState(false);
   const [questionModalOpen, setQuestionModalOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [designTopicId, setDesignTopicId] = useState<string | undefined>(() => readRoute()?.topic);
+  const [designKey, setDesignKey] = useState(0);
   const [fullscreenPane, setFullscreenPane] = useState<"none" | "viz" | "code">("none");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<MobileTab>("visualize");
@@ -149,6 +157,17 @@ export function Workspace() {
   }, []);
 
   useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
     if (!drawerOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setDrawerOpen(false);
@@ -163,7 +182,7 @@ export function Workspace() {
   const bottomPanelRef = usePanelRef();
 
   const hLayout = useDefaultLayout({
-    id: "trace-h-layout-v1",
+    id: "trace-h-layout-v2",
     storage: safeLocalStorage,
   });
   const vLayout = useDefaultLayout({
@@ -175,6 +194,7 @@ export function Workspace() {
     const root = document.documentElement;
     if (theme === "dark") root.classList.add("dark");
     else root.classList.remove("dark");
+    root.dataset.theme = theme;
   }, [theme]);
 
   useEffect(() => {
@@ -212,7 +232,7 @@ export function Workspace() {
   };
 
   const handleResetH = () => {
-    hGroupRef.current?.setLayout({ left: 56, code: 44 });
+    hGroupRef.current?.setLayout({ left: 64, code: 36 });
   };
 
   const handleResetV = () => {
@@ -252,8 +272,24 @@ export function Workspace() {
   }, [problem, customInput, exampleIdx]);
 
   const {steps,traceError:simulationError,pending} = useTraceSteps(activeApproach,activeInput);
-  const playback = usePlayback(steps, dsa && !inputModalOpen && !questionModalOpen && !drawerOpen);
+  const playback = usePlayback(steps, dsa && !inputModalOpen && !questionModalOpen && !drawerOpen && !searchOpen);
   const { restart: restartPlayback, pause: pausePlayback } = playback;
+
+  const handleSearchSelect = (sel: SearchSelection) => {
+    pausePlayback();
+    setDrawerOpen(false);
+    setQuestionModalOpen(false);
+    setInputModalOpen(false);
+    if (sel.kind === "design" && sel.topicId) {
+      setDesignTopicId(sel.topicId);
+      setDesignKey((k) => k + 1);
+      setSection("System Design");
+      writeRoute(`design/${sel.topicId}`);
+    } else if (sel.kind === "dsa" && sel.problemId) {
+      setSection("DSA");
+      handleSelectProblem(sel.problemId);
+    }
+  };
 
   useEffect(() => {
     restartPlayback();
@@ -295,40 +331,41 @@ export function Workspace() {
   const noteText = notes[activeId] ?? "";
 
   const leftVizContent = loading ? (
-    <div className="flex h-full items-center justify-center text-xs text-[var(--text-muted)]">
+    <div className="dts-sheet flex h-full items-center justify-center text-xs text-[var(--muted)]">
       Loading problem...
     </div>
   ) : !problem || !activeApproach ? (
-    <div className="flex h-full items-center justify-center p-4 text-xs text-[var(--text-muted)]">
+    <div className="dts-sheet flex h-full items-center justify-center p-4 text-xs text-[var(--muted)]">
       Problem not found.
     </div>
   ) : (
-    <div className="flex h-full min-h-0 flex-col bg-[var(--bg-surface)]">
+    <div className="dts-sheet flex h-full min-h-0 flex-col overflow-hidden">
       {/* Compact top toolbar — optimized for 1366x768 */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
-          <h1 className="truncate text-base font-bold tracking-tight text-[var(--text-primary)]">
+          <h1 className="truncate text-[16px] font-extrabold tracking-tight text-[var(--ink)]">
             {problem.id}. {problem.title}
           </h1>
-          <Badge
-            label={problem.difficulty}
-            variant={
+          <span
+            className={cn(
+              "dts-tag h-[22px] px-2.5 text-[10.5px]",
               problem.difficulty === "Easy"
-                ? "success"
+                ? "dts-tag--mint"
                 : problem.difficulty === "Medium"
-                  ? "neutral"
-                  : "error"
-            }
-          />
-          <span className="shrink-0">
-            <Button
-              label="View question"
-              variant="secondary"
-              size="sm"
-              icon={<FileText className="h-3.5 w-3.5" />}
-              onClick={() => setQuestionModalOpen(true)}
-            />
+                  ? "dts-tag--sand"
+                  : "dts-tag--red"
+            )}
+          >
+            {problem.difficulty}
           </span>
+          <button
+            type="button"
+            onClick={() => setQuestionModalOpen(true)}
+            className="dts-btn-ghost inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[11px]"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>View question</span>
+          </button>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -344,7 +381,7 @@ export function Workspace() {
               }
             }}
             aria-label="Select example"
-            className="h-8 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+            className="dts-btn-ghost h-7 cursor-pointer px-2 text-[11px] focus:outline-none"
           >
             {problem.examples.map((ex, i) => (
               <option key={ex.name} value={String(i)}>
@@ -354,38 +391,42 @@ export function Workspace() {
             {customInput && <option value="custom">Custom</option>}
           </select>
 
-          <Button
-            label="Edit input"
-            variant="secondary"
-            size="sm"
-            icon={<Pencil className="h-3.5 w-3.5" />}
+          <button
+            type="button"
             onClick={() => setInputModalOpen(true)}
-          />
+            className="dts-btn-ghost inline-flex h-7 cursor-pointer items-center gap-1.5 px-2.5 text-[11px]"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+            <span>Edit input</span>
+          </button>
 
           <div className="hidden lg:block">
-            <Button
-              label={fullscreenPane === "viz" ? "Exit fullscreen" : "Fullscreen visualization"}
-              variant="secondary"
-              size="sm"
-              isIconOnly
-              tooltip={fullscreenPane === "viz" ? "Exit fullscreen" : "Fullscreen visualization"}
-              icon={
-                fullscreenPane === "viz" ? (
-                  <Minimize2 className="h-3.5 w-3.5" />
-                ) : (
-                  <Maximize2 className="h-3.5 w-3.5" />
-                )
-              }
+            <button
+              type="button"
               onClick={() =>
                 setFullscreenPane(fullscreenPane === "viz" ? "none" : "viz")
               }
-            />
+              title={fullscreenPane === "viz" ? "Exit fullscreen" : "Fullscreen visualization"}
+              aria-label={fullscreenPane === "viz" ? "Exit fullscreen" : "Fullscreen visualization"}
+              className="dts-btn-ghost grid h-7 w-7 cursor-pointer place-items-center"
+            >
+              {fullscreenPane === "viz" ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" />
+              )}
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Scrollable visualization canvas */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+      {/* Scrollable visualization canvas on isometric grid stage with cursor zoom + pan */}
+      <ZoomStage
+        wheelMode="smart"
+        hint="Scroll wheel (or Ctrl+wheel) to zoom at cursor · Drag to pan · Double-click to reset"
+        className="dts-stage-grid mx-3 mt-3"
+        contentClassName="px-4 py-3 pb-10"
+      >
         <div className="mx-auto max-w-2xl space-y-3">
           {/* Practice / Interview hint bar */}
           {mode !== "learn" && (
@@ -468,10 +509,10 @@ export function Workspace() {
             </div>
           )}
         </div>
-      </div>
+      </ZoomStage>
 
       {/* Permanently visible playback controls footer */}
-      <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
+      <div className="mt-2 shrink-0 border-t border-[var(--line)] px-4 py-2.5">
         {playback.view === "output" && !playback.currentVisibleInView && (
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
             <span>Hidden in Output view — showing current raw step until Next/Previous.</span>
@@ -517,9 +558,9 @@ export function Workspace() {
   );
 
   const bottomTabsPanel = problem && activeApproach ? (
-    <div className="flex h-full min-h-0 flex-col bg-[var(--bg-surface)]">
+    <div className="dts-sheet flex h-full min-h-0 flex-col overflow-hidden">
       {/* Header row with WAI-ARIA underline tabs + collapse toggle */}
-      <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-3">
+      <div className="flex shrink-0 items-center justify-between border-b border-[var(--line)] px-3.5">
         <div
           className="flex items-center gap-4 overflow-x-auto"
           role="tablist"
@@ -704,118 +745,177 @@ export function Workspace() {
   return (
     <MotionConfig reducedMotion="user">
       <Theme theme={themes[defaultThemeSlug]} mode={theme}>
-      <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)]">
-        {/* Global Top Header — exact updated wireframe */}
-        <header className="flex min-h-12 flex-wrap shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 lg:px-4">
-          <div className="flex items-center gap-3">
-            {dsa && <Button
-              label="Problems"
-              variant="secondary"
-              size="sm"
-              icon={<Menu className="h-3.5 w-3.5" />}
-              onClick={() => setDrawerOpen(true)}
-            />}
-            <div className="h-5 w-px bg-[var(--border-subtle)]" />
-            <div className="flex items-center gap-1.5">
-              <span className="font-mono text-sm font-semibold text-[var(--accent)]">
-                [ ]
-              </span>
-              <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
-                Trace
+      <div className="dts-window flex h-[100dvh] w-screen flex-col overflow-hidden text-[var(--ink)]">
+        {/* Global Top Header — exact designed-to-scale 54px warm-paper topbar */}
+        <header
+          className="flex min-h-[54px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 lg:px-4"
+          style={{ boxShadow: "0 1px 0 rgba(80,60,35,0.06)" }}
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
+              <AlgoTraceLogo size={26} />
+              <span className="text-[16px] font-extrabold tracking-tight text-[var(--ink)]">
+                Algo<span className="dts-mark">Trace</span>
               </span>
             </div>
+            {dsa && (
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                className="dts-btn-ghost inline-flex h-8 cursor-pointer items-center gap-1.5 px-2.5 text-[11.5px]"
+              >
+                <Menu className="h-3.5 w-3.5" />
+                <span>Problems</span>
+              </button>
+            )}
           </div>
 
-          <nav className="order-last flex h-11 w-full items-center justify-center gap-4 md:order-none md:w-auto md:gap-7" aria-label="Study sections">
-            {["DSA","CS Fundamentals","System Design"].map(name =>
-              <button key={name} type="button" aria-pressed={section===name} onClick={()=>{
-                pausePlayback();setDrawerOpen(false);setQuestionModalOpen(false);setInputModalOpen(false);setSection(name)
-              }} className={cn("h-full border-b-2 text-xs font-semibold sm:text-sm",section===name?"border-(--accent) text-(--accent)":"border-transparent text-(--text-secondary)")}>{name}</button>
-            )}
+          <nav
+            className="order-last flex w-full items-center justify-center gap-1.5 sm:gap-2 lg:order-none lg:w-auto"
+            aria-label="Study sections"
+          >
+            {(
+              [
+                { name: "DSA", Icon: Code2 },
+                { name: "CS Fundamentals", Icon: Cpu },
+                { name: "System Design", Icon: Layers },
+              ] as const
+            ).map(({ name, Icon }) => {
+              const active = section === name;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    pausePlayback();
+                    setDrawerOpen(false);
+                    setQuestionModalOpen(false);
+                    setInputModalOpen(false);
+                    setSection(name);
+                  }}
+                  className={cn(
+                    "inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-[9px] px-3 text-[12px] font-bold transition-all",
+                    active
+                      ? "dts-btn-pop"
+                      : "border border-transparent text-[var(--ink-2)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink)]"
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{name}</span>
+                </button>
+              );
+            })}
           </nav>
-          <section className="flex items-center gap-1">
-            {dsa && <>
-            <select aria-label="DSA mode" value={mode} onChange={(e)=>{
-              const next=e.target.value as typeof mode;
-              setMode(next);setSolutionRevealed(next==="learn");setHintRevealed(false);setElapsedSec(0)
-            }} className="w-16 rounded-md bg-(--bg-surface) py-1 text-xs sm:w-24">
-              <option value="learn">Learn</option><option value="practice">Practice</option><option value="interview">Interview</option>
-            </select>
-            {mode === "interview" && (
-              <span className="mr-1 inline-flex items-center gap-1 rounded-md border border-[var(--hl-orange)] bg-[var(--hl-orange-bg)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--hl-orange)]">
-                <Clock className="h-3 w-3" />
-                {formatTimer(elapsedSec)}
+
+          <section className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search lessons and problems"
+              className="dts-btn-ghost inline-flex h-[34px] cursor-pointer items-center gap-2 px-2.5 text-[11.5px] text-[var(--muted)] sm:w-[210px] lg:w-[240px]"
+            >
+              <Search className="h-3.5 w-3.5 shrink-0 text-[var(--ink-2)]" />
+              <span className="hidden min-w-0 flex-1 truncate text-left sm:inline">
+                Search lessons…
               </span>
+              <kbd className="hidden rounded-[5px] border border-b-2 border-[var(--line-strong)] bg-[var(--paper-2)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--muted)] md:inline-block">
+                Ctrl K
+              </kbd>
+            </button>
+
+            {dsa && (
+              <>
+                <select
+                  aria-label="DSA mode"
+                  value={mode}
+                  onChange={(e) => {
+                    const next = e.target.value as typeof mode;
+                    setMode(next);
+                    setSolutionRevealed(next === "learn");
+                    setHintRevealed(false);
+                    setElapsedSec(0);
+                  }}
+                  className="dts-btn-ghost h-[34px] cursor-pointer px-2 text-[11.5px] focus:outline-none"
+                >
+                  <option value="learn">Learn</option>
+                  <option value="practice">Practice</option>
+                  <option value="interview">Interview</option>
+                </select>
+                {mode === "interview" && (
+                  <span className="dts-tag dts-tag--sand h-[30px] font-mono text-[11px]">
+                    <Clock className="h-3 w-3" />
+                    {formatTimer(elapsedSec)}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => toggleSolved(activeId)}
+                  title={isSolved ? "Solved (click to undo)" : "Mark as solved"}
+                  aria-label={isSolved ? "Solved" : "Mark solved"}
+                  className="dts-btn-ghost grid h-[34px] w-[34px] cursor-pointer place-items-center"
+                >
+                  <CheckCircle2
+                    className={cn(
+                      "h-4 w-4",
+                      isSolved ? "text-[var(--hl-green)]" : "text-[var(--muted)]"
+                    )}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleBookmark(activeId)}
+                  title="Bookmark problem"
+                  aria-label="Bookmark"
+                  className="dts-btn-ghost grid h-[34px] w-[34px] cursor-pointer place-items-center"
+                >
+                  <Bookmark
+                    className={cn(
+                      "h-4 w-4",
+                      isBookmarked
+                        ? "fill-[var(--accent)] text-[var(--accent)]"
+                        : "text-[var(--muted)]"
+                    )}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleRevision(activeId)}
+                  title="Mark for revision"
+                  aria-label="Revision"
+                  className="dts-btn-ghost hidden h-[34px] w-[34px] cursor-pointer place-items-center sm:grid"
+                >
+                  <Flag
+                    className={cn(
+                      "h-4 w-4",
+                      isRevision ? "text-[var(--hl-orange)]" : "text-[var(--muted)]"
+                    )}
+                  />
+                </button>
+              </>
             )}
-            <Button
-              label={isSolved ? "Solved" : "Mark solved"}
-              variant="ghost"
-              size="sm"
-              isIconOnly
-              tooltip={isSolved ? "Solved (click to undo)" : "Mark as solved"}
-              icon={
-                <CheckCircle2
-                  className={cn(
-                    "h-4 w-4",
-                    isSolved ? "text-[var(--hl-green)]" : "text-[var(--text-muted)]"
-                  )}
-                />
-              }
-              onClick={() => toggleSolved(activeId)}
-            />
-            <Button
-              label="Bookmark"
-              variant="ghost"
-              size="sm"
-              isIconOnly
-              tooltip="Bookmark problem"
-              icon={
-                <Bookmark
-                  className={cn(
-                    "h-4 w-4",
-                    isBookmarked
-                      ? "fill-[var(--accent)] text-[var(--accent)]"
-                      : "text-[var(--text-muted)]"
-                  )}
-                />
-              }
-              onClick={() => toggleBookmark(activeId)}
-            />
-            <Button
-              label="Revision"
-              variant="ghost"
-              size="sm"
-              isIconOnly
-              tooltip="Mark for revision"
-              icon={
-                <Flag
-                  className={cn(
-                    "h-4 w-4",
-                    isRevision ? "text-[var(--hl-orange)]" : "text-[var(--text-muted)]"
-                  )}
-                />
-              }
-              onClick={() => toggleRevision(activeId)}
-            />
-            </>}
-            <Button
-              label="Toggle theme"
-              variant="ghost"
-              size="sm"
-              isIconOnly
-              tooltip="Toggle light / dark theme"
-              icon={
-                theme === "dark" ? (
-                  <Sun className="h-4 w-4" />
-                ) : (
-                  <Moon className="h-4 w-4" />
-                )
-              }
+
+            <button
+              type="button"
               onClick={toggleTheme}
-            />
+              title="Toggle light / dark theme"
+              aria-label="Toggle theme"
+              className="dts-btn-ghost grid h-[34px] w-[34px] cursor-pointer place-items-center"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4 text-[var(--ink)]" />
+              ) : (
+                <Moon className="h-4 w-4 text-[var(--ink)]" />
+              )}
+            </button>
           </section>
         </header>
-        {section==="System Design" ? <DesignLab/> : !dsa ? <Fundamentals/> : <>
+        {section === "System Design" ? (
+          <DesignLab key={designKey} initialTopicId={designTopicId} />
+        ) : !dsa ? (
+          <Fundamentals />
+        ) : (
+          <>
 
         {/* Temporary Overlay Problems Drawer (auto-closes on select / Escape) */}
         {drawerOpen && (
@@ -862,8 +962,8 @@ export function Workspace() {
           </div>
         </div>
 
-        {/* Desktop Resizable 2-Column Workspace (56% / 44%) */}
-        <div className="hidden min-h-0 flex-1 overflow-hidden lg:flex">
+        {/* Desktop Resizable 2-Column Workspace (64% / 36%) */}
+        <div className="hidden min-h-0 flex-1 overflow-hidden p-2 lg:flex">
           {mounted ? (
             <Group
               orientation="horizontal"
@@ -871,9 +971,9 @@ export function Workspace() {
               defaultLayout={hLayout.defaultLayout}
               onLayoutChanged={hLayout.onLayoutChanged}
             >
-              {/* Left Column: Vertical split (Viz 68% + Collapsible Dry Run 32%) */}
+              {/* Left Column: Vertical split (Viz 72% + Collapsible Dry Run 28%) */}
               {fullscreenPane !== "code" && (
-                <Panel id="left" defaultSize="56%" minSize="30%">
+                <Panel id="left" defaultSize="64%" minSize="34%">
                   <Group
                     orientation="vertical"
                     groupRef={vGroupRef}
@@ -913,32 +1013,34 @@ export function Workspace() {
                 <Separator
                   className="trace-sep-vertical"
                   onDoubleClick={handleResetH}
-                  title="Drag to resize • Double-click to reset (56% / 44%)"
+                  title="Drag to resize • Double-click to reset (64% / 36%)"
                 >
                   <VerticalGrip />
                 </Separator>
               )}
 
-              {/* Right Column: Code + Pinned Variables (44%) */}
+              {/* Right Column: Compact Code + Pinned Variables (36%) */}
               {fullscreenPane !== "viz" && problem && activeApproach && (
-                <Panel id="code" defaultSize="44%" minSize="26%">
-                  <CodePanel
-                    language={language}
-                    onLanguageChange={setLanguage}
-                    approaches={problem.approaches}
-                    activeApproachId={activeApproach.id}
-                    onApproachChange={setActiveApproachId}
-                    activeLines={activeLines}
-                    isFullscreen={fullscreenPane === "code"}
-                    onToggleFullscreen={() =>
-                      setFullscreenPane(fullscreenPane === "code" ? "none" : "code")
-                    }
-                    theme={theme}
-                    currentStep={playback.currentStep}
-                    prevStep={playback.stepIndex > 0 ? steps[playback.stepIndex - 1] : null}
-                    hidden={mode !== "learn" && !solutionRevealed}
-                    onReveal={() => setSolutionRevealed(true)}
-                  />
+                <Panel id="code" defaultSize="36%" minSize="20%">
+                  <div className="dts-sheet h-full w-full overflow-hidden">
+                    <CodePanel
+                      language={language}
+                      onLanguageChange={setLanguage}
+                      approaches={problem.approaches}
+                      activeApproachId={activeApproach.id}
+                      onApproachChange={setActiveApproachId}
+                      activeLines={activeLines}
+                      isFullscreen={fullscreenPane === "code"}
+                      onToggleFullscreen={() =>
+                        setFullscreenPane(fullscreenPane === "code" ? "none" : "code")
+                      }
+                      theme={theme}
+                      currentStep={playback.currentStep}
+                      prevStep={playback.stepIndex > 0 ? steps[playback.stepIndex - 1] : null}
+                      hidden={mode !== "learn" && !solutionRevealed}
+                      onReveal={() => setSolutionRevealed(true)}
+                    />
+                  </div>
                 </Panel>
               )}
             </Group>
@@ -1022,7 +1124,14 @@ export function Workspace() {
             }}
           />
         )}
-        </>}
+        </>
+        )}
+        <CommandSearch
+          open={searchOpen}
+          solvedIds={solvedIds}
+          onClose={() => setSearchOpen(false)}
+          onSelect={handleSearchSelect}
+        />
       </div>
     </Theme>
     </MotionConfig>

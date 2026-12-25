@@ -34,10 +34,12 @@ export function HeapVisualizer({ items, highlights = [], title = "Binary Heap" }
   }
 
   const maxDepth = Math.floor(Math.log2(items.length));
-  const width = Math.max(144, Math.pow(2, maxDepth) * 45 + 12);
-  const levelH = 45;
-  const height = maxDepth * levelH + 48;
-  const r = 14;
+  const hasLabels = [...hlMap.values()].some((h) => Boolean(h.label));
+  const r = 15;
+  const width = Math.max(180, Math.pow(2, maxDepth) * 52 + 24);
+  const levelH = hasLabels ? 60 : 50;
+  const topPad = hasLabels ? 38 : 28;
+  const height = maxDepth * levelH + topPad + r + 14;
   const focus = [...hlMap.keys()].at(-1) ?? 0;
 
   const pos = items.map((_, i) => {
@@ -45,8 +47,8 @@ export function HeapVisualizer({ items, highlights = [], title = "Binary Heap" }
     const idxInLevel = i - (Math.pow(2, depth) - 1);
     const slots = Math.pow(2, depth);
     return {
-      x: ((idxInLevel + 0.5) / slots) * (width - 12) + 6,
-      y: depth * levelH + 29,
+      x: ((idxInLevel + 0.5) / slots) * (width - 24) + 12,
+      y: depth * levelH + topPad,
     };
   });
 
@@ -70,7 +72,7 @@ export function HeapVisualizer({ items, highlights = [], title = "Binary Heap" }
           role="img"
           aria-label={`${title} tree visualization`}
         >
-          {/* Edges */}
+          {/* Edges clipped cleanly at circle borders */}
           {items.map((_, i) => {
             if (i === 0) return null;
             const parent = Math.floor((i - 1) / 2);
@@ -78,13 +80,16 @@ export function HeapVisualizer({ items, highlights = [], title = "Binary Heap" }
             const hlParent = hlMap.get(parent);
             const activeEdge =
               hlChild && hlParent && (hlChild.color === "orange" || hlChild.color === "yellow");
+            const dx = pos[i].x - pos[parent].x;
+            const dy = pos[i].y - pos[parent].y;
+            const len = Math.hypot(dx, dy) || 1;
             return (
               <line
                 key={`e-${i}`}
-                x1={pos[parent].x}
-                y1={pos[parent].y}
-                x2={pos[i].x}
-                y2={pos[i].y}
+                x1={pos[parent].x + (dx / len) * r}
+                y1={pos[parent].y + (dy / len) * r}
+                x2={pos[i].x - (dx / len) * r}
+                y2={pos[i].y - (dy / len) * r}
                 stroke={activeEdge ? "var(--hl-orange)" : "var(--border-strong)"}
                 strokeWidth={activeEdge ? 2.2 : 1.4}
               />
@@ -118,19 +123,35 @@ export function HeapVisualizer({ items, highlights = [], title = "Binary Heap" }
                 >
                   {String(val)}
                 </text>
-                {hl?.label && (
-                  <text
-                    x={pos[i].x}
-                    y={pos[i].y - r - 4}
-                    textAnchor="middle"
-                    fontSize={8.5}
-                    fontWeight={600}
-                    fill={colors?.stroke}
-                    className="font-mono"
-                  >
-                    {hl.label}
-                  </text>
-                )}
+                {hl?.label && (() => {
+                  const lw = Math.min(54, Math.max(24, hl.label.length * 5.8 + 8));
+                  return (
+                    <g>
+                      <rect
+                        x={pos[i].x - lw / 2}
+                        y={pos[i].y - r - 17}
+                        width={lw}
+                        height={13}
+                        rx={3.5}
+                        fill="var(--bg-surface)"
+                        stroke={colors?.stroke ?? "var(--border-strong)"}
+                        strokeWidth={0.9}
+                      />
+                      <text
+                        x={pos[i].x}
+                        y={pos[i].y - r - 7.5}
+                        textAnchor="middle"
+                        fontSize={8.5}
+                        {...fitText(hl.label, 8.5, lw - 4)}
+                        fontWeight={600}
+                        fill={colors?.stroke}
+                        className="font-mono"
+                      >
+                        {hl.label}
+                      </text>
+                    </g>
+                  );
+                })()}
               </g>
             );
           })}

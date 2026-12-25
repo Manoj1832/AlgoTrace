@@ -52,13 +52,14 @@ function layoutRecursionTree(nodes: RecursionNode[]): {
     }
   }
 
-  const nodeW = (label: string) => Math.max(40, Math.min(112, label.length * 6.6 + 12));
+  const hasSublabels = nodes.some((n) => Boolean(n.sublabel));
+  const nodeW = (label: string) => Math.max(44, Math.min(116, label.length * 6.8 + 14));
   const nodeH = 22;
-  const gapX = 10;
-  const levelY = 46;
-  const padX = 14;
-  const padTop = 8;
-  const padBot = 16;
+  const gapX = 14;
+  const levelY = hasSublabels ? 56 : 48;
+  const padX = 16;
+  const padTop = 10;
+  const padBot = hasSublabels ? 22 : 16;
 
   const placed: PositionedNode[] = [];
   const edges: { from: PositionedNode; to: PositionedNode }[] = [];

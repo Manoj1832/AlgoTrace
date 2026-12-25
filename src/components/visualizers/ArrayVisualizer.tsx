@@ -57,8 +57,9 @@ export function ArrayVisualizer({
   const cellH = label === "input" ? 26 : 32;
   const gap = 5;
   const padX = 8;
-  const topSpace = [...hlMap.values()].some((h) => h.label) ? 33 : 21;
-  const bottomSpace = pointerByIdx.size ? 33 : 8;
+  const maxPtrStack = [...pointerByIdx.values()].reduce((m, arr) => Math.max(m, arr.length), 0);
+  const topSpace = [...hlMap.values()].some((h) => h.label) ? 35 : 22;
+  const bottomSpace = maxPtrStack > 0 ? 20 + maxPtrStack * 14 : 10;
   const totalW = padX * 2 + values.length * cellW + (values.length - 1) * gap;
   const totalH = topSpace + cellH + bottomSpace;
   const focus =
@@ -191,18 +192,21 @@ export function ArrayVisualizer({
                     points={`${x + cellW / 2 - 4.5},${y + cellH + 10} ${x + cellW / 2 + 4.5},${y + cellH + 10} ${x + cellW / 2},${y + cellH + 3}`}
                     fill="var(--accent)"
                   />
-                  <text
-                    x={x + cellW / 2}
-                    y={y + cellH + 28}
-                    textAnchor="middle"
-                    fontSize={11}
-                    {...fitText(ptrs.join(", "), 11, cellW + 2)}
-                    fontWeight={600}
-                    fill="var(--text-primary)"
-                    className="font-mono"
-                  >
-                    {ptrs.join(", ")}
-                  </text>
+                  {ptrs.map((pName, pi) => (
+                    <text
+                      key={pName}
+                      x={x + cellW / 2}
+                      y={y + cellH + 28 + pi * 14}
+                      textAnchor="middle"
+                      fontSize={10.5}
+                      {...fitText(pName, 10.5, cellW + 4)}
+                      fontWeight={700}
+                      fill="var(--text-primary)"
+                      className="font-mono"
+                    >
+                      {pName}
+                    </text>
+                  ))}
                 </g>
               )}
             </g>

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Check, Copy, Maximize2, Minimize2 } from "lucide-react";
-import { Button } from "@astryxdesign/core/Button";
 import type { ApproachDefinition, Language, SimulationStep } from "@/engine/types";
 import { cn, formatValue } from "@/utils/cn";
 
@@ -127,7 +126,7 @@ export function CodePanel({
         key={key}
         title={prevVal !== undefined && delta ? `${key}: ${prevVal} → ${formatValue(value)}` : undefined}
         className={cn(
-          "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] tabular-nums transition-colors",
+          "inline-flex items-center gap-1 rounded border px-1.5 py-0 font-mono text-[10px] leading-5 tabular-nums transition-colors",
           delta?.kind === "inc"
             ? "border-[var(--hl-green)] bg-[var(--hl-green-bg)] text-[var(--text-primary)]"
             : delta?.kind === "dec"
@@ -169,69 +168,73 @@ export function CodePanel({
 
   return (
     <div className="flex h-full flex-col bg-[var(--bg-surface)]">
-      {/* Header bar — Astryx Button pill switcher */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-2.5">
+      {/* Header bar — compact tactile warm-paper pill switcher */}
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-3 py-1.5">
         <div className="inline-flex items-center gap-1">
-          <Button
-            label="Java"
-            size="sm"
-            variant={language === "java" ? "primary" : "secondary"}
+          <button
+            type="button"
             onClick={() => onLanguageChange("java")}
-          />
-          <Button
-            label="Python"
-            size="sm"
-            variant={language === "python" ? "primary" : "secondary"}
+            className={cn(
+              "h-6 cursor-pointer px-2.5 text-[10.5px]",
+              language === "java" ? "dts-btn-pop" : "dts-btn-ghost text-[var(--ink-2)]"
+            )}
+          >
+            Java
+          </button>
+          <button
+            type="button"
             onClick={() => onLanguageChange("python")}
-          />
+            className={cn(
+              "h-6 cursor-pointer px-2.5 text-[10.5px]",
+              language === "python" ? "dts-btn-pop" : "dts-btn-ghost text-[var(--ink-2)]"
+            )}
+          >
+            Python
+          </button>
         </div>
 
         <div className="flex items-center gap-1">
-          <Button
-            label={copied ? "Copied" : "Copy code"}
-            size="sm"
-            variant="ghost"
-            isIconOnly
-            tooltip={copied ? "Copied" : "Copy code"}
-            icon={
-              copied ? (
-                <Check className="h-4 w-4 text-[var(--hl-green)]" />
-              ) : (
-                <Copy className="h-4 w-4" />
-              )
-            }
+          <button
+            type="button"
             onClick={handleCopy}
-          />
+            title={copied ? "Copied" : "Copy code"}
+            aria-label={copied ? "Copied" : "Copy code"}
+            className="dts-btn-ghost grid h-6 w-6 cursor-pointer place-items-center"
+          >
+            {copied ? (
+              <Check className="h-3 w-3 text-[var(--hl-green)]" />
+            ) : (
+              <Copy className="h-3 w-3" />
+            )}
+          </button>
           <div className="hidden lg:block">
-            <Button
-              label={isFullscreen ? "Exit fullscreen" : "Expand code"}
-              size="sm"
-              variant="ghost"
-              isIconOnly
-              tooltip={isFullscreen ? "Exit fullscreen" : "Expand code"}
-              icon={
-                isFullscreen ? (
-                  <Minimize2 className="h-4 w-4" />
-                ) : (
-                  <Maximize2 className="h-4 w-4" />
-                )
-              }
+            <button
+              type="button"
               onClick={onToggleFullscreen}
-            />
+              title={isFullscreen ? "Exit fullscreen" : "Expand code"}
+              aria-label={isFullscreen ? "Exit fullscreen" : "Expand code"}
+              className="dts-btn-ghost grid h-6 w-6 cursor-pointer place-items-center"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-3 w-3" />
+              ) : (
+                <Maximize2 className="h-3 w-3" />
+              )}
+            </button>
           </div>
         </div>
       </div>
 
       {/* Approach tabs when multiple approaches exist */}
       {approaches.length > 1 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-[var(--border-subtle)] px-4 py-1.5">
+        <div className="flex items-center gap-1 overflow-x-auto border-b border-[var(--border-subtle)] px-3 py-1">
           {approaches.map((a) => (
             <button
               key={a.id}
               type="button"
               onClick={() => onApproachChange(a.id)}
               className={cn(
-                "shrink-0 rounded-md border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+                "shrink-0 rounded border px-2 py-0.5 text-[10px] font-medium transition-colors",
                 a.id === approach.id
                   ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
                   : "border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
@@ -258,7 +261,7 @@ export function CodePanel({
           </button>
         </div>
       ) : (
-        <div className="shiki-container flex-1 overflow-auto py-3">
+        <div className="shiki-container flex-1 overflow-auto py-1.5">
           <pre>
             <code>
               {rawLines.map((line, i) => {
@@ -271,7 +274,7 @@ export function CodePanel({
                     className={cn("code-line", isActive && "code-line-active")}
                   >
                     <span className="code-line-num">{lineNum}</span>
-                    <span className="whitespace-pre pr-3">
+                    <span className="whitespace-pre pr-2">
                       {lineTokens && lineTokens.length > 0 ? (
                         lineTokens.map((tok, ti) => (
                           <span key={ti} style={{ color: tok.color }}>
@@ -290,31 +293,31 @@ export function CodePanel({
         </div>
       )}
 
-      {/* Pinned Variables Panel — Global vs Local with live ▲/▼ deltas */}
-      <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
-        <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-xs font-semibold text-[var(--text-primary)]">
+      {/* Pinned Variables Panel — compact Global vs Local with live ▲/▼ deltas */}
+      <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5">
+        <div className="mb-1 flex items-center justify-between">
+          <span className="text-[11px] font-semibold text-[var(--text-primary)]">
             Variables
           </span>
-          <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+          <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
             {approach.timeComplexity} · {approach.spaceComplexity}
           </span>
         </div>
         {varEntries.length === 0 ? (
-          <div className="text-xs text-[var(--text-muted)]">—</div>
+          <div className="text-[10.5px] text-[var(--text-muted)]">—</div>
         ) : (
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             {globalEntries.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="w-11 shrink-0 font-mono text-[9.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="w-10 shrink-0 font-mono text-[9px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                   Global
                 </span>
                 {globalEntries.map(renderVarPill)}
               </div>
             )}
             {localEntries.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="w-11 shrink-0 font-mono text-[9.5px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="w-10 shrink-0 font-mono text-[9px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                   Local
                 </span>
                 {localEntries.map(renderVarPill)}
