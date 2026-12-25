@@ -48,6 +48,7 @@ import { PlaybackControls } from "@/components/simulation/PlaybackControls";
 import { DryRunTable } from "@/components/simulation/DryRunTable";
 import { CustomInputModal } from "@/components/simulation/CustomInputModal";
 import { VariableDiff } from "../visualizers/VariableDiff";
+import { DesignLab } from "../study/DesignLab";
 import { readRoute, writeRoute } from "@/utils/route";
 import { QuestionModal } from "@/components/simulation/QuestionModal";
 
@@ -135,7 +136,7 @@ export function Workspace() {
 
   useEffect(() => {
     if (section === "DSA") writeRoute(`dsa/${activeId}`);
-    else if (section === "System Design") writeRoute("design");
+    else if (section === "System Design" && readRoute()?.section !== "design") writeRoute("design");
   }, [section, activeId]);
 
   // A hand-edited or pasted hash loads that page.
@@ -814,7 +815,7 @@ export function Workspace() {
             />
           </section>
         </header>
-        {!dsa ? <Fundamentals design={section==="System Design"}/> : <>
+        {section==="System Design" ? <DesignLab/> : !dsa ? <Fundamentals/> : <>
 
         {/* Temporary Overlay Problems Drawer (auto-closes on select / Escape) */}
         {drawerOpen && (
