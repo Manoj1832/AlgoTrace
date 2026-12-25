@@ -11,3 +11,7 @@ minimumReleaseAgeExclude:
   - "@astryxdesign/core@0.7.31"
   - "@astryxdesign/theme-neutral@0.7.31"
   - react-resizable-panels@4.27.6
+
+overrides:
+  # htmlparser2 (via @astryxdesign/cli > linkedom) pulls a vulnerable domutils
+  domutils: ">=4.1.0 <5"
